@@ -6,6 +6,8 @@ A first-person horror game that runs in the browser. Open `index.html` and play.
 
 - Six levels, plus the Endless Maze: a new layout every time, 999 sectors
 - You never see what is hunting you, until it has you. Watch the lamps, the floor, and listen
+- Search drawers for coins and a small key; a locked box on levels 0-4 hides a secret
+- Vending machines sell cold drinks (run without tiring) and protein bars (come back once after being caught)
 - One or two players (split screen)
 - Every sound and all the music is generated in code; there are no audio files
 
@@ -17,7 +19,8 @@ An internet connection is needed the first time, for Three.js and the fonts.
 | Shift | Run (loud) |
 | C | Crouch (silent) |
 | Space | Jump |
-| E | Use, hide, read |
+| E | Use, hide, read, search |
+| 1 / 2 | Buy a drink / protein bar at a vending machine |
 | F | Flashlight |
 | M | Music on or off |
 | Esc | Pause |

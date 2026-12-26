@@ -181,6 +181,51 @@
         #card-level { font-size: 17px; letter-spacing: 8px; color: #94a3b8; }
         #card-name { font-size: clamp(40px, 8vw, 88px); margin: 12px 0 18px; color: #f1f5f9; }
         #card-text { max-width: 620px; font-size: 18px; line-height: 1.7; color: #b6c2bb; white-space: pre-line; }
+        #card > * { position: relative; }
+        #card::before { /* a torch searching the dark */
+            content: ''; position: absolute; width: 90vmax; height: 90vmax; left: 50%; top: 50%; margin: -45vmax 0 0 -45vmax;
+            background: radial-gradient(circle, rgba(255,236,196,0.2), rgba(255,236,196,0.06) 22%, transparent 42%); animation: sweep 4.4s ease-in-out both;
+        }
+        #card-big {
+            position: absolute !important; font: 400 min(92vh, 70vw)/1 'Metal Mania', monospace; color: #7f1010; opacity: 0.2; animation: loom 4.6s linear both;
+        }
+        #card-name { animation: tube 1.1s steps(1) both 0.25s; text-shadow: 0 0 30px rgba(255,240,205,0.35); }
+        #card-text div { opacity: 0; margin-bottom: 4px; animation: surface 0.7s ease-out both; }
+        @keyframes sweep { 0% { transform: translate(-42vw, 18vh); } 40% { transform: translate(16vw, -10vh); } 70% { transform: translate(-6vw, 6vh); } 100% { transform: none; } }
+        @keyframes loom { from { transform: scale(0.86); } to { transform: scale(1.12); } }
+        @keyframes tube { 0% { opacity: 0; } 12% { opacity: 1; } 20% { opacity: 0.1; } 44% { opacity: 0.8; } 52% { opacity: 0.05; } 70%, 100% { opacity: 1; } }
+        @keyframes surface { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+        /* Title: the menu stands on the left, the corridor is on the right */
+        #title-screen { align-items: flex-start; text-align: left; padding: 24px 24px 24px max(24px, 6vw); background: linear-gradient(90deg, rgba(2,4,3,0.86), rgba(2,4,3,0.55) 38%, transparent 66%); }
+        #title-screen .title.logo { font-size: min(21vh, 15vw); line-height: 0.86; margin-bottom: 16px; animation: none; }
+        .logo span { display: block; }
+        .logo i { font-style: normal; animation: dying 6.5s steps(1) infinite; } .logo i + i { animation-duration: 9.1s; animation-delay: -3s; }
+        @keyframes dying { 0%, 62%, 66%, 71%, 100% { opacity: 1; } 60%, 64% { opacity: 0.12; } 68% { opacity: 0.35; } }
+        #title-screen.dark .logo { opacity: 0.12; }
+        #title-screen .subtitle { min-height: 1.7em; font-size: 17px; animation: surface 1.4s ease-out both; }
+        #title-screen .btn-row { align-items: flex-start; }
+        #title-screen .btn { min-width: 0; padding: 5px 30px 5px 0; text-align: left; transform-origin: left center; }
+        #title-screen .btn::before { inset: -14px -30px -14px -50px; }
+        #title-screen #level-select { justify-content: flex-start; margin: 8px 0 0 -10px; max-width: 620px; }
+        #title-screen .controls-bar { justify-content: flex-start; max-width: 620px; }
+        #title-screen .calm-row { margin-top: 9px; }
+        #how { margin-top: 10px; } #how summary { cursor: pointer; font-size: 17px; color: #d5e2da; padding: 6px 0; } #how summary:hover, #how summary:focus-visible { color: #ff4b3e; outline: none; }
+        #title-stats { max-width: 620px; line-height: 1.5; white-space: pre-wrap; }
+
+        #gate {
+            position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px;
+            background: rgba(0,0,0,0.93); text-align: center; color: #a3b3aa; font-size: 18px; transition: opacity 0.8s;
+        }
+        #gate.gone { opacity: 0; pointer-events: none; }
+        #gate-btn {
+            border: 0; background: none; cursor: pointer; padding: 14px 30px; font: 400 clamp(30px, 5.4vw, 60px)/1.1 'Metal Mania', monospace; letter-spacing: 3px; color: #e2fbe9;
+            animation: breathe 3.2s ease-in-out infinite;
+        }
+        #gate-btn:hover, #gate-btn:focus-visible { color: #fff0c8; text-shadow: 0 0 40px rgba(255,236,190,0.8); outline: none; }
+        #gate small { font-size: 15px; }
+        @keyframes breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+        .calm .logo i, .calm #card-name, .calm .title { animation: none; }
 
     </style>
 </head>
@@ -210,6 +255,7 @@
                 <div class="hud-label hud-level" data-ui="hud-level">LEVEL</div>
                 <div class="hud-value"><span class="fuse-dot"></span><span class="hud-obj" data-ui="hud-obj"></span></div>
                 <div class="hud-sub"><span class="hud-extra" data-ui="hud-extra"></span> <span class="timer-hud" data-ui="timer-hud">00:00</span></div>
+                <div class="hud-sub" style="color:#fcd34d;" data-ui="hud-bag"></div>
             </div>
             <div class="hud-badge" style="text-align: right;">
                 <div class="hud-label">Threat</div>
@@ -238,12 +284,17 @@
     
     
 
-    <div id="card"><div id="card-level"></div><div id="card-name"></div><div id="card-text"></div></div>
+    <div id="card"><div id="card-big" aria-hidden="true"></div><div id="card-level"></div><div id="card-name"></div><div id="card-text"></div></div>
+
+    <div id="gate">
+        <p>The lights have gone out.</p>
+        <button id="gate-btn">TURN ON YOUR FLASHLIGHT</button>
+        <small>Loud jumpscares and flickering lights. Headphones make it worse.</small>
+    </div>
 
     <div id="title-screen" class="overlay">
-        <div class="title logo">DEAD LIGHT</div>
-        <div class="subtitle" id="title-text">You fell out of the world. Six levels down there is a door.
-Each level has its own rules, and its own thing that lives there.</div>
+        <h1 class="title logo" aria-label="DEAD LIGHT"><span aria-hidden="true">DEAD</span> <span aria-hidden="true">L<i>I</i>G<i>H</i>T</span></h1>
+        <div class="subtitle" id="title-text">You fell out of the world. Six levels down there is a door.</div>
         <div class="btn-row" id="title-buttons">
             <button id="continue-btn" class="btn main">CONTINUE</button>
             <button id="play-btn" class="btn">NEW GAME</button>
@@ -251,12 +302,14 @@ Each level has its own rules, and its own thing that lives there.</div>
         </div>
         <div id="level-select"></div>
         <label class="calm-row"><input type="checkbox" id="two-box">2 players, split screen on this computer</label>
+        <details id="how"><summary>HOW TO PLAY</summary>
         <div class="controls-bar">
             <span class="key-chip">WASD : Move</span>
             <span class="key-chip">SPACE : Jump</span>
             <span class="key-chip">SHIFT : Run (loud)</span>
             <span class="key-chip">C (hold) : Crouch (silent)</span>
-            <span class="key-chip">E : Use / Hide / Read</span>
+            <span class="key-chip">E : Use / Hide / Search</span>
+            <span class="key-chip">1 / 2 : Buy</span>
             <span class="key-chip">F : Flashlight</span>
             <span class="key-chip">M : Music</span>
             <span class="key-chip">V : CRT lines</span>
@@ -269,8 +322,10 @@ Each level has its own rules, and its own thing that lives there.</div>
             <span class="key-chip">PERIOD : Jump</span>
             <span class="key-chip">SLASH (hold) : Crouch</span>
             <span class="key-chip">ENTER : Use</span>
+            <span class="key-chip">8 / 9 : Buy</span>
             <span class="key-chip">COMMA : Flashlight</span>
         </div>
+        </details>
         <label class="calm-row"><input type="checkbox" id="calm-box">Reduce flashing (the game has flickering lights and loud jumpscares)</label>
         <label class="calm-row volume">Volume <input type="range" min="0" max="100" aria-label="Volume"> best with headphones</label>
         <div class="calm-row" id="title-stats" style="cursor:default"></div>

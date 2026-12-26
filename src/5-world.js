@@ -202,6 +202,43 @@ class World {
         const u = { x: f.x + f.nx * 0.3, z: f.z + f.nz * 0.3, hold, noise, goal: true, text: () => u.done ? null : label, turning, use: () => { u.done = true; done(); gainObjective(u); } };
         this.usables.push(u);
     }
+    // ----- Things worth searching -----
+    drawers(f, loot) { // a filing cabinet. One drawer in it still has something inside
+        const g = this.onFace(f, 0.3), B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+        this.piece(g, B(0.62, 1.18, 0.56), MAT.locker, 0, 0.59, 0);
+        const fronts = [0.22, 0.59, 0.96].map(y => {
+            const d = this.piece(g, B(0.54, 0.32, 0.04), MAT.steel, 0, y, 0.29);
+            const h = new THREE.Mesh(B(0.18, 0.03, 0.04), MAT.dark); h.position.z = 0.035; d.add(h);
+            const tray = new THREE.Mesh(B(0.5, 0.26, 0.4), MAT.dark); tray.position.z = -0.215; d.add(tray);
+            return d;
+        });
+        this.solidOnFace(f, 0.3, 0.62, 0.56);
+        const u = { x: f.x + f.nx * 0.7, z: f.z + f.nz * 0.7, hold: 0.9, noise: 5, loot, front: fronts[2], drawer: true, text: () => u.open ? null : 'SEARCH DRAWER', use: () => { u.open = true; u.front.position.z = 0.6; searchDrawer(u); } };
+        this.usables.push(u);
+    }
+    lockedBox(f) {
+        const g = this.onFace(f, 0.32), B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+        this.piece(g, B(0.8, 0.42, 0.5), MAT.crate, 0, 0.21, 0);
+        const lid = new THREE.Group(); lid.position.set(0, 0.42, -0.25); g.add(lid);
+        const top = new THREE.Mesh(B(0.84, 0.1, 0.54), MAT.rustMetal); top.position.set(0, 0.05, 0.25); lid.add(top);
+        this.piece(g, B(0.12, 0.15, 0.05), new THREE.MeshStandardMaterial({ color: 0xffc94a, emissive: 0x6a4708, roughness: 0.4 }), 0, 0.33, 0.27);
+        this.solidOnFace(f, 0.32, 0.8, 0.5);
+        const u = { x: f.x + f.nx * 0.7, z: f.z + f.nz * 0.7, hold: 0, box: true, lid, text: () => u.open ? null : bag.key ? 'UNLOCK THE BOX' : 'LOCKED BOX — FIND THE SMALL KEY', use: () => openBox(u) };
+        this.usables.push(u);
+    }
+    vending(f) {
+        const g = this.onFace(f, 0.42), B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+        this.piece(g, B(1.1, 2.05, 0.78), MAT.redPaint, 0, 1.025, 0);
+        this.piece(g, new THREE.PlaneGeometry(1.02, 1.95), new THREE.MeshBasicMaterial({ map: VEND_TEX, color: 0xb8b8b8 }), 0, 1.03, 0.395);
+        this.solidOnFace(f, 0.42, 1.1, 0.78);
+        this.lamp(f.x + f.nx * 1, 1.5, f.z + f.nz * 1, 0x9fe8ff, 0.75, 6, 'steady', [0.001, 0.001, 0.001]);
+        this.fixtures[this.fixtures.length - 1].always = true; // it never goes out. Do not ask who pays for the power
+        this.usables.push({ x: f.x + f.nx * 1.05, z: f.z + f.nz * 1.05, hold: 0, shop: true, text: () => { const k = P.id ? [8, 9] : [1, 2]; return `[${k[0]}] COLD DRINK ${PRICE.drink}   [${k[1]}] PROTEIN BAR ${PRICE.bar}   (YOU HAVE ${bag.coins})`; }, use: () => showToast(`PRESS ${P.id ? '8 OR 9' : '1 OR 2'} TO BUY`) });
+    }
+    solidOnFace(f, off, w, d) {
+        const x = f.x + f.nx * off, z = f.z + f.nz * off, a = f.nx ? d : w, b = f.nx ? w : d;
+        this.colliders.push({ minX: x - a / 2, maxX: x + a / 2, minZ: z - b / 2, maxZ: z + b / 2, tall: false });
+    }
     mirror(f) { // Bloody Mary travels between these
         const g = this.onFace(f, 0.03);
         this.piece(g, new THREE.BoxGeometry(1.15, 1.95, 0.06), MAT.rustMetal, 0, 1.25, 0);
@@ -292,6 +329,22 @@ class World {
         return item;
     }
 }
+const VEND_TEX = canvasTexture(512, 1024, (g, w, h) => {
+    g.fillStyle = '#7d0f12'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#e8f6ff'; g.font = 'bold 92px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('THIRSTY?', w / 2, 112);
+    g.fillStyle = '#0c1a20'; g.fillRect(34, 150, 340, 640);
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) {
+        const x = 54 + c * 80, y = 172 + r * 124;
+        if (Math.random() < 0.18) continue; // sold out
+        g.fillStyle = r < 3 ? pick(['#4fc3f7', '#e53935', '#66bb6a']) : pick(['#c78a3b', '#8d5a2b']);
+        g.fillRect(x, y + (r < 3 ? 0 : 34), 50, r < 3 ? 88 : 54); g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(x + 6, y + (r < 3 ? 30 : 50), 38, 14);
+        g.fillStyle = '#8fa3aa'; g.fillRect(44 + c * 80, y + 92, 70, 6);
+    }
+    g.fillStyle = '#1a1a1a'; g.fillRect(400, 220, 84, 330); g.fillStyle = '#7dffb0'; g.fillRect(410, 236, 64, 40); g.fillStyle = '#d8d8d8';
+    for (let i = 0; i < 9; i++) g.fillRect(412 + (i % 3) * 21, 300 + Math.floor(i / 3) * 30, 16, 20);
+    g.fillStyle = '#050505'; g.fillRect(438, 420, 8, 60); g.fillRect(60, 840, 290, 110);
+    stains(g, w, 4, 'rgba(30,4,4,0.6)');
+});
 const HALO_TEX = canvasTexture(128, 128, g => { const s = g.createRadialGradient(64, 64, 0, 64, 64, 64); s.addColorStop(0, 'rgba(255,255,255,0.8)'); s.addColorStop(0.3, 'rgba(255,255,255,0.2)'); s.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s; g.fillRect(0, 0, 128, 128); });
 const EXIT_TEX = canvasTexture(256, 96, g => { g.fillStyle = '#2a0303'; g.fillRect(0, 0, 256, 96); g.font = 'bold 74px Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ff4030'; g.fillText('EXIT', 128, 74); });
 const NOTE_TEX = canvasTexture(128, 170, g => { g.fillStyle = '#cfc6a4'; g.fillRect(0, 0, 128, 170); g.fillStyle = '#3a3220'; for (let y = 18; y < 155; y += 12) g.fillRect(12, y, rand(50, 104), 3); });
@@ -500,7 +553,7 @@ function buildCorridor(w) {
 const LEVELS = [
     {
         name: 'THE COMPOUND', build: buildCompound, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
-        card: 'Find five fuses to power the gate. Hide in lockers when you are chased.\n\nEL SILBÓN whistles. A loud whistle is far away. A faint one is right beside you.\nYou will not see them. Watch the lamps, the floor, and listen.\nIf a note starts to rise, you are staring at THE SMILING LADY. Look away.',
+        card: 'Find five fuses to power the gate. Hide in lockers when you are chased.\nSearch drawers for coins. The vending machine sells a second chance.\n\nEL SILBÓN whistles. A loud whistle is far away. A faint one is right beside you.\nYou will not see them. Watch the lamps, the floor, and listen.\nIf a note starts to rise, you are staring at THE SMILING LADY. Look away.',
         fog: 0x050807, density: 0.056, ambient: [0x8fb3a4, 0.3], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 160, room: 'concrete', vol: 0.2, air: 0.9, airFreq: 240, far: [['gust', 0.9], ['howl', 0.5], ['slamDoor', 0.6], ['groan', 0.8], ['creakDoor', 0.5]] },
         escape: { time: 60, text: 'THE GATE IS OPEN. IT KNOWS WHERE YOU ARE.' }, scrawls: ['HIDE', 'IT HEARS YOU RUN'],
         notes: ['Day 3. The gate wants five fuses and there are always five fuses. Nobody put them there.\n\nWhen the siren starts it stops looking for you. It just comes.', 'It lost me when I got into the locker. It stood outside for a long time. I could hear it smelling the door.']
@@ -540,6 +593,24 @@ const LEVELS = [
         escape: { time: 60, text: 'RUN' }, scrawls: [], notes: []
     }
 ];
+// The place behind the title screen
+function buildTitleHall(w) {
+    const h = 3.2, half = 2.7, L = 40, cz = -12;
+    slab(w, half * 2, L, MAT.wardFloor, MAT.ceiling, h, 0, cz);
+    for (const s of [-1, 1]) w.box(s * (half + 0.25), h / 2, cz, 0.5, h, L, MAT.ward);
+    w.box(0, h / 2, 8, half * 2, h, 0.5, MAT.ward); w.box(0, h / 2, -30, half * 2, h, 0.5, MAT.ward);
+    for (const z of [-7, -15, -23]) for (const s of [-1, 1]) { w.box(s * (half - 0.03), 1.1, z, 0.1, 2.2, 1.1, MAT.dark, { solid: false }); w.box(s * (half - 0.05), 1.1, z, 0.12, 2, 0.9, MAT.steel, { solid: false }); }
+    const left = z => ({ x: -half, z, nx: 1, nz: 0 }), right = z => ({ x: half, z, nx: -1, nz: 0 });
+    w.vending(right(-10)); w.drawers(right(-4.6), 'empty'); w.locker(left(-3.4)); w.locker(left(-4.5)); w.mirror(left(-10.5));
+    w.scrawl(right(-2.4), 'IT SEES YOUR LIGHT');
+    w.box(-1.5, 0.62, -13, 1, 0.18, 2.1, MAT.steel); w.box(-1.5, 0.8, -13, 0.9, 0.18, 1.95, MAT.ward, { solid: false });
+    for (let z = -1; z > -29; z -= 5.5) w.lamp(0, h - 0.03, z, 0xffd9a0, 0.75, 9, z < -10 && z > -16 ? 'flicker' : 'steady', [1.4, 0.05, 0.35]);
+    w.spots = [{ x: 0, z: 0 }];
+    w.faces = [{ x: 0, z: -29.75, nx: 0, nz: 1, outer: true }];
+    return [half * 2 + 3, L + 2];
+}
+const TITLE = { ...LEVELS[5], name: '', build: buildTitleHall, start: [-0.5, 4], centre: [0, -12], kinds: [], fog: 0x070808, density: 0.045, ambient: [0xa9b8b0, 0.2],
+    bed: { notes: [41, 43.5, 61], cut: 170, room: 'ward', vol: 0.2, air: 0.8, airFreq: 260, far: [['slamDoor', 0.5], ['groan', 0.7], ['creakDoor', 0.6], ['sob', 0.5], ['drip', 1], ['childLaugh', 0.3]] } };
 const SECTORS = {
     ...LEVELS[0], name: 'THE MAZE', build: buildEndlessMaze, start: null, kinds: LEVELS[4].kinds, mirrors: 8, goal: ['fuse', 9], endless: true, needText: '', escape: null, notes: [],
     scrawls: ['AM I PRETTY', 'WATCH THE LIGHTS', 'LISTEN FOR THE WHISTLE', 'YOU WERE HERE BEFORE'],

@@ -181,6 +181,51 @@
         #card-level { font-size: 17px; letter-spacing: 8px; color: #94a3b8; }
         #card-name { font-size: clamp(40px, 8vw, 88px); margin: 12px 0 18px; color: #f1f5f9; }
         #card-text { max-width: 620px; font-size: 18px; line-height: 1.7; color: #b6c2bb; white-space: pre-line; }
+        #card > * { position: relative; }
+        #card::before { /* a torch searching the dark */
+            content: ''; position: absolute; width: 90vmax; height: 90vmax; left: 50%; top: 50%; margin: -45vmax 0 0 -45vmax;
+            background: radial-gradient(circle, rgba(255,236,196,0.2), rgba(255,236,196,0.06) 22%, transparent 42%); animation: sweep 4.4s ease-in-out both;
+        }
+        #card-big {
+            position: absolute !important; font: 400 min(92vh, 70vw)/1 'Metal Mania', monospace; color: #7f1010; opacity: 0.2; animation: loom 4.6s linear both;
+        }
+        #card-name { animation: tube 1.1s steps(1) both 0.25s; text-shadow: 0 0 30px rgba(255,240,205,0.35); }
+        #card-text div { opacity: 0; margin-bottom: 4px; animation: surface 0.7s ease-out both; }
+        @keyframes sweep { 0% { transform: translate(-42vw, 18vh); } 40% { transform: translate(16vw, -10vh); } 70% { transform: translate(-6vw, 6vh); } 100% { transform: none; } }
+        @keyframes loom { from { transform: scale(0.86); } to { transform: scale(1.12); } }
+        @keyframes tube { 0% { opacity: 0; } 12% { opacity: 1; } 20% { opacity: 0.1; } 44% { opacity: 0.8; } 52% { opacity: 0.05; } 70%, 100% { opacity: 1; } }
+        @keyframes surface { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+        /* Title: the menu stands on the left, the corridor is on the right */
+        #title-screen { align-items: flex-start; text-align: left; padding: 24px 24px 24px max(24px, 6vw); background: linear-gradient(90deg, rgba(2,4,3,0.86), rgba(2,4,3,0.55) 38%, transparent 66%); }
+        #title-screen .title.logo { font-size: min(21vh, 15vw); line-height: 0.86; margin-bottom: 16px; animation: none; }
+        .logo span { display: block; }
+        .logo i { font-style: normal; animation: dying 6.5s steps(1) infinite; } .logo i + i { animation-duration: 9.1s; animation-delay: -3s; }
+        @keyframes dying { 0%, 62%, 66%, 71%, 100% { opacity: 1; } 60%, 64% { opacity: 0.12; } 68% { opacity: 0.35; } }
+        #title-screen.dark .logo { opacity: 0.12; }
+        #title-screen .subtitle { min-height: 1.7em; font-size: 17px; animation: surface 1.4s ease-out both; }
+        #title-screen .btn-row { align-items: flex-start; }
+        #title-screen .btn { min-width: 0; padding: 5px 30px 5px 0; text-align: left; transform-origin: left center; }
+        #title-screen .btn::before { inset: -14px -30px -14px -50px; }
+        #title-screen #level-select { justify-content: flex-start; margin: 8px 0 0 -10px; max-width: 620px; }
+        #title-screen .controls-bar { justify-content: flex-start; max-width: 620px; }
+        #title-screen .calm-row { margin-top: 9px; }
+        #how { margin-top: 10px; } #how summary { cursor: pointer; font-size: 17px; color: #d5e2da; padding: 6px 0; } #how summary:hover, #how summary:focus-visible { color: #ff4b3e; outline: none; }
+        #title-stats { max-width: 620px; line-height: 1.5; white-space: pre-wrap; }
+
+        #gate {
+            position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px;
+            background: rgba(0,0,0,0.93); text-align: center; color: #a3b3aa; font-size: 18px; transition: opacity 0.8s;
+        }
+        #gate.gone { opacity: 0; pointer-events: none; }
+        #gate-btn {
+            border: 0; background: none; cursor: pointer; padding: 14px 30px; font: 400 clamp(30px, 5.4vw, 60px)/1.1 'Metal Mania', monospace; letter-spacing: 3px; color: #e2fbe9;
+            animation: breathe 3.2s ease-in-out infinite;
+        }
+        #gate-btn:hover, #gate-btn:focus-visible { color: #fff0c8; text-shadow: 0 0 40px rgba(255,236,190,0.8); outline: none; }
+        #gate small { font-size: 15px; }
+        @keyframes breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+        .calm .logo i, .calm #card-name, .calm .title { animation: none; }
 
     </style>
 </head>
@@ -210,6 +255,7 @@
                 <div class="hud-label hud-level" data-ui="hud-level">LEVEL</div>
                 <div class="hud-value"><span class="fuse-dot"></span><span class="hud-obj" data-ui="hud-obj"></span></div>
                 <div class="hud-sub"><span class="hud-extra" data-ui="hud-extra"></span> <span class="timer-hud" data-ui="timer-hud">00:00</span></div>
+                <div class="hud-sub" style="color:#fcd34d;" data-ui="hud-bag"></div>
             </div>
             <div class="hud-badge" style="text-align: right;">
                 <div class="hud-label">Threat</div>
@@ -238,12 +284,17 @@
     
     
 
-    <div id="card"><div id="card-level"></div><div id="card-name"></div><div id="card-text"></div></div>
+    <div id="card"><div id="card-big" aria-hidden="true"></div><div id="card-level"></div><div id="card-name"></div><div id="card-text"></div></div>
+
+    <div id="gate">
+        <p>The lights have gone out.</p>
+        <button id="gate-btn">TURN ON YOUR FLASHLIGHT</button>
+        <small>Loud jumpscares and flickering lights. Headphones make it worse.</small>
+    </div>
 
     <div id="title-screen" class="overlay">
-        <div class="title logo">DEAD LIGHT</div>
-        <div class="subtitle" id="title-text">You fell out of the world. Six levels down there is a door.
-Each level has its own rules, and its own thing that lives there.</div>
+        <h1 class="title logo" aria-label="DEAD LIGHT"><span aria-hidden="true">DEAD</span> <span aria-hidden="true">L<i>I</i>G<i>H</i>T</span></h1>
+        <div class="subtitle" id="title-text">You fell out of the world. Six levels down there is a door.</div>
         <div class="btn-row" id="title-buttons">
             <button id="continue-btn" class="btn main">CONTINUE</button>
             <button id="play-btn" class="btn">NEW GAME</button>
@@ -251,12 +302,14 @@ Each level has its own rules, and its own thing that lives there.</div>
         </div>
         <div id="level-select"></div>
         <label class="calm-row"><input type="checkbox" id="two-box">2 players, split screen on this computer</label>
+        <details id="how"><summary>HOW TO PLAY</summary>
         <div class="controls-bar">
             <span class="key-chip">WASD : Move</span>
             <span class="key-chip">SPACE : Jump</span>
             <span class="key-chip">SHIFT : Run (loud)</span>
             <span class="key-chip">C (hold) : Crouch (silent)</span>
-            <span class="key-chip">E : Use / Hide / Read</span>
+            <span class="key-chip">E : Use / Hide / Search</span>
+            <span class="key-chip">1 / 2 : Buy</span>
             <span class="key-chip">F : Flashlight</span>
             <span class="key-chip">M : Music</span>
             <span class="key-chip">V : CRT lines</span>
@@ -269,8 +322,10 @@ Each level has its own rules, and its own thing that lives there.</div>
             <span class="key-chip">PERIOD : Jump</span>
             <span class="key-chip">SLASH (hold) : Crouch</span>
             <span class="key-chip">ENTER : Use</span>
+            <span class="key-chip">8 / 9 : Buy</span>
             <span class="key-chip">COMMA : Flashlight</span>
         </div>
+        </details>
         <label class="calm-row"><input type="checkbox" id="calm-box">Reduce flashing (the game has flickering lights and loud jumpscares)</label>
         <label class="calm-row volume">Volume <input type="range" min="0" max="100" aria-label="Volume"> best with headphones</label>
         <div class="calm-row" id="title-stats" style="cursor:default"></div>
@@ -512,6 +567,9 @@ Each level has its own rules, and its own thing that lives there.</div>
             charge: () => layer(0.5, [struck(0.2, [[210, 0.02, 1], [1480, 0.02, 0.5]], 0.003, 0.6)], [buzz(0.3, 0.4), 0.1, 0.35]),
             swallow: () => layer(0.9, [bubbles(0.35, 7, 180, 420)], [throat(0.45, { f0: 110, forms: [AH, OH], amp: [[0, 0], [0.3, 1], [1, 0]], breath: 0.95 }), 0.42, 0.35]),
             can: () => struck(0.35, [[1130, 0.05, 1], [1790, 0.045, 0.8], [2960, 0.03, 0.6], [4480, 0.02, 0.4]], 0.0015, 0.5),
+            coin: () => layer(0.9, [struck(0.8, [[2380, 0.16, 1], [3710, 0.12, 0.7], [5920, 0.07, 0.4]], 0.0008, 0.3)], [struck(0.6, [[2490, 0.12, 1], [3880, 0.1, 0.6]], 0.0008, 0.2), 0.09, 0.7], [struck(0.4, [[2300, 0.08, 1], [3600, 0.06, 0.5]], 0.0008, 0.2), 0.21, 0.4]),
+            drawer: () => layer(0.9, [creak(0.45, [[0, 90], [1, 240]], [310, 720, 1450, 2300], 160), 0, 0.6], [struck(0.4, [[190, 0.07, 1], [430, 0.06, 0.7], [1210, 0.03, 0.4]], 0.005, 0.8), 0.42, 0.9]),
+            vend: () => layer(1.9, [buzz(0.8, 0.35), 0, 0.5], [creak(0.8, 34, [240, 610, 1100], 120), 0.1, 0.45], [struck(0.7, [[118, 0.14, 1], [260, 0.1, 0.8], [840, 0.05, 0.5]], 0.006, 0.9), 1, 1], [struck(0.4, [[150, 0.08, 1], [520, 0.05, 0.6]], 0.004, 0.6), 1.22, 0.5]),
             // --- fear ---
             stab: () => { // strings, all of them wrong
                 const a = track(2.4), n = 15;
@@ -1753,6 +1811,43 @@ Each level has its own rules, and its own thing that lives there.</div>
                 const u = { x: f.x + f.nx * 0.3, z: f.z + f.nz * 0.3, hold, noise, goal: true, text: () => u.done ? null : label, turning, use: () => { u.done = true; done(); gainObjective(u); } };
                 this.usables.push(u);
             }
+            // ----- Things worth searching -----
+            drawers(f, loot) { // a filing cabinet. One drawer in it still has something inside
+                const g = this.onFace(f, 0.3), B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+                this.piece(g, B(0.62, 1.18, 0.56), MAT.locker, 0, 0.59, 0);
+                const fronts = [0.22, 0.59, 0.96].map(y => {
+                    const d = this.piece(g, B(0.54, 0.32, 0.04), MAT.steel, 0, y, 0.29);
+                    const h = new THREE.Mesh(B(0.18, 0.03, 0.04), MAT.dark); h.position.z = 0.035; d.add(h);
+                    const tray = new THREE.Mesh(B(0.5, 0.26, 0.4), MAT.dark); tray.position.z = -0.215; d.add(tray);
+                    return d;
+                });
+                this.solidOnFace(f, 0.3, 0.62, 0.56);
+                const u = { x: f.x + f.nx * 0.7, z: f.z + f.nz * 0.7, hold: 0.9, noise: 5, loot, front: fronts[2], drawer: true, text: () => u.open ? null : 'SEARCH DRAWER', use: () => { u.open = true; u.front.position.z = 0.6; searchDrawer(u); } };
+                this.usables.push(u);
+            }
+            lockedBox(f) {
+                const g = this.onFace(f, 0.32), B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+                this.piece(g, B(0.8, 0.42, 0.5), MAT.crate, 0, 0.21, 0);
+                const lid = new THREE.Group(); lid.position.set(0, 0.42, -0.25); g.add(lid);
+                const top = new THREE.Mesh(B(0.84, 0.1, 0.54), MAT.rustMetal); top.position.set(0, 0.05, 0.25); lid.add(top);
+                this.piece(g, B(0.12, 0.15, 0.05), new THREE.MeshStandardMaterial({ color: 0xffc94a, emissive: 0x6a4708, roughness: 0.4 }), 0, 0.33, 0.27);
+                this.solidOnFace(f, 0.32, 0.8, 0.5);
+                const u = { x: f.x + f.nx * 0.7, z: f.z + f.nz * 0.7, hold: 0, box: true, lid, text: () => u.open ? null : bag.key ? 'UNLOCK THE BOX' : 'LOCKED BOX — FIND THE SMALL KEY', use: () => openBox(u) };
+                this.usables.push(u);
+            }
+            vending(f) {
+                const g = this.onFace(f, 0.42), B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+                this.piece(g, B(1.1, 2.05, 0.78), MAT.redPaint, 0, 1.025, 0);
+                this.piece(g, new THREE.PlaneGeometry(1.02, 1.95), new THREE.MeshBasicMaterial({ map: VEND_TEX, color: 0xb8b8b8 }), 0, 1.03, 0.395);
+                this.solidOnFace(f, 0.42, 1.1, 0.78);
+                this.lamp(f.x + f.nx * 1, 1.5, f.z + f.nz * 1, 0x9fe8ff, 0.75, 6, 'steady', [0.001, 0.001, 0.001]);
+                this.fixtures[this.fixtures.length - 1].always = true; // it never goes out. Do not ask who pays for the power
+                this.usables.push({ x: f.x + f.nx * 1.05, z: f.z + f.nz * 1.05, hold: 0, shop: true, text: () => { const k = P.id ? [8, 9] : [1, 2]; return `[${k[0]}] COLD DRINK ${PRICE.drink}   [${k[1]}] PROTEIN BAR ${PRICE.bar}   (YOU HAVE ${bag.coins})`; }, use: () => showToast(`PRESS ${P.id ? '8 OR 9' : '1 OR 2'} TO BUY`) });
+            }
+            solidOnFace(f, off, w, d) {
+                const x = f.x + f.nx * off, z = f.z + f.nz * off, a = f.nx ? d : w, b = f.nx ? w : d;
+                this.colliders.push({ minX: x - a / 2, maxX: x + a / 2, minZ: z - b / 2, maxZ: z + b / 2, tall: false });
+            }
             mirror(f) { // Bloody Mary travels between these
                 const g = this.onFace(f, 0.03);
                 this.piece(g, new THREE.BoxGeometry(1.15, 1.95, 0.06), MAT.rustMetal, 0, 1.25, 0);
@@ -1843,6 +1938,22 @@ Each level has its own rules, and its own thing that lives there.</div>
                 return item;
             }
         }
+        const VEND_TEX = canvasTexture(512, 1024, (g, w, h) => {
+            g.fillStyle = '#7d0f12'; g.fillRect(0, 0, w, h);
+            g.fillStyle = '#e8f6ff'; g.font = 'bold 92px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('THIRSTY?', w / 2, 112);
+            g.fillStyle = '#0c1a20'; g.fillRect(34, 150, 340, 640);
+            for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) {
+                const x = 54 + c * 80, y = 172 + r * 124;
+                if (Math.random() < 0.18) continue; // sold out
+                g.fillStyle = r < 3 ? pick(['#4fc3f7', '#e53935', '#66bb6a']) : pick(['#c78a3b', '#8d5a2b']);
+                g.fillRect(x, y + (r < 3 ? 0 : 34), 50, r < 3 ? 88 : 54); g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(x + 6, y + (r < 3 ? 30 : 50), 38, 14);
+                g.fillStyle = '#8fa3aa'; g.fillRect(44 + c * 80, y + 92, 70, 6);
+            }
+            g.fillStyle = '#1a1a1a'; g.fillRect(400, 220, 84, 330); g.fillStyle = '#7dffb0'; g.fillRect(410, 236, 64, 40); g.fillStyle = '#d8d8d8';
+            for (let i = 0; i < 9; i++) g.fillRect(412 + (i % 3) * 21, 300 + Math.floor(i / 3) * 30, 16, 20);
+            g.fillStyle = '#050505'; g.fillRect(438, 420, 8, 60); g.fillRect(60, 840, 290, 110);
+            stains(g, w, 4, 'rgba(30,4,4,0.6)');
+        });
         const HALO_TEX = canvasTexture(128, 128, g => { const s = g.createRadialGradient(64, 64, 0, 64, 64, 64); s.addColorStop(0, 'rgba(255,255,255,0.8)'); s.addColorStop(0.3, 'rgba(255,255,255,0.2)'); s.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s; g.fillRect(0, 0, 128, 128); });
         const EXIT_TEX = canvasTexture(256, 96, g => { g.fillStyle = '#2a0303'; g.fillRect(0, 0, 256, 96); g.font = 'bold 74px Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ff4030'; g.fillText('EXIT', 128, 74); });
         const NOTE_TEX = canvasTexture(128, 170, g => { g.fillStyle = '#cfc6a4'; g.fillRect(0, 0, 128, 170); g.fillStyle = '#3a3220'; for (let y = 18; y < 155; y += 12) g.fillRect(12, y, rand(50, 104), 3); });
@@ -2051,7 +2162,7 @@ Each level has its own rules, and its own thing that lives there.</div>
         const LEVELS = [
             {
                 name: 'THE COMPOUND', build: buildCompound, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
-                card: 'Find five fuses to power the gate. Hide in lockers when you are chased.\n\nEL SILBÓN whistles. A loud whistle is far away. A faint one is right beside you.\nYou will not see them. Watch the lamps, the floor, and listen.\nIf a note starts to rise, you are staring at THE SMILING LADY. Look away.',
+                card: 'Find five fuses to power the gate. Hide in lockers when you are chased.\nSearch drawers for coins. The vending machine sells a second chance.\n\nEL SILBÓN whistles. A loud whistle is far away. A faint one is right beside you.\nYou will not see them. Watch the lamps, the floor, and listen.\nIf a note starts to rise, you are staring at THE SMILING LADY. Look away.',
                 fog: 0x050807, density: 0.056, ambient: [0x8fb3a4, 0.3], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 160, room: 'concrete', vol: 0.2, air: 0.9, airFreq: 240, far: [['gust', 0.9], ['howl', 0.5], ['slamDoor', 0.6], ['groan', 0.8], ['creakDoor', 0.5]] },
                 escape: { time: 60, text: 'THE GATE IS OPEN. IT KNOWS WHERE YOU ARE.' }, scrawls: ['HIDE', 'IT HEARS YOU RUN'],
                 notes: ['Day 3. The gate wants five fuses and there are always five fuses. Nobody put them there.\n\nWhen the siren starts it stops looking for you. It just comes.', 'It lost me when I got into the locker. It stood outside for a long time. I could hear it smelling the door.']
@@ -2091,6 +2202,24 @@ Each level has its own rules, and its own thing that lives there.</div>
                 escape: { time: 60, text: 'RUN' }, scrawls: [], notes: []
             }
         ];
+        // The place behind the title screen
+        function buildTitleHall(w) {
+            const h = 3.2, half = 2.7, L = 40, cz = -12;
+            slab(w, half * 2, L, MAT.wardFloor, MAT.ceiling, h, 0, cz);
+            for (const s of [-1, 1]) w.box(s * (half + 0.25), h / 2, cz, 0.5, h, L, MAT.ward);
+            w.box(0, h / 2, 8, half * 2, h, 0.5, MAT.ward); w.box(0, h / 2, -30, half * 2, h, 0.5, MAT.ward);
+            for (const z of [-7, -15, -23]) for (const s of [-1, 1]) { w.box(s * (half - 0.03), 1.1, z, 0.1, 2.2, 1.1, MAT.dark, { solid: false }); w.box(s * (half - 0.05), 1.1, z, 0.12, 2, 0.9, MAT.steel, { solid: false }); }
+            const left = z => ({ x: -half, z, nx: 1, nz: 0 }), right = z => ({ x: half, z, nx: -1, nz: 0 });
+            w.vending(right(-10)); w.drawers(right(-4.6), 'empty'); w.locker(left(-3.4)); w.locker(left(-4.5)); w.mirror(left(-10.5));
+            w.scrawl(right(-2.4), 'IT SEES YOUR LIGHT');
+            w.box(-1.5, 0.62, -13, 1, 0.18, 2.1, MAT.steel); w.box(-1.5, 0.8, -13, 0.9, 0.18, 1.95, MAT.ward, { solid: false });
+            for (let z = -1; z > -29; z -= 5.5) w.lamp(0, h - 0.03, z, 0xffd9a0, 0.75, 9, z < -10 && z > -16 ? 'flicker' : 'steady', [1.4, 0.05, 0.35]);
+            w.spots = [{ x: 0, z: 0 }];
+            w.faces = [{ x: 0, z: -29.75, nx: 0, nz: 1, outer: true }];
+            return [half * 2 + 3, L + 2];
+        }
+        const TITLE = { ...LEVELS[5], name: '', build: buildTitleHall, start: [-0.5, 4], centre: [0, -12], kinds: [], fog: 0x070808, density: 0.045, ambient: [0xa9b8b0, 0.2],
+            bed: { notes: [41, 43.5, 61], cut: 170, room: 'ward', vol: 0.2, air: 0.8, airFreq: 260, far: [['slamDoor', 0.5], ['groan', 0.7], ['creakDoor', 0.6], ['sob', 0.5], ['drip', 1], ['childLaugh', 0.3]] } };
         const SECTORS = {
             ...LEVELS[0], name: 'THE MAZE', build: buildEndlessMaze, start: null, kinds: LEVELS[4].kinds, mirrors: 8, goal: ['fuse', 9], endless: true, needText: '', escape: null, notes: [],
             scrawls: ['AM I PRETTY', 'WATCH THE LIGHTS', 'LISTEN FOR THE WHISTLE', 'YOU WERE HERE BEFORE'],
@@ -2111,8 +2240,68 @@ Each level has its own rules, and its own thing that lives there.</div>
         let bestSector = parseInt(store.get('best_sector', '1'), 10) || 1;
         let bestRun = parseInt(store.get('best_run', '0'), 10) || 0;
         const freshPlayer = () => ({ state: 'up', yaw: 0, pitch: 0, stamina: 100, tired: false, sanity: 100, battery: 100, light: true, bob: 0, crouch: 0, hidden: null, noise: 0, moving: false, running: false,
-            air: 0, fall: 0, exposure: 0.5, flashFail: 0, shake: 0, lookX: 0, lookY: 0, noteOpen: false, holdTime: 0, holdTarget: null, heart: 0, glow: null, death: null, question: null });
+            air: 0, fall: 0, exposure: 0.5, flashFail: 0, cold: 0, shake: 0, lookX: 0, lookY: 0, noteOpen: false, holdTime: 0, holdTarget: null, heart: 0, glow: null, death: null, question: null });
         everyone.forEach(p => Object.assign(p, freshPlayer()));
+        // ---------- Coins, secrets and the vending machine ----------
+        const PRICE = { drink: 3, bar: 8 }, MAX_BARS = 2;
+        const whole = (key, most) => clamp(parseInt(store.get(key, '0'), 10) || 0, 0, most);
+        const bag = { coins: whole('coins', 999), bars: whole('bars', MAX_BARS), key: false }; // shared by both players
+        let score = 0, levelScore = 0, bestScore = whole('best_score', 1e9), relics = whole('relics', 31);
+        const RELICS = ['A WIND-UP BIRD, STILL WARM', 'A LIFT BUTTON MARKED 7', "A MINER'S GOLD TOOTH", 'A RUBBER DUCK', 'A COUPON THAT NEVER EXPIRES']; // one in the locked box of each level
+        const relicCount = () => RELICS.filter((_, i) => relics >> i & 1).length;
+        function saveBag() { store.set('coins', bag.coins); store.set('bars', bag.bars); }
+        function addScore(n) { score += n; if (score > bestScore) { bestScore = score; store.set('best_score', score); } }
+        function addCoins(n) { bag.coins = Math.min(999, bag.coins + n); addScore(n * 10); saveBag(); audio.play('coin', { vol: 0.5 }); }
+        const LOOT = ['key', 3, 2, 2, 1, 'battery', 'scare', 'empty'];
+        function searchDrawer(u) {
+            audio.play('drawer', { out: audio.at(u.x, u.z, 0.9), vol: 1 });
+            if (u.loot === 'key') { bag.key = true; audio.pickup(false); showToast('A SMALL KEY. SOMETHING HERE IS LOCKED.', 2600); }
+            else if (u.loot === 'battery') { if (!P.battery) P.light = true; P.battery = Math.min(100, P.battery + 33.4); audio.pickup(false); showToast('BATTERY +1 CELL'); }
+            else if (u.loot === 'empty') showToast('EMPTY. SOMEONE WAS HERE FIRST.');
+            else if (u.loot === 'scare') { addCoins(1); showToast('+1 COIN'); if (phantom && !phantom.mode && !escape) after(0.5, () => { if (phantom && !phantom.mode && phase === 'play' && standing().length) { usePlayer(standing()[0]); slam(); } }); }
+            else { addCoins(u.loot); showToast(`+${u.loot} COIN${u.loot > 1 ? 'S' : ''}`); }
+        }
+        function openBox(u) {
+            if (!bag.key) { audio.play('locker', { vol: 0.3, rate: 1.5 }); showToast('LOCKED. THE KEY IS IN A DRAWER SOMEWHERE.', 2200); return; }
+            bag.key = false; u.open = true; u.lid.rotation.x = -1.9;
+            audio.play('creakDoor', { vol: 0.5 });
+            const fresh = RELICS[levelId] && !(relics >> levelId & 1);
+            addCoins(fresh ? 5 : 10);
+            if (!fresh) { showToast('+10 COINS', 2400); return; }
+            relics |= 1 << levelId; store.set('relics', relics); addScore(500); audio.pickup(true);
+            const n = relicCount();
+            showToast(n === RELICS.length ? 'ALL FIVE SECRETS. YOUR LIGHT TURNS TO GOLD.' : `SECRET ${n} / ${RELICS.length}: ${RELICS[levelId]}   +5 COINS`, 4500);
+            if (n === RELICS.length) goldenLight();
+        }
+        function goldenLight() { const me = P; everyone.forEach(p => { usePlayer(p); if (relicCount() === RELICS.length) flashlight.color.set(0xffc45a); }); usePlayer(me); }
+        function buy(choice) {
+            const what = ['drink', 'bar'][choice];
+            if (!what) return;
+            if (what === 'bar' && bag.bars >= MAX_BARS) { showToast(`YOU CAN ONLY CARRY ${MAX_BARS}`); return; }
+            if (bag.coins < PRICE[what]) { audio.play('locker', { vol: 0.25, rate: 1.6 }); showToast(`NOT ENOUGH COINS. IT COSTS ${PRICE[what]}.`); return; }
+            bag.coins -= PRICE[what];
+            audio.play('coin', { vol: 0.4 }); audio.play('vend', { vol: 0.9, delay: 0.2 });
+            makeNoise(pos.x, pos.z, 15); // everything near hears it drop
+            if (what === 'drink') { P.cold = 20; P.stamina = 100; P.tired = false; P.sanity = Math.min(100, P.sanity + 25); audio.play('swallow', { vol: 0.6, delay: 1.7 }); showToast('COLD DRINK — RUN FOR 20 SECONDS WITHOUT TIRING', 2800); }
+            else { bag.bars++; showToast('PROTEIN BAR — IT WILL BRING YOU BACK ONCE', 2800); }
+            saveBag();
+        }
+        function secondChance(p) { // eaten in the dark, after you have already been caught
+            usePlayer(p);
+            if (phantom) phantom.body.group.visible = false;
+            hunters.forEach(h => {
+                if (h.role === 'runner') { h.p.set(rand(-2, 2), 0, Math.min(pos.z + 15, 14)); h.busy = false; h.steer = null; h.grace = 2; }
+                else if (h.busy || dist2(h.p, pos) < 14) h.retreat();
+                h.grace = Math.max(h.grace, h.role === 'runner' ? 2 : 5);
+            });
+            P.yaw = P.death.look; // still facing the way you were going
+            revive(p);
+            P.hidden = null; P.stamina = 100; P.tired = false;
+            if (escape) { escape.left = Math.max(escape.left, 15); ui.escape.style.display = 'block'; audio.fade(audio.sirenGain, 0.1); }
+            audio.play('gasp', { vol: 0.8 }); audio.play('swallow', { vol: 0.5 });
+            showToast(`THE PROTEIN BAR BROUGHT YOU BACK — ${bag.bars} LEFT`, 3200);
+        }
+
         const standing = () => team.filter(p => p.state === 'up');
         const keys = {};
         const def = () => world.def;
@@ -2558,12 +2747,12 @@ Each level has its own rules, and its own thing that lives there.</div>
         }
 
         // ---------- Levels: loading, objectives, escape ----------
-        function buildLevel(id) {
+        function buildLevel(id, tries = 0) {
             if (world) world.dispose();
             rings.forEach(r => { r.visible = false; r.userData.t = 9; });
             [...prints, ...cans].forEach(m => { m.visible = false; m.userData.t = 99; });
             levelId = id;
-            const d = id === 'endless' ? SECTORS : LEVELS[id];
+            const d = id === 'endless' ? SECTORS : id === 'title' ? TITLE : LEVELS[id];
             world = new World(d);
             const [w, h] = d.build(world);
             const start = d.start ? { x: d.start[0], z: d.start[1] } : world.spots[world.spots.length - 1 - Math.floor(Math.sqrt(world.spots.length) / 2)];
@@ -2585,12 +2774,22 @@ Each level has its own rules, and its own thing that lives there.</div>
                 }
                 for (let i = 0; i < 4; i++) { const s = spots.pop(); if (s) world.pickup('battery', s.x, s.z); }
                 for (let i = 0; i < 3; i++) { const s = spots.pop(); if (s) world.pickup('water', s.x, s.z); }
+                bag.key = false;
+                for (let i = 0; i < (d.endless ? 3 : 1); i++) { const f = world.takeFace(farFrom(start, i ? 20 : 6)); if (f) world.vending(f); }
+                const chest = world.takeFace(farFrom(start, 12));
+                if (chest) world.lockedBox(chest);
+                for (const loot of LOOT) { const f = world.takeFace(farFrom(start, 5)); if (f) world.drawers(f, loot); } // the key goes first, so it always has a drawer
                 for (let i = 0; i < (d.mirrors || 0); i++) { const f = world.takeFace(farFrom(start, 5)); if (f) world.mirror(f); }
                 d.scrawls.forEach((t, i) => { const f = world.takeFace(f => i ? true : dist2(f, start) < 14) || world.takeFace(); if (f) world.scrawl(f, t); });
                 if (!d.endless) d.notes.forEach((t, i) => { const f = world.takeFace(f => i ? true : dist2(f, start) < 16) || world.takeFace(); if (f) world.note(f, t); });
             }
             world.finish(w, h);
             world.start = start;
+            if (!d.final && tries < 5) { // furniture is placed at random: if it has walled something in, shuffle again
+                const f = world.field(start.x, start.z), stuck = u => { const c = world.nearestCell(u.x, u.z); return c < 0 || f[c] < 0; };
+                if (world.usables.some(stuck) || world.pickups.some(stuck)) { buildLevel(id, tries + 1); return; }
+            }
+            goldenLight();
 
             scene.background.set(d.fog); scene.fog.color.set(d.fog); scene.fog.density = d.density;
             ambientLight.color.set(d.ambient[0]); ambientLight.intensity = d.ambient[1];
@@ -2622,14 +2821,17 @@ Each level has its own rules, and its own thing that lives there.</div>
         }
 
         function beginLevel(id) {
+            shade.visible = false;
             const d = id === 'endless' ? SECTORS : LEVELS[id];
             queue = [];
+            levelScore = score;
             phase = 'card';
             everyone.forEach(p => { p.fx.fade = 1; p.fx.white = 0; });
             $('card').style.display = 'flex';
             $('card-level').textContent = id === 'endless' ? 'NO WAY OUT' : d.final ? 'LEVEL !' : `LEVEL ${id}`;
             $('card-name').textContent = d.name;
-            $('card-text').textContent = d.card;
+            $('card-big').textContent = id === 'endless' ? '∞' : d.final ? '!' : id;
+            $('card-text').replaceChildren(...d.card.split('\n').filter(Boolean).map((line, i) => { const e = document.createElement('div'); e.textContent = line; e.style.animationDelay = `${0.5 + i * 0.4}s`; return e; }));
             hud(false);
             // Sculpting a creature takes about a second, so do it one at a time behind the card
             const kinds = [...new Set(d.kinds)];
@@ -2658,6 +2860,7 @@ Each level has its own rules, and its own thing that lives there.</div>
 
         function gainObjective() {
             count++;
+            addScore(50);
             audio.pickup(true);
             const d = def();
             if (d.endless) {
@@ -2684,6 +2887,10 @@ Each level has its own rules, and its own thing that lives there.</div>
             audio.surge();
             team.forEach(p => { p.fx.glitch = 0.7; if (p.state === 'down') revive(p); });
             blackout = 1.6;
+            addScore(200);
+            bag.key = false; // everything is locked and filled again
+            const loot = shuffle([...LOOT]);
+            for (const u of world.usables) { if (u.drawer) { u.open = false; u.front.position.z = 0.29; u.loot = loot.pop(); } if (u.box) { u.open = false; u.lid.rotation.x = 0; } }
             for (let i = 0; i < 5 && hunters.length < MAX_MONSTERS; i++) spawnHunter(def().kinds[hunters.length % 4]).grace = 5 + i * 2;
             hunters.forEach(h => h.body.setSize(1 + 0.85 * (1 - Math.exp(-(sector - 1) / 16))));
             if (sector % 3 === 0) after(2.5, () => { bloodMoon = 40; showToast('BLOOD MOON — THEY ARE ALL AWAKE', 4000, true); hunters.slice(0, 4).forEach((h, i) => after(i * 0.35, () => audio.scream(h.p.x, h.p.z, 1.4, h.kind))); });
@@ -2775,7 +2982,7 @@ Each level has its own rules, and its own thing that lives there.</div>
             hunters.forEach(h => { if (h.body === body) h.busy = true; else if (!standing().length) h.body.group.visible = false; });
             ui['slats'].style.display = 'none'; ui['escape'].style.display = 'none'; ui['prompt'].style.display = 'none'; ui.hud.style.display = 'none';
             const g = body.group.position, from = clamp(dist2(g, pos), 0.6, 2);
-            P.death = { body, reason, t: 0, from, yaw: Math.atan2(-(g.x - pos.x), -(g.z - pos.z)), hits: 0 };
+            P.death = { body, reason, t: 0, from, look: P.yaw, yaw: Math.atan2(-(g.x - pos.x), -(g.z - pos.z)), hits: 0 };
             body.jaw = 0.3; body.reach = 1; body.twitch = [0, 0, 0];
             audio.quiet();
             audio.jumpscare(body.kind);
@@ -2805,6 +3012,12 @@ Each level has its own rules, and its own thing that lives there.</div>
                 s.hits = 2;
                 fx.fade = 1; P.glow = null;
                 const me = P;
+                if (bag.bars) { // one more chance
+                    bag.bars--; saveBag();
+                    audio.play('crunch', { vol: 1.2, wet: 0.15 });
+                    after(1.6, () => secondChance(me));
+                    return;
+                }
                 if (standing().length) after(1.1, () => { hunters.forEach(h => { if (h.body === b) h.retreat(); }); goDown(me); });
                 else audio.stopBed();
                 audio.play('crunch', { vol: 1.2, wet: 0.15 });
@@ -2826,6 +3039,7 @@ Each level has its own rules, and its own thing that lives there.</div>
             retryLevel = next;
             $('go-title').textContent = title; $('go-title').style.color = color;
             $('go-text').textContent = text;
+            rows = [...rows, ['Score', score], ['Best score', bestScore]];
             $('go-stats').replaceChildren(...rows.map(([l, v]) => {
                 const box = document.createElement('div'), a = document.createElement('div'), b = document.createElement('div');
                 box.className = 'stat-box'; a.className = 'label'; b.className = 'val';
@@ -2884,6 +3098,7 @@ Each level has its own rules, and its own thing that lives there.</div>
             const d = def();
             ui['hud-level'].textContent = d.endless ? `SECTOR ${sector} / 999` : d.final ? 'LEVEL !' : `LEVEL ${levelId} — ${d.name}`;
             ui['hud-obj'].textContent = d.endless ? `FUSES: ${count - (sector - 1) * 5} / 5` : d.final ? 'RUN' : escape ? 'REACH THE EXIT' : `${d.goalName}: ${count} / ${d.goal[1]}`;
+            ui['hud-bag'].textContent = `COINS ${bag.coins} • BARS ${bag.bars}${bag.key ? ' • KEY' : ''} • ${score} PTS`;
             ui['hud-extra'].textContent = d.endless ? bloodMoon > 0 ? `BLOOD MOON ${Math.ceil(bloodMoon)}s •` : `${hunters.length} MONSTERS •` : '';
             ui['timer-hud'].textContent = fmt(d.endless ? levelTime : runTime);
             const order = ['UNSEEN', 'SEARCHING', 'KEEP LOOKING', 'IT IS MOVING', 'HUNTED'];
@@ -2894,7 +3109,7 @@ Each level has its own rules, and its own thing that lives there.</div>
             ui['hud-signal'].textContent = '▮'.repeat(bars) + '▯'.repeat(5 - bars);
             ui['stamina-fill'].style.width = `${P.stamina}%`;
             ui['stamina-fill'].style.background = P.tired ? '#ef4444' : '#4ade80';
-            ui['stamina-state'].textContent = d.final ? 'ADRENALINE' : P.tired ? 'EXHAUSTED' : 'READY';
+            ui['stamina-state'].textContent = d.final ? 'ADRENALINE' : P.cold > 0 ? `COLD DRINK ${Math.ceil(P.cold)}s` : P.tired ? 'EXHAUSTED' : 'READY';
             ui['sanity-fill'].style.width = `${P.sanity}%`;
             ui['sanity-fill'].style.background = P.sanity < 30 ? '#ef4444' : '#c4b5fd';
             ui['sanity-state'].textContent = P.sanity <= 0 ? 'IT HEARS YOU' : `${Math.ceil(P.sanity)}%`;
@@ -2993,7 +3208,8 @@ Each level has its own rules, and its own thing that lives there.</div>
                     ripple(pos.x, pos.z, 1);
                 }
             }
-            if (d.final) P.stamina = 100;
+            P.cold = Math.max(0, P.cold - dt);
+            if (d.final || P.cold > 0) P.stamina = 100;
             else if (P.running) { P.stamina = Math.max(0, P.stamina - 14 * dt); if (!P.stamina) { P.tired = true; audio.play('gasp', { vol: 0.4 }); } }
             else { P.stamina = Math.min(100, P.stamina + (P.moving ? 9 : 16) * dt); if (P.stamina >= 35) P.tired = false; }
 
@@ -3019,7 +3235,7 @@ Each level has its own rules, and its own thing that lives there.</div>
             if (best !== P.holdTarget) { P.holdTarget = best; P.holdTime = 0; }
             ui['prompt'].style.display = best ? 'block' : 'none';
             if (!best) return;
-            ui['prompt-text'].textContent = `[${best.hold ? 'HOLD ' : ''}${P.id ? 'ENTER' : 'E'}] ` + best.text();
+            ui['prompt-text'].textContent = best.shop ? best.text() : `[${best.hold ? 'HOLD ' : ''}${P.id ? 'ENTER' : 'E'}] ` + best.text();
             ui['hold-track'].style.display = best.hold ? 'block' : 'none';
             if (!best.hold) return;
             if (keys[P.id ? 'Enter' : 'KeyE']) {
@@ -3225,6 +3441,7 @@ Each level has its own rules, and its own thing that lives there.</div>
             usePlayer(everyone[second ? 1 : 0]);
             if (P.state !== 'up') return;
             if (P.question) { const a = (second ? ['Digit8', 'Digit9', 'Digit0'] : ['Digit1', 'Digit2', 'Digit3']).indexOf(e.code); if (a >= 0) answer(a); }
+            else if (P.holdTarget && P.holdTarget.shop) { const a = (second ? ['Digit8', 'Digit9'] : ['Digit1', 'Digit2']).indexOf(e.code); if (a >= 0) buy(a); }
             if (e.code === (second ? 'Comma' : 'KeyF') && P.battery > 0) { P.light = !P.light; audio.click(); }
             if (e.code === (second ? 'Enter' : 'KeyE')) pressUse();
             if (e.code === (second ? 'Period' : 'Space') && !P.air && !P.hidden && P.stamina > 6) { P.air = 0.01; P.fall = 5.2; if (!def().final) P.stamina -= 6; }
@@ -3235,6 +3452,7 @@ Each level has its own rules, and its own thing that lives there.</div>
 
         // ---------- Menus ----------
         function start(id, fresh = false) {
+            score = fresh ? 0 : levelScore;
             if (fresh) { runTime = 0; runFromStart = id === 0; }
             pending = id;
             setTeam($('two-box').checked ? 2 : 1);
@@ -3258,9 +3476,11 @@ Each level has its own rules, and its own thing that lives there.</div>
                 b.onclick = () => start(i, true);
                 return b;
             }));
-            $('title-stats').textContent = [bestFuses && `Best sector: ${bestSector} (${bestFuses} fuses, ${fmt(bestTime)})`, bestRun && `Best full run: ${fmt(bestRun)}`].filter(Boolean).join('   |   ');
-            buildLevel(0);
+            $('title-stats').textContent = [bestFuses && `Best sector: ${bestSector} (${bestFuses} fuses, ${fmt(bestTime)})`, bestRun && `Best full run: ${fmt(bestRun)}`, bestScore && `Best score: ${bestScore}`, `Coins: ${bag.coins}`, `Secrets: ${relicCount()} / ${RELICS.length}`].filter(Boolean).join('   |   ');
+            buildLevel('title');
             everyone.forEach(p => { p.fx.fade = 0; });
+            Object.assign(hall, { next: 8, stage: 0, walk: null, wait: 3 });
+            if (audio.ctx) audio.setBed(TITLE.bed);
         }
         $('play-btn').onclick = () => start(0, true);
         $('continue-btn').onclick = () => start(unlocked, true);
@@ -3275,11 +3495,67 @@ Each level has its own rules, and its own thing that lives there.</div>
             v.oninput = () => { audio.setVolume(v.value / 100); all.forEach(o => { o.value = v.value; }); };
         });
         document.addEventListener('pointerover', e => { const b = e.target.closest?.('.btn, #level-select button:enabled'); if (b && !b.contains(e.relatedTarget)) audio.play('bones', { vol: 0.22, rate: 0.7, out: audio.dry }); });
-        $('calm-box').checked = calm;
-        $('calm-box').onchange = e => { calm = e.target.checked; store.set('calm', calm ? '1' : '0'); };
+        $('calm-box').checked = calm; document.body.classList.toggle('calm', calm);
+        $('calm-box').onchange = e => { calm = e.target.checked; store.set('calm', calm ? '1' : '0'); document.body.classList.toggle('calm', calm); if (calm) { shade.visible = false; hall.show = 0; } };
 
-        const wake = () => { if (audio.ctx) return; audio.init(); audio.setRoom('water'); }; // the title theme can only start after the first click or key
-        document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake);
+        // ---------- The title screen: your mouse holds the torch, and you are not alone in the corridor ----------
+        const SHADE_TEX = canvasTexture(256, 512, (g, w, h) => {
+            g.clearRect(0, 0, w, h); g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineCap = 'round'; g.lineJoin = 'round'; g.filter = 'blur(2px)';
+            g.beginPath(); g.ellipse(134, 52, 22, 33, 0.22, 0, 7); g.fill(); // the head hangs to one side
+            g.lineWidth = 15; g.beginPath(); g.moveTo(130, 78); g.lineTo(126, 110); g.stroke();
+            g.beginPath(); g.moveTo(82, 118); g.quadraticCurveTo(126, 92, 172, 118); g.lineTo(156, 260); g.lineTo(98, 260); g.fill();
+            g.lineWidth = 15; g.beginPath(); g.moveTo(88, 124); g.lineTo(66, 240); g.lineTo(74, 356); g.moveTo(166, 124); g.lineTo(190, 236); g.lineTo(180, 362); g.stroke(); // the arms are far too long
+            g.lineWidth = 4; for (const x of [74, 180]) for (let i = -2; i < 3; i++) { g.beginPath(); g.moveTo(x, 356); g.lineTo(x + i * 6, 404); g.stroke(); }
+            g.lineWidth = 21; g.beginPath(); g.moveTo(112, 256); g.lineTo(106, 380); g.lineTo(110, 504); g.moveTo(143, 256); g.lineTo(150, 380); g.lineTo(144, 504); g.stroke();
+        });
+        const shade = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 2.7), new THREE.MeshBasicMaterial({ map: SHADE_TEX, transparent: true, fog: false, alphaTest: 0.05 }));
+        shade.visible = false;
+        scene.add(shade);
+        const hall = { on: false, mx: 0.35, my: 0, x: 0.35, y: 0, next: 8, stage: 0, walk: null, wait: 3, show: 0, line: 0, lineAt: 7 };
+        const LINES = ['Six levels down there is a door.', 'You will not see them. They see your light.', 'Somebody has left you some coins.', 'If you hear whistling, hope it is loud.', 'Do not answer her too quickly.', 'The maze is different every time. You are not.'];
+        document.addEventListener('pointermove', e => { hall.mx = e.clientX / innerWidth * 2 - 1; hall.my = 1 - e.clientY / innerHeight * 2; });
+        function updateTitle(dt) {
+            clock += dt; blackout -= dt;
+            usePlayer(team[0]);
+            hall.x += (hall.mx - hall.x) * Math.min(1, dt * 7); hall.y += (hall.my - hall.y) * Math.min(1, dt * 7); // a heavy torch, a slow hand
+            P.yaw = 0.3 - hall.x * 0.07;
+            camera.rotation.set(-0.03 + hall.y * 0.04 + Math.sin(clock * 0.9) * 0.004, P.yaw, 0);
+            pos.y = EYE + Math.sin(clock * 0.9) * 0.02;
+            const ty = Math.tan(camera.fov * Math.PI / 360) * 10;
+            flashlight.target.position.set(hall.x * ty * camera.aspect, hall.y * ty, -10);
+            flashlight.intensity = !hall.on || blackout > 0 ? 0 : !calm && noise3(clock * 9, 3, 1) > 0.74 ? 0.8 : 2.6;
+            $('title-screen').classList.toggle('dark', blackout > 0);
+            if (hall.on) {
+                audio.listen(pos.x, pos.y, pos.z, P.yaw); audio.ambient(dt); audio.music(dt, 43.65);
+                // Bare feet, walking towards you
+                if (!hall.walk && (hall.wait -= dt) < 0) hall.walk = { z: -25, t: 0, side: 1 };
+                const s = hall.walk;
+                if (s && (s.t -= dt) < 0) {
+                    s.t = 0.62; s.z += 0.8; s.side = -s.side;
+                    footprint(0.5, s.z, 0, s.side, 1);
+                    audio.step('concrete', 0.9, audio.at(0.5, s.z, 0.1), 0, true);
+                    for (const f of world.fixtures) if (!calm && !f.always && Math.abs(f.z - s.z) < 2) f.out = rand(0.1, 0.4);
+                    if (s.z > 1.5) { hall.walk = null; hall.wait = rand(7, 12); audio.ear('earBreath', 1, 0.6, 0.7); }
+                }
+                // The lights fail, and when they come back it is standing there. Each time it is nearer
+                if (!calm && (hall.next -= dt) < 0) {
+                    if (hall.show) { hall.show = 0; shade.visible = false; blackout = 0.35; hall.next = rand(9, 15); if (++hall.stage > 3) { hall.stage = 0; hall.next = 20; audio.ear(pick(['behindYou', 'iSeeYou', 'letMeIn']), -1, 0.8, 0.6); } }
+                    else { hall.show = 1; blackout = 0.4; hall.next = 0.95; shade.position.set(0.35, 1.35, [-19, -12, -6.5, -2][hall.stage]); shade.visible = true; audio.play('lampPop', { vol: 0.5 }); if (hall.stage > 1) audio.play('violins', { vol: 0.22, delay: 0.3 }); }
+                }
+                if ((hall.lineAt -= dt) < 0) { hall.lineAt = 7; hall.line = (hall.line + 1) % LINES.length; const t = $('title-text'); t.textContent = LINES[hall.line]; t.style.animation = 'none'; t.offsetWidth; t.style.animation = ''; }
+            }
+            updateLamps(dt); updateAir(dt);
+        }
+        // Browsers allow no sound before the first click, so the first click is the torch switch
+        $('gate-btn').onclick = () => {
+            if (hall.on) return;
+            audio.init(); audio.setBed(TITLE.bed);
+            audio.play('charge', { vol: 0.7 }); audio.play('powerDown', { vol: 0.35, rate: 1.4, delay: 0.25 });
+            hall.on = true; blackout = 0.25;
+            $('gate').classList.add('gone'); $('title-screen').classList.add('lit');
+            setTimeout(() => { $('gate').style.display = 'none'; }, 900);
+            ($('continue-btn').style.display === 'none' ? $('play-btn') : $('continue-btn')).focus({ preventScroll: true, focusVisible: false });
+        };
 
         let lastFrame = performance.now(), slowFrames = 0;
         function frame(now) {
@@ -3292,7 +3568,7 @@ Each level has its own rules, and its own thing that lives there.</div>
             const dt = clamp((now - lastFrame) / 1000, 0, 0.05); // a slow frame must not push anyone through a wall
             lastFrame = now;
             if (gameState === 'playing') tick(dt);
-            else if (gameState === 'title') { clock += dt; audio.music(dt, 43.65); updateLamps(dt); updateAir(dt); camera.rotation.y = Math.sin(clock * 0.12) * 0.5; }
+            else if (gameState === 'title') updateTitle(dt);
             else if (gameState === 'over') audio.music(dt, 43.65);
             draw(now / 1000);
         }
