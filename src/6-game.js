@@ -738,7 +738,7 @@ function leaveLevel() {
 }
 function finishGame() {
     if (runFromStart && (!bestRun || runTime < bestRun)) { bestRun = Math.floor(runTime); store.set('best_run', bestRun); }
-    endScreen('YOU GOT OUT', 'The door opens. Cold air. Gravel. A concrete yard, and a gate at the far end.\nThere are five fuses in the dark.\n\nYou have been here before.',
+    endScreen('YOU GOT OUT', 'The door opens. Stale air. Concrete. A roof too low to stand easily under, and a locked door at the far end.\nThere are five fuses in the dark.\n\nYou have been here before.',
         [['Run time', runFromStart ? fmt(runTime) : '—'], ['Best full run', bestRun ? fmt(bestRun) : '—']], '#e2fbe9', 'GO AGAIN', 0);
 }
 
@@ -962,6 +962,8 @@ function updatePlayer(dt) {
     if (d.final) crouching = false;
     if (P.air > 0 || P.fall > 0) { // jumping
         P.air += P.fall * dt; P.fall -= 13.5 * dt;
+        const top = (d.roof || 9) - EYE - 0.3; // mind your head
+        if (P.air > top) { P.air = top; P.fall = Math.min(P.fall, 0); }
         if (P.air <= 0) { P.air = 0; P.fall = 0; audio.step(d.step, 0.9); makeNoise(pos.x, pos.z, 13); ripple(pos.x, pos.z, 1.8); }
     }
     P.crouch += ((crouching && !P.hidden ? 1 : 0) - P.crouch) * Math.min(1, dt * 9);

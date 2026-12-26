@@ -625,7 +625,7 @@
 
         // The shape of each place: length of the echo, how dull it is, and how it bounces
         const ROOMS = {
-            concrete: { secs: 2.6, dull: 2600, slaps: [0.09, 0.17, 0.29], wet: 0.5 }, carpet: { secs: 0.7, dull: 1300, slaps: [0.012, 0.021], wet: 0.4 },
+            bunker: { secs: 1.9, dull: 1700, slaps: [0.013, 0.024, 0.041], wet: 0.6 }, concrete: { secs: 2.6, dull: 2600, slaps: [0.09, 0.17, 0.29], wet: 0.5 }, carpet: { secs: 0.7, dull: 1300, slaps: [0.012, 0.021], wet: 0.4 },
             metal: { secs: 3.6, dull: 3400, slaps: [0.021, 0.034, 0.055, 0.089], wet: 0.75, ring: [173, 291, 466] }, water: { secs: 4.8, dull: 5200, slaps: [0.03, 0.06, 0.11], wet: 0.8 },
             shop: { secs: 3, dull: 3000, slaps: [0.05, 0.12], wet: 0.5 }, ward: { secs: 2.4, dull: 3800, slaps: [0.018, 0.036, 0.054], wet: 0.6 }
         };
@@ -1916,8 +1916,8 @@
                 const door = this.piece(g, B(1.3, 2.2, 0.08), MAT.steel, 0, 1.1, 0.06);
                 const light = this.piece(g, new THREE.PlaneGeometry(1.3, 2.2), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), 0, 1.1, 0.065);
                 light.visible = false;
-                this.piece(g, new THREE.PlaneGeometry(0.9, 0.34), new THREE.MeshBasicMaterial({ map: EXIT_TEX }), 0, 2.72, 0.08);
-                const lamp = { x: f.x + f.nx * 0.7, y: 2.7, z: f.z + f.nz * 0.7, color: new THREE.Color(0xff3018), power: 0.7, range: 8, mode: 'steady', size: [0.01, 0.01, 0.01], seed: 1, level: 0, out: 0, always: true };
+                this.piece(g, new THREE.PlaneGeometry(0.9, 0.34), new THREE.MeshBasicMaterial({ map: EXIT_TEX }), 0, this.def.roof ? this.def.roof - 0.2 : 2.72, 0.115);
+                const lamp = { x: f.x + f.nx * 0.7, y: Math.min(2.7, (this.def.roof || 9) - 0.1), z: f.z + f.nz * 0.7, color: new THREE.Color(0xff3018), power: 0.7, range: 8, mode: 'steady', size: [0.01, 0.01, 0.01], seed: 1, level: 0, out: 0, always: true };
                 this.fixtures.push(lamp);
                 this.door = { x: f.x + f.nx * 0.5, z: f.z + f.nz * 0.5, open: false, unlock: () => {
                     this.door.open = true; door.visible = false; light.visible = true;
@@ -2056,9 +2056,8 @@
 
         const COMPOUND_SPOTS = [[-32, -32], [32, -30], [-30, 26], [30, 26], [0, -19], [-14, 14], [14, -4], [-22, -16], [22, 12], [-6, -34], [10, -34], [-34, 4], [34, 0], [0, 18], [-18, -2], [18, 28]];
         function buildCompound(w) {
-            const half = 44, h = 7, W = MAT.concrete;
-            slab(w, 88, 88, MAT.ground);
-            w.sky();
+            const half = 44, h = w.def.roof, W = MAT.concrete;
+            slab(w, 88, 88, MAT.ground, MAT.concrete, h);
             [[0, -half, 88, 2], [0, half, 88, 2], [-half, 0, 2, 88], [half, 0, 2, 88]].forEach(([x, z, a, b]) => w.box(x, h / 2, z, a, h, b, W));
             [ // [x, z, width, depth] - keep these clear of COMPOUND_SPOTS
                 [0, -26, 20, 1.2], [-22, -25, 1.2, 12], [22, -24, 1.2, 14], [-30, -10, 14, 1.2], [30, -10, 14, 1.2],
@@ -2068,16 +2067,25 @@
                 w.box(x, h / 2, z, a, h, b, W);
                 for (const s of [-1, 1]) w.faces.push(a > b ? { x, z: z + s * b / 2, nx: 0, nz: s } : { x: x + s * a / 2, z, nx: s, nz: 0 });
             });
-            [[-28, -20], [28, -20], [4, 6], [-28, 18], [30, 16], [16, -18], [-4, -12], [-36, 34], [36, 36]].forEach(([x, z]) => w.box(x, 1.2, z, 2.4, 2.4, 2.4, MAT.crate));
+            [[-28, -20], [28, -20], [4, 6], [-28, 18], [30, 16], [16, -18], [-4, -12], [-36, 34], [36, 36]].forEach(([x, z]) => w.box(x, 1.1, z, 2.4, 2.2, 2.4, MAT.crate));
             for (const p of [-34, -20, -6, 8, 20, 34]) w.faces.push(
                 { x: p, z: -43, nx: 0, nz: 1, outer: true }, { x: p, z: 43, nx: 0, nz: -1, outer: true },
                 { x: -43, z: p, nx: 1, nz: 0, outer: true }, { x: 43, z: p, nx: -1, nz: 0, outer: true });
             w.spots = COMPOUND_SPOTS.map(([x, z]) => ({ x, z }));
             [[-43, -26], [43, -26], [-43, 27], [43, 24], [-9.3, -4], [10.7, 14], [0, 24.7], [22.7, -20], [-21.3, -22], [0, -25.3], [-26, 10.7], [26, 6.7]].forEach(([x, z], i) =>
-                w.lamp(x * 0.985, 3.4, z * 0.985, 0xffc98a, 0.9, 11, i % 3 === 0 ? 'flicker' : i % 4 === 1 ? 'dead' : 'steady', [0.3, 0.3, 0.3]));
+                w.lamp(x * 0.985, 2.1, z * 0.985, 0xffc98a, 0.8, 9, i % 3 === 0 ? 'flicker' : i % 4 === 1 ? 'dead' : 'steady', [0.26, 0.16, 0.26]));
+            // A forest of pillars holds the roof up, so you can never see far
+            for (let x = -38.5; x < 40; x += 7) for (let z = -38.5; z < 40; z += 7) {
+                const p = { x, z }, near = (list, d) => list.some(q => dist2(q, p) < d);
+                if (w.blocked(x, z, 1.7) || near(w.spots, 2) || near(w.faces, 2.6) || near([{ x: 0, z: 36 }], 3)) continue;
+                w.box(x, h / 2, z, 0.9, h, 0.9, W);
+            }
+            for (let p = -42; p < 43; p += 7) w.box(0, h - 0.11, p, 86, 0.22, 0.5, W, { solid: false }); // beams you feel you should duck under
+            for (const p of [-40, -26.5, -12.5, 1.6, 15.5, 29.5]) { w.pipe(p, h - 0.33, -43, p, h - 0.33, 43, 0.09); w.pipe(p + 0.28, h - 0.3, -43, p + 0.28, h - 0.3, 43, 0.05); }
+            w.spots.forEach((s, i) => w.lamp(s.x, h - 0.05, s.z, 0xffb870, 0.55, 7, ['flicker', 'steady', 'dead'][i % 3], [0.7, 0.08, 0.16]));
             return [88, 88];
         }
-        // The endless game: the same yard, but the walls go on and on, and they are different every time
+        // The endless game, out in the open: the walls go on and on, and they are different every time
         function buildEndlessMaze(w) {
             const h = 5.5, m = buildMaze(w, { cols: 16, rows: 16, cell: 6, keep: 0.6, height: h, thick: 0.7, wall: MAT.concrete });
             slab(w, m.width, m.depth, MAT.ground);
@@ -2189,11 +2197,11 @@
 
         const LEVELS = [
             {
-                name: 'THE COMPOUND', build: buildCompound, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
-                card: 'Find five fuses to power the gate. Hide in lockers when you are chased.\nSearch drawers for coins. The vending machine sells a second chance.\n\nEL SILBÓN whistles. A loud whistle is far away. A faint one is right beside you.\nYou will not see them. Watch the lamps, the floor, and listen.\nIf a note starts to rise, you are staring at THE SMILING LADY. Look away.',
-                fog: 0x050807, density: 0.056, ambient: [0x8fb3a4, 0.3], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 160, room: 'concrete', vol: 0.2, air: 0.9, airFreq: 240, far: [['gust', 0.9], ['howl', 0.5], ['slamDoor', 0.6], ['groan', 0.8], ['creakDoor', 0.5]] },
-                escape: { time: 60, text: 'THE GATE IS OPEN. IT KNOWS WHERE YOU ARE.' }, scrawls: ['HIDE', 'IT HEARS YOU RUN'],
-                notes: ['Day 3. The gate wants five fuses and there are always five fuses. Nobody put them there.\n\nWhen the siren starts it stops looking for you. It just comes.', 'It lost me when I got into the locker. It stood outside for a long time. I could hear it smelling the door.']
+                name: 'THE COMPOUND', build: buildCompound, roof: 2.55, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
+                card: 'Deep underground. Find five fuses to open the door. Hide in lockers when you are chased.\nSearch drawers for coins. The vending machine sells a second chance.\n\nEL SILBÓN whistles. A loud whistle is far away. A faint one is right beside you.\nYou will not see them. Watch the lamps, the floor, and listen.\nIf a note starts to rise, you are staring at THE SMILING LADY. Look away.',
+                fog: 0x040504, density: 0.075, ambient: [0x9fb0a0, 0.2], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 140, room: 'bunker', vol: 0.24, air: 0.6, airFreq: 150, far: [['groan', 1], ['drip', 1.1], ['slamDoor', 0.6], ['drag', 0.7], ['creakDoor', 0.5], ['steam', 0.25]] },
+                escape: { time: 60, text: 'THE DOOR IS OPEN. IT KNOWS WHERE YOU ARE.' }, scrawls: ['NO WAY UP', 'IT HEARS YOU RUN'],
+                notes: ['Day 3. The door wants five fuses and there are always five fuses. Nobody put them there.\n\nWhen the siren starts it stops looking for you. It just comes.', 'It lost me when I got into the locker. It stood outside for a long time. I could hear it smelling the door.']
             },
             {
                 name: 'THE LOBBY', build: buildLobby, kinds: ['still', 'mary', 'still', 'kuchisake'], mirrors: 7, goal: ['breaker', 4], goalName: 'BREAKERS', needText: 'PULL 4 BREAKERS',
@@ -2203,7 +2211,7 @@
                 notes: ['Six hundred million square miles of wet carpet, and I keep finding my own footprints.', 'I counted the statue in this room. One. I turned around to write that down.\n\nIt has moved its arms.']
             },
             {
-                name: 'THE PIPES', build: buildPipes, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
+                name: 'THE PIPES', build: buildPipes, roof: 2.75, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
                 card: 'Turn four valves.\nThe Listener is blind. It hears footsteps, and it hears the valves.\nHold C to crouch. Crouching makes no sound.',
                 fog: 0x0c0603, density: 0.075, ambient: [0xc08060, 0.2], step: 'metal', bed: { notes: [36, 54.5, 73], cut: 210, room: 'metal', vol: 0.2, air: 1.1, airFreq: 420, far: [['groan', 1], ['stepMetal', 1], ['steam', 0.4], ['drip', 1], ['slamDoor', 0.7], ['drag', 0.8]] },
                 escape: { time: 60, text: 'THE PIPES HAVE BURST. GET OUT BEFORE IT FILLS.', flood: true }, scrawls: ['SHHH', 'CROUCH', 'IT HAS NO EYES'],
@@ -2249,7 +2257,8 @@
         const TITLE = { ...LEVELS[5], name: '', build: buildTitleHall, start: [-0.5, 4], centre: [0, -12], kinds: [], fog: 0x070808, density: 0.045, ambient: [0xa9b8b0, 0.2],
             bed: { notes: [41, 43.5, 61], cut: 170, room: 'ward', vol: 0.2, air: 0.8, airFreq: 260, far: [['slamDoor', 0.5], ['groan', 0.7], ['creakDoor', 0.6], ['sob', 0.5], ['drip', 1], ['childLaugh', 0.3]] } };
         const SECTORS = {
-            ...LEVELS[0], name: 'THE MAZE', build: buildEndlessMaze, start: null, kinds: LEVELS[4].kinds, mirrors: 8, goal: ['fuse', 9], endless: true, needText: '', escape: null, notes: [],
+            ...LEVELS[0], name: 'THE MAZE', build: buildEndlessMaze, roof: null, density: 0.056, ambient: [0x8fb3a4, 0.3],
+            bed: { notes: [41, 43.5, 61], cut: 160, room: 'concrete', vol: 0.2, air: 0.9, airFreq: 240, far: [['gust', 0.9], ['howl', 0.5], ['slamDoor', 0.6], ['groan', 0.8], ['creakDoor', 0.5]] }, start: null, kinds: LEVELS[4].kinds, mirrors: 8, goal: ['fuse', 9], endless: true, needText: '', escape: null, notes: [],
             scrawls: ['AM I PRETTY', 'WATCH THE LIGHTS', 'LISTEN FOR THE WHISTLE', 'YOU WERE HERE BEFORE'],
             card: 'A maze with no way out. Five fuses clear a sector. There are 999 sectors.\nEvery sector they grow bigger, faster, and there are more of them.\nEvery third sector, the BLOOD MOON wakes them all.'
         };
@@ -2993,7 +3002,7 @@
         }
         function finishGame() {
             if (runFromStart && (!bestRun || runTime < bestRun)) { bestRun = Math.floor(runTime); store.set('best_run', bestRun); }
-            endScreen('YOU GOT OUT', 'The door opens. Cold air. Gravel. A concrete yard, and a gate at the far end.\nThere are five fuses in the dark.\n\nYou have been here before.',
+            endScreen('YOU GOT OUT', 'The door opens. Stale air. Concrete. A roof too low to stand easily under, and a locked door at the far end.\nThere are five fuses in the dark.\n\nYou have been here before.',
                 [['Run time', runFromStart ? fmt(runTime) : '—'], ['Best full run', bestRun ? fmt(bestRun) : '—']], '#e2fbe9', 'GO AGAIN', 0);
         }
 
@@ -3217,6 +3226,8 @@
             if (d.final) crouching = false;
             if (P.air > 0 || P.fall > 0) { // jumping
                 P.air += P.fall * dt; P.fall -= 13.5 * dt;
+                const top = (d.roof || 9) - EYE - 0.3; // mind your head
+                if (P.air > top) { P.air = top; P.fall = Math.min(P.fall, 0); }
                 if (P.air <= 0) { P.air = 0; P.fall = 0; audio.step(d.step, 0.9); makeNoise(pos.x, pos.z, 13); ripple(pos.x, pos.z, 1.8); }
             }
             P.crouch += ((crouching && !P.hidden ? 1 : 0) - P.crouch) * Math.min(1, dt * 9);
