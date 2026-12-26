@@ -154,10 +154,23 @@
         .two .meter-row { font-size: 11px; letter-spacing: 0; } .two .meter { column-gap: 7px; }
         .two .escape-time { font-size: 40px; }
 
-        .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 12px; margin-bottom: 28px; width: 100%; max-width: 380px; }
-        .stat-box { background: #1d0806d9; border: 0; border-left: 3px solid #a2553f; padding: 12px; }
-        .stat-box .label { font-size: 13px; letter-spacing: 1px; color: #d9bba6; text-transform: uppercase; }
-        .stat-box .val { font-size: 24px; font-weight: 600; color: #fff3dc; margin-top: 4px; }
+        /* The end screen's numbers: a morgue tag. The card itself is painted in 7-buttons.js */
+        .tag { position: relative; isolation: isolate; width: min(100%, 580px); margin: 6px 0 26px; padding: 16px 26px 20px 58px; text-align: left; color: #2a1710; font-family: 'Special Elite', 'Courier New', monospace; transform-origin: 24px 50%; rotate: -1.3deg; }
+        .tag-paper { position: absolute; inset: 0; z-index: -1; filter: drop-shadow(0 12px 16px #000) drop-shadow(0 2px 2px #000); } .tag-paper canvas { width: 100%; height: 100%; display: block; }
+        .tag-string { position: absolute; left: -96px; top: calc(50% - 150px); width: 130px; height: 160px; overflow: visible; fill: none; stroke-linecap: round; pointer-events: none; }
+        .tag-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 22px; padding: 0 0 7px; border-bottom: 2px solid #3a2015b0; box-shadow: 0 3px 0 -2px #3a2015b0; }
+        .tag-name { font: 600 19px/1 Barlow, sans-serif; letter-spacing: 3px; text-transform: uppercase; } .tag-no { font-size: 17px; color: #8a1510; white-space: nowrap; }
+        .tag-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px 20px; margin-top: 12px; }
+        .tag-field { position: relative; min-width: 0; border-bottom: 1px dotted #4a2c1ecc; } .tag-field.wide { grid-column: 1 / -1; }
+        .tag-field .label { font: 600 11.5px/1.2 Barlow, sans-serif; letter-spacing: 0.6px; text-transform: uppercase; color: #5a3524; }
+        .tag-field .val { padding: 3px 0 1px; font-size: 21px; line-height: 1.2; color: #1c0f0a; text-shadow: 0 0 1px #1c0f0a80; font-variant-numeric: tabular-nums; }
+        .tag-field.record::after { content: ''; position: absolute; inset: 9px auto -7px -12px; width: 92px; border: 2.5px solid #a81410; border-radius: 50% 46% 54% 48%; rotate: -5deg; opacity: 0.8; } /* ringed in red pen */
+        .tag-stamp { position: absolute; right: 26px; bottom: 16px; padding: 5px 13px 3px; border: 4px double #a31310; border-radius: 4px; font: 600 27px/1 Barlow, sans-serif; letter-spacing: 4px; text-transform: uppercase; color: #a31310; mix-blend-mode: multiply; opacity: 0.86; rotate: -11deg; pointer-events: none; animation: stamp 0.24s cubic-bezier(.5,0,1,.6) backwards 1.35s;
+            -webkit-mask: repeating-radial-gradient(circle at 17% 210%, #000 0 5px, #000c 6px, #0007 7px, #000 9px); mask: repeating-radial-gradient(circle at 17% 210%, #000 0 5px, #000c 6px, #0007 7px, #000 9px); }
+        #gameover-screen { overflow-x: hidden; } /* the stamp comes down from bigger than the screen */
+        #gameover-screen > .tag { animation: tagSwing 2.6s cubic-bezier(.3,0,.4,1) both 0.45s; }
+        @keyframes stamp { from { opacity: 0; transform: scale(3.2); } 60% { opacity: 0.5; } }
+        @keyframes tagSwing { 0% { opacity: 0; transform: translateY(-60px) rotate(13deg); } 16% { opacity: 1; transform: rotate(-6deg); } 28% { transform: rotate(3.6deg); } 34.6% { transform: rotate(1deg); } 36% { transform: translateY(5px) rotate(2.4deg); } 52% { transform: rotate(-1.6deg); } 72% { transform: rotate(0.7deg); } 100% { transform: none; } }
 
         /* Menus */
         .overlay {
@@ -262,7 +275,7 @@
         #title-screen.lit #title-buttons .btn + .btn { animation-delay: 0.85s; } #title-screen.lit #title-buttons .btn + .btn + .btn { animation-delay: 1s; }
         #title-screen.lit :is(.menu-tools, #title-stats, #levels) { animation: ghost 0.9s ease-out backwards 1.15s; }
         #pause-screen > :not(.title), #gameover-screen > :not(.title) { animation: ghost 0.7s ease-out backwards 0.35s; }
-        #gameover-screen > .stats-grid { animation-delay: 0.6s; } #gameover-screen > .btn-row { animation-delay: 0.8s; }
+        #gameover-screen > .btn-row { animation-delay: 0.8s; }
         #gate small { animation: ghost 1.6s ease-out backwards 1.5s; }
         .hud-top .hud-badge, .escape > * { animation: ghost 1s ease-out backwards; }
 
@@ -331,6 +344,8 @@
             grid-area: stats; line-height: 1.45; font-size: 13px; color: #dcbfae; text-shadow: 0 1px 3px black;
         }
 
+        @media (max-width: 480px) { .tag { padding: 14px 18px 62px 50px; } .tag-fields { grid-template-columns: repeat(2, 1fr); gap: 8px 16px; } .tag-name { font-size: 16px; letter-spacing: 1.5px; } .tag-no { font-size: 14px; } .tag-field .val { font-size: 19px; } }
+        @media (max-width: 480px) { .tag:has(.many) { padding-bottom: 48px; margin-bottom: 14px; } .tag-fields.many { grid-template-columns: repeat(3, auto); gap: 6px 10px; } .many .val { font-size: 15px; } .many .label { font-size: 11px; letter-spacing: 0; } }
         @media (max-width: 700px), (max-height: 500px) {
             #title-screen {
                 padding: calc(12px + var(--safe-t)) calc(16px + var(--safe-r))
@@ -359,8 +374,9 @@
             .menu-tools summary { font-size: 13px; padding-inline: 5px; }
             #go-title { font-size: 52px; margin-bottom: 4px; }
             #gameover-screen .subtitle { margin-bottom: 8px; line-height: 1.4; }
-            .stats-grid { grid-template-columns: repeat(4, 1fr); max-width: 640px; gap: 6px; margin-bottom: 14px; }
-            .stat-box { padding: 6px; } .stat-box .val { font-size: 18px; margin-top: 2px; }
+            .tag { width: min(100%, 640px); margin: 0 0 8px; padding: 9px 24px 10px 56px; }
+            .tag-name { font-size: 16px; } .tag-no { font-size: 14px; } .tag-head { padding-bottom: 4px; } .tag-fields { grid-template-columns: repeat(5, auto); gap: 3px 18px; margin-top: 5px; }
+            .tag-field .label { font-size: 11px; } .tag-field .val { font-size: 17px; padding-top: 1px; } .tag-stamp { font-size: 22px; bottom: auto; top: 34px; right: 40px; }
             #gameover-screen .btn-row, #pause-screen .btn-row { width: min(100%, 640px); flex-direction: row; }
         }
 
@@ -799,7 +815,7 @@
     <div id="gameover-screen" class="overlay hidden">
         <div class="title" id="go-title" style="color:#ef4444;"></div>
         <div class="subtitle" id="go-text"></div>
-        <div class="stats-grid" id="go-stats"></div>
+        <div class="tag" id="go-stats"><div class="tag-paper" aria-hidden="true"></div><svg class="tag-string" viewBox="0 0 130 160" aria-hidden="true"><g stroke="#000" stroke-opacity=".6" stroke-width="5"><path d="M120 150C96 128 104 92 70 66S20 34 4-30"/><path d="M120 150C82 146 78 104 52 84S10 40-8-24"/></g><g stroke="#a58a63" stroke-width="2.6"><path d="M120 150C96 128 104 92 70 66S20 34 4-30"/><path d="M120 150C82 146 78 104 52 84S10 40-8-24"/></g><g stroke="#5d4629" stroke-width="2.6" stroke-dasharray="1.5 3.5"><path d="M120 150C96 128 104 92 70 66S20 34 4-30"/><path d="M120 150C82 146 78 104 52 84S10 40-8-24"/></g></svg><div id="go-tag"></div></div>
         <div class="btn-row">
             <button id="retry-btn" class="btn main">TRY AGAIN</button>
             <button id="menu-btn" class="btn">QUIT TO TITLE</button>
@@ -4067,13 +4083,18 @@
             haunt($('go-title'), title, 0.09); $('go-title').style.color = color;
             $('go-text').textContent = text;
             rows = [...rows, ['Score', score], ['Best score', bestScore]];
-            $('go-stats').replaceChildren(...rows.map(([l, v]) => {
-                const box = document.createElement('div'), a = document.createElement('div'), b = document.createElement('div');
-                box.className = 'stat-box'; a.className = 'label'; b.className = 'val';
-                a.textContent = l; b.textContent = v;
-                box.append(a, b);
-                return box;
-            }));
+            // The numbers are typed on the tag that hangs from your toe. If you got out, it is your release paper
+            const dead = button === 'TRY AGAIN', bodies = (parseInt(store.get('bodies', '0')) || 0) + (dead ? 1 : 0), now = new Date(), part = (cls, text = '') => { const e = document.createElement('div'); e.className = cls; e.textContent = text; return e; };
+            if (dead) store.set('bodies', bodies);
+            const head = part('tag-head'), fields = part('tag-fields'), field = (label, value, cls = '') => { const f = part('tag-field ' + cls); f.append(part('label', label), part('val', value)); fields.append(f); };
+            head.append(part('tag-name', dead ? 'County morgue' : 'Release form'), part('tag-no', dead ? `Body no. ${bodies}` : 'Subject: alive'));
+            if (dead) field('Cause of death', text, 'wide');
+            if (dead) field('Time of death', now.toTimeString().slice(0, 5));
+            rows.forEach(([l, v]) => field(l, v, l === 'Best score' && score > 0 && score >= bestScore ? 'record' : ''));
+            fields.classList.toggle('many', rows.length > 5);
+            $('go-text').hidden = dead;
+            $('go-tag').replaceChildren(head, fields, part('tag-stamp', dead ? 'Deceased' : 'Released'));
+            setTimeout(() => { if (gameState === 'over') audio.play('drum', { vol: 0.8, rate: 1.5 }); }, 1500); // the stamp comes down
             $('retry-btn').lastChild.data = button; // the last thing in it is its word
             $('gameover-screen').classList.remove('hidden');
         }
@@ -4892,6 +4913,31 @@
                 return pulse;
             } };
         }
+
+        // The tag on your toe: old card, handled too often, and not by clean hands
+        function tagPaper(w, h, q, seed) {
+            const cut = Math.min(34, h * 0.2), hx = 24, hy = h / 2, tx = w - 26, ty = h * 0.52, marks = Array.from({ length: 16 }, (_, i) => [w * (0.6 + handHash(i, seed) * 0.42), h * (handHash(i, seed + 1) * 0.3), 1 + handHash(i, seed + 2) ** 3 * 6]);
+            return paint(w * q, h * q, (i, j, o) => {
+                const x = i / q, y = j / q, wear = handCloud(x * 0.09, y * 0.09 + seed) * 2.6, corner = (x + Math.min(y, h - y) - cut) * 0.707, e = Math.min(x, y, w - x, h - y, corner) - wear * 0.8, hole = Math.hypot(x - hx, y - hy);
+                o[3] = clamp(e * q, 0, 1) * clamp((hole - 6) * q, 0, 1); if (!o[3]) return;
+                const fibre = handNoise(x * 0.9, y * 0.35) * 0.05 + handNoise(x * 2.3, y * 2.3) * 0.05, old = handCloud(x * 0.012 + seed, y * 0.02), foxed = smooth(0.7, 0.78, handCloud(x * 0.075, y * 0.075 + 40)) * 0.14, bend = Math.abs(x - w * 0.47 - (handNoise(y * 0.06, 4) - 0.5) * 5), fold = bend < 1.1 ? 0.2 : bend < 4 ? -0.05 : 0;
+                const ring = Math.abs(Math.hypot(x - w * 0.72, y - h * 0.98) - 46), cup = smooth(3.4, 0.6, ring) * 0.16 * handNoise(x * 0.08, y * 0.08 + 9), grime = smooth(26, 0, e) * 0.34 * (0.5 + old);
+                let l = 0.9 + fibre + (old - 0.5) * 0.3 - foxed - fold - cup - grime, r = 205 * l, gr = 176 * l, b = 128 * l;
+                if (hole < 14) { const k = hole < 7.5 || hole > 13 ? 0.45 : 0.8 - (y - hy) * 0.02; r = 150 * k; gr = 72 * k; b = 44 * k; } // the reinforced ring
+                const stain = (k, thick) => { k = clamp(k, 0, 1); r = lerp(r, lerp(112, 58, thick), k); gr = lerp(gr, 6, k); b = lerp(b, 6, k); };
+                const soak = handCloud(x * 0.05 + 11, y * 0.06 + seed) * 60 - (w - x) * 0.52 - y * 0.62 + (w < 400 ? -8 : 14); // blood come in from the corner, darker where it dried
+                if (soak > 0) stain(smooth(0, 2, soak) * 0.86, smooth(5, 0, soak) * 0.8 + handNoise(x * 0.3, y * 0.3) * 0.3);
+                for (const [mx, my, mr] of marks) { const d = mr - Math.hypot(x - mx, y - my); if (d > 0) stain(Math.min(1, d) * 0.85, d < 1.4 ? 0.9 : 0.3); }
+                const px = (x - tx) * 0.94 + (y - ty) * 0.34, py = (y - ty) * 0.94 - (x - tx) * 0.34, thumb = Math.hypot(px / 15, py / 21); // somebody's thumb
+                if (thumb < 1.05) { const ridge = Math.sin((Math.hypot(px, (py + 3) * 0.72) + handNoise(px * 0.12 + 5, py * 0.12) * 7) * 2.5); stain(smooth(-0.1, 0.5, ridge) * smooth(1.05, 0.82, thumb) * smooth(0.2, 0.5, handCloud(x * 0.13, y * 0.13)) * 0.72, 0.35); }
+                o[0] = r; o[1] = gr; o[2] = b;
+            });
+        }
+        const tag = $('go-stats'); let tagSize = '';
+        new ResizeObserver(() => {
+            const w = tag.offsetWidth, h = tag.offsetHeight; if (!w || tagSize === w + 'x' + h) return;
+            tagSize = w + 'x' + h; tag.querySelector('.tag-paper').replaceChildren(tagPaper(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(330000 / (w * h))), Math.floor(Math.random() * 50)));
+        }).observe(tag);
 
         const things = [];
         function dress(id, kind) {

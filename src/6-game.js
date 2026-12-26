@@ -869,13 +869,18 @@ function endScreen(title, text, rows, color, button, next) {
     haunt($('go-title'), title, 0.09); $('go-title').style.color = color;
     $('go-text').textContent = text;
     rows = [...rows, ['Score', score], ['Best score', bestScore]];
-    $('go-stats').replaceChildren(...rows.map(([l, v]) => {
-        const box = document.createElement('div'), a = document.createElement('div'), b = document.createElement('div');
-        box.className = 'stat-box'; a.className = 'label'; b.className = 'val';
-        a.textContent = l; b.textContent = v;
-        box.append(a, b);
-        return box;
-    }));
+    // The numbers are typed on the tag that hangs from your toe. If you got out, it is your release paper
+    const dead = button === 'TRY AGAIN', bodies = (parseInt(store.get('bodies', '0')) || 0) + (dead ? 1 : 0), now = new Date(), part = (cls, text = '') => { const e = document.createElement('div'); e.className = cls; e.textContent = text; return e; };
+    if (dead) store.set('bodies', bodies);
+    const head = part('tag-head'), fields = part('tag-fields'), field = (label, value, cls = '') => { const f = part('tag-field ' + cls); f.append(part('label', label), part('val', value)); fields.append(f); };
+    head.append(part('tag-name', dead ? 'County morgue' : 'Release form'), part('tag-no', dead ? `Body no. ${bodies}` : 'Subject: alive'));
+    if (dead) field('Cause of death', text, 'wide');
+    if (dead) field('Time of death', now.toTimeString().slice(0, 5));
+    rows.forEach(([l, v]) => field(l, v, l === 'Best score' && score > 0 && score >= bestScore ? 'record' : ''));
+    fields.classList.toggle('many', rows.length > 5);
+    $('go-text').hidden = dead;
+    $('go-tag').replaceChildren(head, fields, part('tag-stamp', dead ? 'Deceased' : 'Released'));
+    setTimeout(() => { if (gameState === 'over') audio.play('drum', { vol: 0.8, rate: 1.5 }); }, 1500); // the stamp comes down
     $('retry-btn').lastChild.data = button; // the last thing in it is its word
     $('gameover-screen').classList.remove('hidden');
 }

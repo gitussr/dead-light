@@ -136,6 +136,31 @@ function heartbeat(w, h, q) {
     } };
 }
 
+// The tag on your toe: old card, handled too often, and not by clean hands
+function tagPaper(w, h, q, seed) {
+    const cut = Math.min(34, h * 0.2), hx = 24, hy = h / 2, tx = w - 26, ty = h * 0.52, marks = Array.from({ length: 16 }, (_, i) => [w * (0.6 + handHash(i, seed) * 0.42), h * (handHash(i, seed + 1) * 0.3), 1 + handHash(i, seed + 2) ** 3 * 6]);
+    return paint(w * q, h * q, (i, j, o) => {
+        const x = i / q, y = j / q, wear = handCloud(x * 0.09, y * 0.09 + seed) * 2.6, corner = (x + Math.min(y, h - y) - cut) * 0.707, e = Math.min(x, y, w - x, h - y, corner) - wear * 0.8, hole = Math.hypot(x - hx, y - hy);
+        o[3] = clamp(e * q, 0, 1) * clamp((hole - 6) * q, 0, 1); if (!o[3]) return;
+        const fibre = handNoise(x * 0.9, y * 0.35) * 0.05 + handNoise(x * 2.3, y * 2.3) * 0.05, old = handCloud(x * 0.012 + seed, y * 0.02), foxed = smooth(0.7, 0.78, handCloud(x * 0.075, y * 0.075 + 40)) * 0.14, bend = Math.abs(x - w * 0.47 - (handNoise(y * 0.06, 4) - 0.5) * 5), fold = bend < 1.1 ? 0.2 : bend < 4 ? -0.05 : 0;
+        const ring = Math.abs(Math.hypot(x - w * 0.72, y - h * 0.98) - 46), cup = smooth(3.4, 0.6, ring) * 0.16 * handNoise(x * 0.08, y * 0.08 + 9), grime = smooth(26, 0, e) * 0.34 * (0.5 + old);
+        let l = 0.9 + fibre + (old - 0.5) * 0.3 - foxed - fold - cup - grime, r = 205 * l, gr = 176 * l, b = 128 * l;
+        if (hole < 14) { const k = hole < 7.5 || hole > 13 ? 0.45 : 0.8 - (y - hy) * 0.02; r = 150 * k; gr = 72 * k; b = 44 * k; } // the reinforced ring
+        const stain = (k, thick) => { k = clamp(k, 0, 1); r = lerp(r, lerp(112, 58, thick), k); gr = lerp(gr, 6, k); b = lerp(b, 6, k); };
+        const soak = handCloud(x * 0.05 + 11, y * 0.06 + seed) * 60 - (w - x) * 0.52 - y * 0.62 + (w < 400 ? -8 : 14); // blood come in from the corner, darker where it dried
+        if (soak > 0) stain(smooth(0, 2, soak) * 0.86, smooth(5, 0, soak) * 0.8 + handNoise(x * 0.3, y * 0.3) * 0.3);
+        for (const [mx, my, mr] of marks) { const d = mr - Math.hypot(x - mx, y - my); if (d > 0) stain(Math.min(1, d) * 0.85, d < 1.4 ? 0.9 : 0.3); }
+        const px = (x - tx) * 0.94 + (y - ty) * 0.34, py = (y - ty) * 0.94 - (x - tx) * 0.34, thumb = Math.hypot(px / 15, py / 21); // somebody's thumb
+        if (thumb < 1.05) { const ridge = Math.sin((Math.hypot(px, (py + 3) * 0.72) + handNoise(px * 0.12 + 5, py * 0.12) * 7) * 2.5); stain(smooth(-0.1, 0.5, ridge) * smooth(1.05, 0.82, thumb) * smooth(0.2, 0.5, handCloud(x * 0.13, y * 0.13)) * 0.72, 0.35); }
+        o[0] = r; o[1] = gr; o[2] = b;
+    });
+}
+const tag = $('go-stats'); let tagSize = '';
+new ResizeObserver(() => {
+    const w = tag.offsetWidth, h = tag.offsetHeight; if (!w || tagSize === w + 'x' + h) return;
+    tagSize = w + 'x' + h; tag.querySelector('.tag-paper').replaceChildren(tagPaper(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(330000 / (w * h))), Math.floor(Math.random() * 50)));
+}).observe(tag);
+
 const things = [];
 function dress(id, kind) {
     const b = $(id), fx = document.createElement('span'), it = { b, fx, kind, w: 0, h: 0, hot: false, still: false };
