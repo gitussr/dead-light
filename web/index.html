@@ -166,7 +166,7 @@
         .subtitle { max-width: 580px; font-size: 15px; line-height: 1.6; color: #ecdcc4; margin-bottom: 16px; white-space: pre-line; }
         /* Menu actions share a framed plate and a luminous primary finish. */
         button, summary, input { cursor: pointer; touch-action: manipulation; }
-        :focus-visible { outline: 3px solid #fff2bb; outline-offset: 3px; }
+        *, *:focus, *:focus-visible { outline: none !important; -webkit-tap-highlight-color: transparent; } /* no focus rings and no blue flash on a tap */
         .btn-row {
             flex: none; width: min(100%, 440px); display: flex; flex-direction: column; gap: 10px;
         }
@@ -196,7 +196,7 @@
         #endless-btn small { color: #3f1804; }
         #title-buttons #continue-btn small { color: #5e2c14; }
         #continue-btn { background: linear-gradient(105deg, #fff6dc, #e8cf9a); color: #2a0c06; border-color: #fff; box-shadow: inset 0 0 0 3px #6b3a1c26, 0 0 24px #ffe9b04d; }
-        .btn:is(:hover, :focus-visible) {
+        .btn:hover {
             border-color: #fff; box-shadow: 0 0 22px #ff6a3c99, inset 0 0 0 2px #fff9;
             transform: translateX(3px);
         }
@@ -305,7 +305,7 @@
         summary {
             min-height: 44px; padding: 14px 10px 10px; font-size: 15px; color: #ffe2cc;
         }
-        summary:hover, summary:focus-visible { background: #ff6a3c2e; color: white; }
+        summary:hover { background: #ff6a3c2e; color: white; }
         .menu-tools details[open] { grid-column: 1 / -1; }
         #install-btn {
             grid-column: 1 / -1; min-height: 44px; padding: 8px 12px; text-align: left; border: 0; border-bottom: 1px solid #d8552f66;
@@ -313,7 +313,7 @@
         }
         #install-btn[hidden] { display: none; }
         #install-btn small { margin-left: 10px; font-size: 12px; color: #dcbfae; }
-        #install-btn:is(:hover, :focus-visible) { background: #ff6a3c2e; }
+        #install-btn:hover { background: #ff6a3c2e; }
         .options, .controls-bar { padding: 0 12px 10px; }
         .controls-bar { display: flex; flex-wrap: wrap; gap: 6px; }
         .key-chip { padding: 6px; font-size: 14px; color: #f0dccd; border: 1px solid #ffffff30; }
@@ -324,7 +324,7 @@
             min-height: 44px; padding: 4px; background: #2b0f0a; border: 1px solid #a2553f;
             font: 20px/1.1 'Metal Mania', monospace; letter-spacing: 1px; color: #ffe8d2;
         }
-        #level-select button:is(:hover, :focus-visible) { background: #5a1a10; border-color: #ffc145; }
+        #level-select button:hover { background: #5a1a10; border-color: #ffc145; }
         #level-select button:active { background: #1a0705; }
         #title-stats {
             grid-area: stats; line-height: 1.45; font-size: 13px; color: #dcbfae; text-shadow: 0 1px 3px black;
@@ -399,7 +399,7 @@
             border: 0; background: none; cursor: pointer; padding: 14px 30px; font: 400 clamp(30px, 5.4vw, 60px)/1.1 'Metal Mania', monospace; letter-spacing: 3px; color: #ffcf6b; text-shadow: 0 0 34px rgba(255,110,24,0.6);
             animation: ghost 1.8s ease-out backwards 0.8s, breathe 3.2s ease-in-out infinite 2.6s;
         }
-        #gate-btn:hover, #gate-btn:focus-visible { color: #fff0c8; text-shadow: 0 0 40px rgba(255,236,190,0.8); outline: none; }
+        #gate-btn:hover { color: #fff0c8; text-shadow: 0 0 40px rgba(255,236,190,0.8); }
         #gate small { font-size: 15px; }
         @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
         /* Touch input stays above the view and below menus. */
@@ -775,7 +775,7 @@
     <script>
 // The web version comes in parts, so the player sees the loader at once and how far along it is.
 // A download that goes quiet for a while is dropped and asked for again
-const SIZES = {'three.js': 603445, 'game.js': 258636, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
+const SIZES = {'three.js': 603445, 'game.js': 272691, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
 let themeFile = null, caughtFile = null; // the title music and the voice clip, which nobody has to wait for
 (async () => {
     const box = document.getElementById('loader'), total = Object.values(SIZES).reduce((a, b) => a + b, 0), had = {};

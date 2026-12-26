@@ -168,12 +168,15 @@ const SCREAMS = {
     silbon: () => layer(2.3, [throat(2.2, { f0: [[0, 58], [0.3, 104], [0.7, 88], [1, 44]], forms: [OH, AH, OH], amp: [[0, 0], [0.15, 1], [0.75, 1], [1, 0]], rough: 0.7, roughHz: 31, sub: 0.6, breath: 0.2, jitter: 0.03, drive: 2.6 })], [throat(2, { f0: [[0, 180], [0.3, 312], [1, 130]], forms: [OH, OPEN, OH], amp: [[0, 0], [0.2, 1], [1, 0]], rough: 0.9, roughHz: 73, breath: 0.4, drive: 2 }), 0.08, 0.5], [crackle(1.8, 22, 500, 1500, 0.012), 0.1, 0.5]),
     kuchisake: () => layer(1.8, [throat(1.6, { f0: [[0, 420], [0.07, 1080], [0.5, 1240], [0.8, 1020], [1, 380]], forms: [AH, OPEN, EE, OPEN], amp: [[0, 0], [0.03, 1], [0.8, 0.95], [1, 0]], rough: 0.7, roughHz: 82, breath: 0.22, jitter: 0.025, drive: 2.4 })], [throat(1.6, { f0: [[0, 430], [0.07, 1135], [0.5, 1170], [1, 340]], forms: [OPEN, EE, AH], amp: [[0, 0], [0.05, 1], [1, 0]], rough: 0.9, roughHz: 55, breath: 0.3, drive: 2 }), 0.02, 0.7]),
     mary: () => { const a = [1, 1.057, 0.94, 1.5].map((k, i) => throat(1.8, { f0: [[0, 300 * k], [0.15, 780 * k], [0.7, 860 * k], [1, 200 * k]], forms: [OH, OPEN, OPEN, AH], amp: [[0, 0], [0.1, 1], [0.75, 0.9], [1, 0]], rough: 0.65, roughHz: 48 + i * 17, breath: 0.3, jitter: 0.03, drive: 1.8 })); return layer(2, [a[0]], [a[1], 0.02, 0.8], [a[2], 0.05, 0.8], [a[3], 0.04, 0.4], [reversed(a[2]), 0, 0.3]); },
-    smiling: () => { const a = track(2.1); for (let i = 0; i < 6; i++) mixIn(a, throat(0.13, { f0: [[0, 380 + i * 95], [0.3, 520 + i * 110], [1, 330 + i * 80]], forms: [AH, OPEN], amp: [[0, 0], [0.2, 1], [1, 0]], breath: 0.3, rough: i * 0.12, drive: 1.8 }), i * 0.125, 0.6 + i * 0.07); return layer(2.1, [a], [throat(1.3, { f0: [[0, 900], [0.15, 1400], [0.8, 1320], [1, 600]], forms: [OPEN, EE, OPEN], amp: [[0, 0.3], [0.1, 1], [0.8, 1], [1, 0]], rough: 0.8, roughHz: 90, breath: 0.2, jitter: 0.03, drive: 2.4 }), 0.74, 1]); }
+    smiling: () => { const a = track(2.1); for (let i = 0; i < 6; i++) mixIn(a, throat(0.13, { f0: [[0, 380 + i * 95], [0.3, 520 + i * 110], [1, 330 + i * 80]], forms: [AH, OPEN], amp: [[0, 0], [0.2, 1], [1, 0]], breath: 0.3, rough: i * 0.12, drive: 1.8 }), i * 0.125, 0.6 + i * 0.07); return layer(2.1, [a], [throat(1.3, { f0: [[0, 900], [0.15, 1400], [0.8, 1320], [1, 600]], forms: [OPEN, EE, OPEN], amp: [[0, 0.3], [0.1, 1], [0.8, 1], [1, 0]], rough: 0.8, roughHz: 90, breath: 0.2, jitter: 0.03, drive: 2.4 }), 0.74, 1]); },
+    // The rattle first, then all of it at once
+    grudge: () => layer(2.2, [croak(0.9, 26, 58), 0, 0.9], [throat(1.7, { f0: [[0, 380], [0.12, 1180], [0.5, 1420], [0.8, 1260], [1, 300]], forms: [AH, OPEN, EE, OPEN], amp: [[0, 0], [0.06, 1], [0.8, 0.95], [1, 0]], rough: 0.95, roughHz: 38, breath: 0.25, sub: 0.4, jitter: 0.05, drive: 2.5 }), 0.18, 1], [throat(1.6, { f0: [[0, 70], [0.4, 120], [1, 44]], forms: [GROWL, OPEN, GROWL], rough: 0.8, roughHz: 29, sub: 0.7, breath: 0.2, jitter: 0.12, drive: 2 }), 0.2, 0.7])
 };
 // ...and its own way of breathing when it does not know you are listening
 const croak = (secs, lo, hi) => throat(secs, { f0: [[0, lo], [0.3, hi], [0.6, lo * 1.2], [0.8, hi * 0.8], [1, lo]], forms: [GROWL, AH, OH, GROWL], amp: [[0, 0.2], [0.15, 1], [0.45, 0.25], [0.6, 1], [0.9, 0.7], [1, 0.2]], breath: 0.12, jitter: 0.2, sub: 0.5, drive: 1.6, bw: 70 });
 const wheeze = (f, forms = [AH, OH]) => throat(2.1, { f0: f, forms, amp: [[0, 0], [0.18, 0.8], [0.4, 0.05], [0.52, 0.1], [0.7, 1], [0.95, 0.05], [1, 0]], breath: 0.8, rough: 0.6, roughHz: 28, jitter: 0.1, sub: 0.5, drive: 1.3 });
 const IDLES = {
+    grudge: () => layer(4.6, [croak(2.4, 21, 39), 0, 1], [croak(2.1, 18, 33), 2.35, 0.95], [crackle(4.2, 16, 600, 1900, 0.006), 0.05, 0.4]),
     stalker: () => layer(4.6, [wheeze(62), 0, 1], [wheeze(55), 2.3, 1, 0.93], [crackle(4, 7, 700, 1800), 0.2, 0.25]),
     listener: () => layer(4.6, [croak(2.2, 17, 34)], [croak(1.8, 14, 42), 2.5, 0.9], [crackle(4.2, 12, 1200, 3600), 0.1, 0.35]),
     drowned: () => layer(4.6, [wheeze(105, [OH, OH]), 0.1, 0.6], [bubbles(4.4, 80, 160, 600), 0, 0.8], [wheeze(96, [OH, AH]), 2.4, 0.6]),
@@ -707,7 +710,7 @@ function draw(time) {
         dustLight.power.value = Math.min(1, flashlight.intensity / 2.6);
         for (const q of team) q.body.visible = q !== p; // you never see your own body
         monsterGlow.intensity = p.glow ? p.glow.power : 0;
-        if (p.glow) monsterGlow.position.set(p.glow.x, p.glow.y, p.glow.z);
+        if (p.glow) { monsterGlow.position.set(p.glow.x, p.glow.y, p.glow.z); monsterGlow.color.set(p.glow.color || 0xff2020); monsterGlow.distance = p.glow.range || 7; }
         for (const k in fx) u[k].value = k === 'glitch' && calm ? fx.glitch * 0.35 : fx[k];
         renderer.setRenderTarget(target);
         renderer.render(scene, camera);
@@ -926,7 +929,8 @@ const KINDS = {
     kuchisake: { skin: [0.62, 0.55, 0.50], gore: 0.45, eye: 1.05, ball: true, mouth: [0.074, 0.021], curve: 10, hair: 190, gown: [0.33, 0.045, 0.045], rough: 0.55, mask: true, scissors: true },
     mary:      { skin: [0.55, 0.53, 0.51], gore: 1, eye: 1.15, glint: 0xffffff, mouth: [0.032, 0.036], curve: -3, hair: 170, gown: [0.5, 0.46, 0.42], bloody: true, rough: 0.45 },
     smiling:   { skin: [0.66, 0.60, 0.53], gore: 0.05, eye: 1.2, ball: true, mouth: [0.078, 0.027], curve: 11, hair: 120, gown: [0.07, 0.09, 0.075], rough: 0.5 },
-    drowned:  { skin: [0.30, 0.38, 0.375], gore: 0.15, eye: 1.1, mouth: [0.036, 0.034], curve: -4, hair: 150, cloth: 0x5d6b68, glint: 0xdff5f0, rough: 0.42 }
+    drowned:  { skin: [0.30, 0.38, 0.375], gore: 0.15, eye: 1.1, mouth: [0.036, 0.034], curve: -4, hair: 150, cloth: 0x5d6b68, glint: 0xdff5f0, rough: 0.42 },
+    grudge:   { skin: [0.66, 0.67, 0.66], gore: 0.03, eye: 1.3, dark: true, mouth: [0.034, 0.034], curve: -3, hair: 260, gown: [0.34, 0.335, 0.32], rough: 0.6, pale: true, crawls: true }
 };
 const JOINTS = { // rest pose, in metres
     hips: [0, 1.12, 0], spine: [0, 1.25, -0.01], head: [0, 2.08, 0.05], jaw: [0, 2.10, 0.04],
@@ -1008,6 +1012,7 @@ function makeHeadField(k) {
     return { flesh, mouth, holes, my, field: (x, y, z) => smax(smax(flesh(x, y, z), -holes(x, y, z), 0.01), -mouth(x, y, z), 0.008) };
 }
 
+const shapeCache = {}, sculptOnce = (name, ...how) => shapeCache[name] = shapeCache[name] || sculpt(...how); // every creature has the same body and hands under its skin
 const creatureCache = {};
 function creatureParts(kind) {
     if (creatureCache[kind]) return creatureCache[kind];
@@ -1046,14 +1051,14 @@ function creatureParts(kind) {
     };
 
     // Body
-    add(sculpt(bodyField, [-0.5, -0.03, -0.24], [0.5, 2.17, 0.3], 0.021), bodyField, 0.021, (x, y, z) => [x, y, z], false,
+    add(sculptOnce('body', bodyField, [-0.5, -0.03, -0.24], [0.5, 2.17, 0.3], 0.021), bodyField, 0.021, (x, y, z) => [x, y, z], false,
         (x, y, z) => SEGMENTS.filter(([b]) => !(x > 0.02 && b.endsWith('L')) && !(x < -0.02 && b.endsWith('R')))
             .map(([b, end, r]) => { const j = JOINTS[b]; return [b, 1 / Math.pow(Math.max(0.004, limb(x, y, z, ...j, ...end, r, r)) + 0.012, 3)]; })
             .sort((a, b) => b[1] - a[1]).slice(0, 4),
         (x, y, z, ao, p) => skin(p, ao, Math.max(1 - smooth(0.9, 1.15, y), smooth(1.55, 1.95, y) * smooth(0, 0.08, z)) * 0.8));
 
     // Hands
-    const hand = sculpt(handField, [-0.08, -0.33, -0.035], [0.1, 0.05, 0.1], 0.006);
+    const hand = sculptOnce('hand', handField, [-0.08, -0.33, -0.035], [0.1, 0.05, 0.1], 0.006);
     for (const s of ['L', 'R']) {
         const j = JOINTS['hand' + s], mirror = s === 'R';
         add(hand, handField, 0.006, (x, y, z) => [j[0] + x, j[1] + y, j[2] + z], mirror, () => [['hand' + s, 1]],
@@ -1119,13 +1124,21 @@ function creatureParts(kind) {
     for (let i = 0; i < k.hair; i++) {
         const a = rand(-Math.PI, Math.PI), sx = Math.sin(a), sz = Math.cos(a);
         if (sz > 0.75 && sx > 0.05 && sx < 0.6) continue; // one eye always shows through
-        if (k.gown && sz > 0.72 && Math.random() < 0.96) continue; // parted, so the face shows
-        const len = longHair ? rand(0.3, 0.55) : rand(0.03, 0.26), path = [], from = rand(0, 0.5);
+        if (k.gown && sz > 0.72 && Math.random() < (k.crawls ? 0.93 : 0.96)) continue; // parted, so the face shows
+        const len = k.crawls ? rand(0.45, 0.85) : longHair ? rand(0.3, 0.55) : rand(0.03, 0.26), path = [], from = rand(0, 0.5);
         for (let s = 0; s <= 9; s++) { // over the skull, then straight down
             const t = s / 9, over = Math.min(1, t * 2.4), a2 = from + over * (1.65 - from), drop = Math.max(0, t - 0.42) / 0.58 * len;
             path.push([sx * Math.sin(a2) * 0.099 + rand(-0.004, 0.004), 0.14 + Math.cos(a2) * 0.122 - drop, -0.004 + sz * Math.sin(a2) * 0.122 + rand(-0.004, 0.004)]);
         }
         hair.push({ path, width: rand(0.002, longHair ? 0.016 : 0.004), side: [sz, -sx] });
+    }
+    // The same hair for a head that hangs upside down: it falls past the crown
+    const fallen = [];
+    if (k.crawls) for (let i = 0; i < k.hair; i++) {
+        const a = rand(-Math.PI, Math.PI), sx = Math.sin(a), sz = Math.cos(a), path = [], from = rand(0.7, 1.75), len = rand(0.26, 0.5);
+        if (sz > 0.7 && (from > 1.1 || Math.random() < 0.6)) continue; // off the face
+        for (let s = 0; s <= 9; s++) { const t = s / 9, flare = 1 + 0.5 * t; path.push([sx * Math.sin(from) * 0.105 * flare + rand(-0.005, 0.005), 0.14 + Math.cos(from) * 0.125 + t * len, -0.004 + sz * Math.sin(from) * 0.126 * flare + rand(-0.005, 0.005)]); }
+        fallen.push({ path, width: rand(0.004, 0.016), side: [sz, -sx] });
     }
     const rags = [];
     if (k.cloth) for (let i = 0; i < 34; i++) {
@@ -1140,7 +1153,7 @@ function creatureParts(kind) {
         const prof = [[0.77, 0.08], [0.72, 0.185], [0.6, 0.198], [0.4, 0.185], [0.17, 0.125], [0.02, 0.18], [-0.3, 0.24], [-0.7, 0.32], [-1.02, 0.38]];
         for (let i = 0; i <= R; i++) for (let j = 0; j <= S; j++) {
             const t = i / R * (prof.length - 1), q = Math.min(prof.length - 2, Math.floor(t)), f = smooth(0, 1, t - q), a = j / S * Math.PI * 2;
-            const y = prof[q][0] + (prof[q + 1][0] - prof[q][0]) * (t - q), low = smooth(0.1, -1, y);
+            const y0 = prof[q][0] + (prof[q + 1][0] - prof[q][0]) * (t - q), y = k.crawls && y0 < 0 ? y0 * 0.72 : y0, low = smooth(0.1, -1, y);
             const fold = 1 + low * (0.13 * Math.sin(a * 11 + y * 2) + 0.06 * Math.sin(a * 23 - y * 5)) + 0.03 * noise3(Math.cos(a) * 4 + 9, y * 6, Math.sin(a) * 4 + 9);
             const r = (prof[q][1] + (prof[q + 1][1] - prof[q][1]) * f) * fold, hem = i === R ? 0.09 * noise3(Math.cos(a) * 9 + 20, 3, Math.sin(a) * 9 + 20) : 0;
             p.push(Math.sin(a) * r, y + hem, Math.cos(a) * r * (0.8 + 0.28 * smooth(0.22, 0.5, y)) + 0.015 * smooth(0.2, 0.5, y));
@@ -1152,7 +1165,18 @@ function creatureParts(kind) {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
         g.setIndex(idx); g.computeVertexNormals();
-        gown = { geo: g, mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }) };
+        gown = { geo: g, mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, skinning: Boolean(k.crawls) }) };
+        if (k.crawls) { // this dress has to bend with her back and her knees
+            const gi = [], gw = [];
+            for (let i = 0; i < p.length; i += 3) {
+                const x = p[i], y = p[i + 1], up = smooth(0.02, 0.24, y), leg = smooth(0.02, -0.16, y), shin = smooth(-0.4, -0.64, y) * leg, r = smooth(-0.13, 0.13, x);
+                const w = [['spine', up], ['hips', Math.max(0, 1 - up - leg)], ['legL', (leg - shin) * (1 - r)], ['legR', (leg - shin) * r], ['shinL', shin * (1 - r)], ['shinR', shin * r]].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = w.reduce((s, q) => s + q[1], 0);
+                for (const [n, v] of w) { gi.push(boneId(n)); gw.push(v / sum); }
+                p[i + 1] += JOINTS.hips[1];
+            }
+            g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+            g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(gi, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(gw, 4));
+        }
     }
     const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: k.rough, metalness: 0.02, skinning: true, side: THREE.DoubleSide });
     // Pores, wrinkles and sinew too fine for the mesh are added per pixel
@@ -1178,7 +1202,8 @@ function creatureParts(kind) {
             vec3 bump = sign(det) * (dFdx(sk) * r1 + dFdy(sk) * r2);
             normal = normalize(abs(det) * normal - bump * 0.8);`);
     };
-    return creatureCache[kind] = { geo, material, gown, hair: hair.length ? strips(hair, 0x080808) : null, rags: rags.length ? strips(rags, k.cloth) : null };
+    if (k.pale) { material.emissive.set(0x23262a); gown.mat.emissive.set(0x121315); } // just enough to find her in the dark
+    return creatureCache[kind] = { geo, material, gown, fallen: fallen.length ? strips(fallen, 0x060606) : null, hair: hair.length ? strips(hair, 0x080808) : null, rags: rags.length ? strips(rags, k.cloth) : null };
 }
 
 const PROP = {
@@ -1208,11 +1233,13 @@ class Creature {
         mesh.frustumCulled = false; // the bones move it outside its rest-pose bounds
         this.group.add(mesh);
         this.group.userData.creature = true;
-        for (const [part, bone] of [[parts.hair, 'head'], [parts.rags, 'hips'], [parts.gown, 'hips']]) {
+        for (const [part, bone] of [[parts.hair, 'head'], [parts.fallen, 'head'], [parts.rags, 'hips'], [parts.gown, 'hips']]) {
             if (!part) continue;
-            const m = new THREE.Mesh(part.geo, part.mat);
+            const bends = k.crawls && part === parts.gown, m = bends ? new THREE.SkinnedMesh(part.geo, part.mat) : new THREE.Mesh(part.geo, part.mat);
             m.frustumCulled = false;
-            this.bones[bone].add(m);
+            if (part === parts.hair) this.hair = m;
+            if (part === parts.fallen) this.hairDown = m;
+            if (bends) { this.group.add(m); m.castShadow = true; m.bind(mesh.skeleton, mesh.bindMatrix); } else this.bones[bone].add(m);
         }
         if (k.glint) {
             this.glint = new THREE.MeshBasicMaterial({ color: k.glint });
@@ -1227,6 +1254,7 @@ class Creature {
             add('head', new THREE.SphereGeometry(0.0205, 16, 12), PROP.eyeball, s * 0.038, 0.076, 0.082);
             add('head', new THREE.SphereGeometry(0.0062, 10, 8), PROP.black, s * 0.036, 0.075, 0.1);
         }
+        if (k.dark) for (const s of [-1, 1]) add('head', new THREE.SphereGeometry(0.023, 16, 12), PROP.black, s * 0.038, 0.076, 0.076); // black from lid to lid
         if (k.hat) {
             const brim = add('head', new THREE.CylinderGeometry(0.33, 0.36, 0.012, 40, 1), PROP.straw, 0, 0.19, -0.01);
             const v = brim.geometry.attributes.position; // sag and fray the brim
@@ -1319,6 +1347,164 @@ class Creature {
         b.head.rotation.z = pick([-0.9, -0.4, 0.15, 0.5, 1.0]);
         if (n === 0) b.head.rotation.x = -0.5;
     }
+}
+// ---------- The girl who looks round corners ----------
+// Seldom: a white face leans out from behind a wall and looks. Then she drops over backwards and is gone on hands and feet,
+// belly up, head hanging. Now and then she does not go away, she comes. A locker saves you, if you reach one
+class Grudge extends Creature {
+    constructor() { super('grudge'); this.arch = 0; this.peek = 0; }
+    animate(dt, moved, o = {}) {
+        this.phase += moved * 5.6;
+        this.gait = moved > 0 ? 1 : 0;
+        super.animate(dt, 0, { ...o, frozen: true });
+        this.nextTwitch -= dt;
+        if (this.nextTwitch < 0) { this.nextTwitch = rand(0.08, 0.9); this.twitch = [rand(-0.1, 0.1), rand(-0.3, 0.3), rand(-0.3, 0.3)]; }
+        const frame = Math.floor(this.clock * 24);
+        if (frame === this.frame) return;
+        this.frame = frame;
+        this.pose(this.phase, this.gait);
+    }
+    pose(ph, going) {
+        const k = this.arch || 0, b = this.bones;
+        super.pose(ph, k ? 0 : going);
+        b.hips.rotation.order = 'YXZ';
+        if (this.peek) { // leaning out sideways, one hand round the corner. + is her own left, where x grows
+            const s = Math.sign(this.peek), n = Math.abs(this.peek), side = s > 0 ? 'R' : 'L';
+            b.hips.rotation.z -= s * n * 0.1;
+            b.spine.rotation.z -= s * n * 0.3;
+            b.head.rotation.z = -s * n * 0.12 + this.twitch[2] * 0.4;
+            b['arm' + side].rotation.set(-0.95 * n, 0, -s * 0.3 * n);
+            b['fore' + side].rotation.x = -1.15 * n;
+            b['hand' + side].rotation.x = 1.2 * n;
+        }
+        if (this.hair) { this.hair.visible = k < 0.5; this.hairDown.visible = k >= 0.5; }
+        if (!k) return;
+        // The bridge. Worked out from the side with her head towards -z, then turned round so she runs head first
+        const mix = (bone, x, y, z) => { const r = b[bone].rotation; r.set(r.x + (x - r.x) * k, r.y + (y - r.y) * k, r.z + (z - r.z) * k); };
+        const turn = (y, z, a) => [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
+        const reach = (dy, dz, l1, l2, bend) => { // two bones from a joint to a point on the floor
+            const d = Math.min(Math.hypot(dy, dz), l1 + l2 - 0.01), a = Math.atan2(-dz, -dy) + bend * Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
+            return [a, Math.atan2(-(dz + l1 * Math.sin(a)), -(dy + l1 * Math.cos(a)))];
+        };
+        const H = 0.72 + going * Math.sin(ph * 2) * 0.035, A = -1.3, B = A - 0.55, waist = turn(0.13, -0.01, A), neck = turn(0.61, 0.01, B);
+        b.hips.position.y += (H - b.hips.position.y) * k;
+        mix('hips', A, Math.PI, going * Math.sin(ph) * 0.1);
+        mix('spine', B - A, going * Math.sin(ph) * 0.14, 0);
+        mix('head', -2.6 - B + this.twitch[0], this.twitch[1] * 0.6, this.twitch[2]);
+        ['L', 'R'].forEach((s, i) => {
+            const m = i ? 1 : -1, step = off => { const t = ph + off + i * Math.PI; return [-0.27 * Math.cos(t) * going, Math.max(0, -Math.sin(t)) * 0.17 * going]; };
+            const [hz, hy] = step(0), [fz, fy] = step(Math.PI * 0.85), sy = H + waist[0] + neck[0], sz = waist[1] + neck[1];
+            const [a1, a2] = reach(0.07 + hy - sy, -0.16 + hz, 0.5, 0.49, 1), [l1, l2] = reach(0.09 + fy - H, 0.46 + fz, 0.49, 0.54, -1);
+            mix('arm' + s, a1 - B - Math.PI * 2, 0, m * 0.38);
+            mix('fore' + s, a2 - a1, 0, -m * 0.1);
+            mix('hand' + s, 1.5 - a2, 0, 0);
+            mix('leg' + s, l1 - A, 0, m * 0.3);
+            mix('shin' + s, l2 - l1, 0, -m * 0.1);
+        });
+    }
+}
+
+let grudge = null;
+function makeGrudge() {
+    const body = new Grudge();
+    body.group.visible = false;
+    world.add(body.group);
+    return { body, p: body.group.position, mode: null, t: 0, owner: null, wait: rand(45, 80), peeps: 0, field: new Int32Array(world.gw * world.gd), pathTimer: 0, steer: null, stepped: 0 };
+}
+function hideGrudge(wait = rand(60, 110)) {
+    if (!grudge) return;
+    if (grudge.mode && grudge.owner) grudge.owner.glow = null;
+    grudge.mode = null; grudge.wait = wait;
+    grudge.body.group.visible = false;
+    grudge.body.arch = grudge.body.peek = 0;
+    grudge.p.y = 0;
+}
+// A place the player cannot see, half a step from one he can
+function findCorner(near) {
+    for (let i = 0; i < 90; i++) {
+        const a = P.yaw + rand(-0.6, 0.6), d = rand(near, near + 4), x = pos.x - Math.sin(a) * d, z = pos.z - Math.cos(a) * d;
+        if (world.blocked(x, z, 0.36) || world.clear(pos.x, pos.z, x, z)) continue;
+        for (const s of shuffle([-1, 1])) {
+            const nx = Math.cos(a) * s, nz = -Math.sin(a) * s;
+            let e = 0.1;
+            while (e < 1 && !world.clear(pos.x, pos.z, x + nx * e, z + nz * e)) e += 0.05;
+            if (e >= 1 || !world.clear(pos.x, pos.z, x + nx * (e + 0.35), z + nz * (e + 0.35))) continue;
+            const out = e - 0.1, home = { x: x + nx * (out - 0.65), z: z + nz * (out - 0.65) }, edge = { x: x + nx * out, z: z + nz * out };
+            if (world.blocked(home.x, home.z, 0.2) || world.blocked(edge.x, edge.z, 0.2)) continue;
+            return { home, edge, nx, nz };
+        }
+    }
+    return null;
+}
+function startPeep() {
+    const G = grudge, hunt = G.peeps > 0 && Math.random() < 0.3, spot = findCorner(hunt ? 7 : 3.8); // she never comes the first time
+    if (!spot) return false;
+    Object.assign(G, { mode: 'peep', t: 0, seen: 0, stay: rand(1, 2), spot, owner: P, steer: null, pathTimer: 0, stepped: 0 });
+    G.hunt = hunt;
+    G.p.set(spot.home.x, 0, spot.home.z);
+    G.body.arch = G.body.peek = 0; G.body.jaw = 0; G.body.reach = 0;
+    G.body.group.rotation.set(0, Math.atan2(pos.x - G.p.x, pos.z - G.p.z), 0);
+    G.body.group.visible = true;
+    return true;
+}
+function updateGrudge(dt) {
+    const G = grudge, body = G.body, d = dist2(G.p, pos), walk = (to, speed) => Hunter.prototype.walkTo.call(G, to, speed, dt);
+    G.t += dt;
+    const lit = 0.8 / Math.max(d, 0.8); // a pale light that stays just in front of her, or the wall she hides behind keeps her black
+    P.glow = { x: G.p.x + (pos.x - G.p.x) * lit, y: body.arch > 0.5 ? 0.9 : 1.9, z: G.p.z + (pos.z - G.p.z) * lit, color: 0xcfdcff, range: 2.6, power: G.mode === 'peep' ? 1.5 * smooth(0, 0.5, G.t) : 1.2 };
+    const next = mode => { G.mode = mode; G.t = 0; };
+    const scuttle = () => { if (G.stepped > 0.5) { G.stepped = 0; const o = audio.ctx && audio.at(G.p.x, G.p.z, 0.2); audio.play('claw', { out: o, vol: 1.2, rate: rand(0.9, 1.5) }); audio.step(def().step, 1.6, o); } };
+    if (G.mode === 'peep') {
+        const out = smooth(0, 0.45, G.t), { home, edge, nx, nz } = G.spot, yaw = Math.atan2(pos.x - G.p.x, pos.z - G.p.z);
+        G.p.x = home.x + (edge.x - home.x) * out; G.p.z = home.z + (edge.z - home.z) * out;
+        body.group.rotation.y = yaw;
+        body.peek = out * Math.sign(nx * Math.cos(yaw) - nz * Math.sin(yaw));
+        body.animate(dt, 0, { jaw: G.seen > 0.6 ? 0.5 : 0.05 });
+        if (G.t > 0.3 && onScreen(G.p, 0.1)) {
+            if (!G.seen) { audio.hush(1.6); audio.play('violins', { vol: 0.4 }); audio.play('idle_grudge', { out: audio.ctx && audio.at(G.p.x, G.p.z, 1.7), vol: 1.6 }).s.stop(audio.ctx.currentTime + 2.2); }
+            G.seen += dt;
+        }
+        if (!G.seen && G.t > 6) { hideGrudge(rand(6, 14)); return; } // nobody looked. She tries again
+        if (G.seen > G.stay || d < 3 || escape || P.hidden) {
+            G.peeps++;
+            if (escape || P.hidden) G.hunt = false;
+            next('drop');
+            audio.play('bones', { out: audio.ctx && audio.at(G.p.x, G.p.z, 1), vol: 1.4 });
+            if (G.hunt) audio.scream(G.p.x, G.p.z, 1.2, 'grudge');
+        }
+    } else if (G.mode === 'drop') {
+        body.arch = Math.min(1, G.t / 0.28); body.peek *= 1 - body.arch;
+        body.animate(dt, 0, { jaw: 0.8 });
+        if (body.arch === 1) {
+            next(G.hunt ? 'rush' : 'flee');
+            const away = world.spots.filter(s => dist2(s, pos) > d + 3 && dist2(s, G.p) > 6).sort((a, b) => (sees(a, pos) - sees(b, pos)) || dist2(a, G.p) - dist2(b, G.p));
+            G.away = away[0] || world.randomSpot(pos, 14, 40);
+        }
+    } else if (G.mode === 'flee') {
+        body.animate(dt, walk(G.away, 10), { jaw: 0.3 });
+        scuttle();
+        if (G.t > 3 || dist2(G.p, G.away) < 0.6 || (G.t > 0.5 && !sees(G.p, pos))) hideGrudge();
+    } else if (G.mode === 'rush') {
+        body.animate(dt, walk(pos, 9), { jaw: 1.1 });
+        scuttle();
+        P.shake = Math.max(P.shake, clamp(1 - d / 12, 0, 1) * 0.5);
+        if (P.hidden || escape || G.t > 6) { next('flee'); G.away = world.randomSpot(pos, 14, 40); audio.play('idle_grudge', { out: audio.ctx && audio.at(G.p.x, G.p.z, 0.8), vol: 1.4 })?.s.stop(audio.ctx.currentTime + 2.5); }
+        else if (d < 3 && sees(G.p, pos)) { next('leap'); G.from = { x: G.p.x, z: G.p.z }; body.reach = 1; }
+    } else if (G.mode === 'leap') { // off the floor and at your face
+        const t = Math.min(1, G.t / 0.3), l = dist2(G.from, pos) || 1, near = 0.7 / l;
+        const tx = pos.x + (G.from.x - pos.x) * near, tz = pos.z + (G.from.z - pos.z) * near;
+        G.p.set(G.from.x + (tx - G.from.x) * t, Math.sin(t * Math.PI) * 0.55, G.from.z + (tz - G.from.z) * t);
+        body.group.rotation.y = Math.atan2(pos.x - G.p.x, pos.z - G.p.z);
+        body.arch = 1 - smooth(0.1, 0.75, t);
+        body.animate(dt, 0, { reach: 1, jaw: 1.3 });
+        P.shake = 0.8;
+        if (t === 1) { G.p.y = 0; body.arch = 0; G.mode = 'kill'; body.pose(0, 0); die(body, 'She was only looking. Then she was not.'); }
+    }
+}
+// Counts down to the next visit, and holds it back while something else is going on
+function waitForGrudge(dt) {
+    if (escape || def().final || blackout > 0 || P.hidden || P.question || phantom?.mode || hunters.some(h => h.state === 'chase')) return;
+    if ((grudge.wait -= dt) < 0 && !startPeep()) grudge.wait = 1.5;
 }
 // ---------- Filth: leaking pipes, dirty puddles, rats and moles ----------
 Object.assign(MAT, {
@@ -2231,6 +2417,7 @@ function buy(choice) {
 function secondChance(p) { // eaten in the dark, after you have already been caught
     usePlayer(p);
     if (phantom) phantom.body.group.visible = false;
+    hideGrudge();
     hunters.forEach(h => {
         if (h.role === 'runner') { h.p.set(rand(-2, 2), 0, Math.min(pos.z + 15, 14)); h.busy = false; h.steer = null; h.grace = 2; }
         else if (h.busy || dist2(h.p, pos) < 14) h.retreat();
@@ -2517,7 +2704,7 @@ function faceCamera(body, distance, drop = 0.03) {
     P.glow = { x: pos.x + f.x * 0.08, y: pos.y - 0.32, z: pos.z + f.z * 0.08, power: 1.6 };
 }
 function bigScare(kind) {
-    if (!phantom || phantom.mode || P.hidden || escape || phase !== 'play' || P.state !== 'up' || P.question) return false;
+    if (!phantom || phantom.mode || grudge?.mode || P.hidden || escape || phase !== 'play' || P.state !== 'up' || P.question) return false;
     if (hunters.some(h => (dist2(h.p, pos) < 8) || h.state === 'chase')) return false;
     const body = phantom.body, g = body.group, f = forward();
     phantom.t = 0; phantom.owner = P;
@@ -2768,7 +2955,7 @@ function buildLevel(id, tries = 0) {
     }
     count = 0; sector = 1; escape = null; blackout = 0; flood = 0; levelTime = 0; bloodMoon = 0;
     nextBlackout = rand(25, 35); nextBig = rand(20, 32); nextSmall = rand(7, 12); lockerTrap = Math.random() < 0.6;
-    hunters = []; phantom = null; guide = null;
+    hunters = []; phantom = null; grudge = null; guide = null;
     everyone.forEach((p, i) => {
         usePlayer(p);
         Object.assign(P, freshPlayer(), { yaw });
@@ -2805,9 +2992,9 @@ function beginLevel(id) {
     $('card-text').replaceChildren(...(touchMode ? d.card.replace('Hold C to crouch in silence', 'Tap CROUCH to move in silence').replace('Hold SHIFT', 'Tap RUN').replace('SPACE', 'JUMP') : d.card).split('\n').filter(Boolean).map((line, i) => { const e = document.createElement('div'); e.textContent = line; e.style.animationDelay = `${0.9 + i * 0.35}s`; return e; }));
     hud(false);
     // Sculpting a creature takes about a second, so do it one at a time behind the card
-    const kinds = [...new Set(d.kinds)];
-    kinds.forEach((k, i) => after(0.1 + i * 0.05, () => creatureParts(k)));
-    const sounds = [...Object.keys(BANK).filter(n => !/^(scream|idle)_/.test(n)), ...kinds.flatMap(k => ['scream_' + k, 'idle_' + k]), 'scream_stalker', 'scream_mary'];
+    const kinds = [...new Set(d.kinds)], guest = d.final ? [] : ['grudge'];
+    [...kinds, ...guest].forEach((k, i) => after(0.1 + i * 0.05, () => creatureParts(k)));
+    const sounds = [...Object.keys(BANK).filter(n => !/^(scream|idle)_/.test(n)), ...[...kinds, ...guest].flatMap(k => ['scream_' + k, 'idle_' + k]), 'scream_stalker', 'scream_mary'];
     sounds.forEach((n, i) => after(0.12 + i * 0.008, () => audio.prepare([n])));
     after(0.8, () => {
         buildLevel(id);
@@ -2817,6 +3004,7 @@ function beginLevel(id) {
         phantom = { body: new Creature(ghost), mode: null, t: 0, owner: null };
         phantom.body.group.visible = false;
         world.add(phantom.body.group);
+        if (guest.length) grudge = makeGrudge();
         audio.setBed(d.bed);
         draw(clock); // compile every shader now, while the screen is black
     });
@@ -2886,6 +3074,7 @@ function answer(choice) {
 
 // ---------- Helping a fallen partner ----------
 function goDown(p) {
+    if (grudge?.mode === 'kill') hideGrudge();
     p.state = 'down';
     p.glow = null;
     p.fx.fade = 0.72; p.fx.red = 0.6; p.fx.glitch = 0;
@@ -3351,6 +3540,8 @@ function tick(dt) {
         blackout -= dt;
         for (const p of standing()) { usePlayer(p); updatePlayer(dt); updateUse(dt); updatePickups(dt); }
         if (phantom && phantom.mode && phantom.owner.state === 'up') { usePlayer(phantom.owner); updatePhantom(dt); }
+        if (grudge && grudge.mode && grudge.mode !== 'kill' && grudge.owner.state === 'up') { usePlayer(grudge.owner); updateGrudge(dt); }
+        else if (grudge?.mode && grudge.mode !== 'kill') hideGrudge();
         for (const h of hunters) { // each one goes for whoever is closest
             const up = standing();
             if (phase !== 'play' || !up.length) break;
@@ -3360,6 +3551,7 @@ function tick(dt) {
         if (standing().length && phase === 'play') {
             usePlayer(pick(standing()));
             updateDirector(dt);
+            if (grudge && !grudge.mode && phase === 'play') waitForGrudge(dt);
         }
         for (const p of standing()) { usePlayer(p); updateAtmosphere(dt); updateHud(); }
         if (standing().length) { usePlayer(standing()[0]); updateSound(dt); }

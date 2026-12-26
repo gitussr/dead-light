@@ -62,6 +62,7 @@ function buy(choice) {
 function secondChance(p) { // eaten in the dark, after you have already been caught
     usePlayer(p);
     if (phantom) phantom.body.group.visible = false;
+    hideGrudge();
     hunters.forEach(h => {
         if (h.role === 'runner') { h.p.set(rand(-2, 2), 0, Math.min(pos.z + 15, 14)); h.busy = false; h.steer = null; h.grace = 2; }
         else if (h.busy || dist2(h.p, pos) < 14) h.retreat();
@@ -348,7 +349,7 @@ function faceCamera(body, distance, drop = 0.03) {
     P.glow = { x: pos.x + f.x * 0.08, y: pos.y - 0.32, z: pos.z + f.z * 0.08, power: 1.6 };
 }
 function bigScare(kind) {
-    if (!phantom || phantom.mode || P.hidden || escape || phase !== 'play' || P.state !== 'up' || P.question) return false;
+    if (!phantom || phantom.mode || grudge?.mode || P.hidden || escape || phase !== 'play' || P.state !== 'up' || P.question) return false;
     if (hunters.some(h => (dist2(h.p, pos) < 8) || h.state === 'chase')) return false;
     const body = phantom.body, g = body.group, f = forward();
     phantom.t = 0; phantom.owner = P;
@@ -599,7 +600,7 @@ function buildLevel(id, tries = 0) {
     }
     count = 0; sector = 1; escape = null; blackout = 0; flood = 0; levelTime = 0; bloodMoon = 0;
     nextBlackout = rand(25, 35); nextBig = rand(20, 32); nextSmall = rand(7, 12); lockerTrap = Math.random() < 0.6;
-    hunters = []; phantom = null; guide = null;
+    hunters = []; phantom = null; grudge = null; guide = null;
     everyone.forEach((p, i) => {
         usePlayer(p);
         Object.assign(P, freshPlayer(), { yaw });
@@ -636,9 +637,9 @@ function beginLevel(id) {
     $('card-text').replaceChildren(...(touchMode ? d.card.replace('Hold C to crouch in silence', 'Tap CROUCH to move in silence').replace('Hold SHIFT', 'Tap RUN').replace('SPACE', 'JUMP') : d.card).split('\n').filter(Boolean).map((line, i) => { const e = document.createElement('div'); e.textContent = line; e.style.animationDelay = `${0.9 + i * 0.35}s`; return e; }));
     hud(false);
     // Sculpting a creature takes about a second, so do it one at a time behind the card
-    const kinds = [...new Set(d.kinds)];
-    kinds.forEach((k, i) => after(0.1 + i * 0.05, () => creatureParts(k)));
-    const sounds = [...Object.keys(BANK).filter(n => !/^(scream|idle)_/.test(n)), ...kinds.flatMap(k => ['scream_' + k, 'idle_' + k]), 'scream_stalker', 'scream_mary'];
+    const kinds = [...new Set(d.kinds)], guest = d.final ? [] : ['grudge'];
+    [...kinds, ...guest].forEach((k, i) => after(0.1 + i * 0.05, () => creatureParts(k)));
+    const sounds = [...Object.keys(BANK).filter(n => !/^(scream|idle)_/.test(n)), ...[...kinds, ...guest].flatMap(k => ['scream_' + k, 'idle_' + k]), 'scream_stalker', 'scream_mary'];
     sounds.forEach((n, i) => after(0.12 + i * 0.008, () => audio.prepare([n])));
     after(0.8, () => {
         buildLevel(id);
@@ -648,6 +649,7 @@ function beginLevel(id) {
         phantom = { body: new Creature(ghost), mode: null, t: 0, owner: null };
         phantom.body.group.visible = false;
         world.add(phantom.body.group);
+        if (guest.length) grudge = makeGrudge();
         audio.setBed(d.bed);
         draw(clock); // compile every shader now, while the screen is black
     });
@@ -717,6 +719,7 @@ function answer(choice) {
 
 // ---------- Helping a fallen partner ----------
 function goDown(p) {
+    if (grudge?.mode === 'kill') hideGrudge();
     p.state = 'down';
     p.glow = null;
     p.fx.fade = 0.72; p.fx.red = 0.6; p.fx.glitch = 0;
@@ -1182,6 +1185,8 @@ function tick(dt) {
         blackout -= dt;
         for (const p of standing()) { usePlayer(p); updatePlayer(dt); updateUse(dt); updatePickups(dt); }
         if (phantom && phantom.mode && phantom.owner.state === 'up') { usePlayer(phantom.owner); updatePhantom(dt); }
+        if (grudge && grudge.mode && grudge.mode !== 'kill' && grudge.owner.state === 'up') { usePlayer(grudge.owner); updateGrudge(dt); }
+        else if (grudge?.mode && grudge.mode !== 'kill') hideGrudge();
         for (const h of hunters) { // each one goes for whoever is closest
             const up = standing();
             if (phase !== 'play' || !up.length) break;
@@ -1191,6 +1196,7 @@ function tick(dt) {
         if (standing().length && phase === 'play') {
             usePlayer(pick(standing()));
             updateDirector(dt);
+            if (grudge && !grudge.mode && phase === 'play') waitForGrudge(dt);
         }
         for (const p of standing()) { usePlayer(p); updateAtmosphere(dt); updateHud(); }
         if (standing().length) { usePlayer(standing()[0]); updateSound(dt); }

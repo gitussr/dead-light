@@ -6,6 +6,7 @@ A first-person horror game that runs in the browser. Open `index.html` and play.
 
 - Six levels, plus the Endless Maze: a new layout every time, 999 sectors
 - You never see what is hunting you, until it has you. Watch the lamps, the floor, and listen
+- Except her: now and then a white face looks round a corner. Usually she runs. If she comes for you, only a locker keeps her off
 - Search drawers for coins and a small key; a locked box on levels 0-4 hides a secret
 - Vending machines sell cold drinks (run without tiring) and protein bars (come back once after being caught)
 - One or two players (split screen)

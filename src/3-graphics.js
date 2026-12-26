@@ -60,7 +60,7 @@ function draw(time) {
         dustLight.power.value = Math.min(1, flashlight.intensity / 2.6);
         for (const q of team) q.body.visible = q !== p; // you never see your own body
         monsterGlow.intensity = p.glow ? p.glow.power : 0;
-        if (p.glow) monsterGlow.position.set(p.glow.x, p.glow.y, p.glow.z);
+        if (p.glow) { monsterGlow.position.set(p.glow.x, p.glow.y, p.glow.z); monsterGlow.color.set(p.glow.color || 0xff2020); monsterGlow.distance = p.glow.range || 7; }
         for (const k in fx) u[k].value = k === 'glitch' && calm ? fx.glitch * 0.35 : fx[k];
         renderer.setRenderTarget(target);
         renderer.render(scene, camera);

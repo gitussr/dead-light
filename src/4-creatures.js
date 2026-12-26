@@ -70,7 +70,8 @@ const KINDS = {
     kuchisake: { skin: [0.62, 0.55, 0.50], gore: 0.45, eye: 1.05, ball: true, mouth: [0.074, 0.021], curve: 10, hair: 190, gown: [0.33, 0.045, 0.045], rough: 0.55, mask: true, scissors: true },
     mary:      { skin: [0.55, 0.53, 0.51], gore: 1, eye: 1.15, glint: 0xffffff, mouth: [0.032, 0.036], curve: -3, hair: 170, gown: [0.5, 0.46, 0.42], bloody: true, rough: 0.45 },
     smiling:   { skin: [0.66, 0.60, 0.53], gore: 0.05, eye: 1.2, ball: true, mouth: [0.078, 0.027], curve: 11, hair: 120, gown: [0.07, 0.09, 0.075], rough: 0.5 },
-    drowned:  { skin: [0.30, 0.38, 0.375], gore: 0.15, eye: 1.1, mouth: [0.036, 0.034], curve: -4, hair: 150, cloth: 0x5d6b68, glint: 0xdff5f0, rough: 0.42 }
+    drowned:  { skin: [0.30, 0.38, 0.375], gore: 0.15, eye: 1.1, mouth: [0.036, 0.034], curve: -4, hair: 150, cloth: 0x5d6b68, glint: 0xdff5f0, rough: 0.42 },
+    grudge:   { skin: [0.66, 0.67, 0.66], gore: 0.03, eye: 1.3, dark: true, mouth: [0.034, 0.034], curve: -3, hair: 260, gown: [0.34, 0.335, 0.32], rough: 0.6, pale: true, crawls: true }
 };
 const JOINTS = { // rest pose, in metres
     hips: [0, 1.12, 0], spine: [0, 1.25, -0.01], head: [0, 2.08, 0.05], jaw: [0, 2.10, 0.04],
@@ -152,6 +153,7 @@ function makeHeadField(k) {
     return { flesh, mouth, holes, my, field: (x, y, z) => smax(smax(flesh(x, y, z), -holes(x, y, z), 0.01), -mouth(x, y, z), 0.008) };
 }
 
+const shapeCache = {}, sculptOnce = (name, ...how) => shapeCache[name] = shapeCache[name] || sculpt(...how); // every creature has the same body and hands under its skin
 const creatureCache = {};
 function creatureParts(kind) {
     if (creatureCache[kind]) return creatureCache[kind];
@@ -190,14 +192,14 @@ function creatureParts(kind) {
     };
 
     // Body
-    add(sculpt(bodyField, [-0.5, -0.03, -0.24], [0.5, 2.17, 0.3], 0.021), bodyField, 0.021, (x, y, z) => [x, y, z], false,
+    add(sculptOnce('body', bodyField, [-0.5, -0.03, -0.24], [0.5, 2.17, 0.3], 0.021), bodyField, 0.021, (x, y, z) => [x, y, z], false,
         (x, y, z) => SEGMENTS.filter(([b]) => !(x > 0.02 && b.endsWith('L')) && !(x < -0.02 && b.endsWith('R')))
             .map(([b, end, r]) => { const j = JOINTS[b]; return [b, 1 / Math.pow(Math.max(0.004, limb(x, y, z, ...j, ...end, r, r)) + 0.012, 3)]; })
             .sort((a, b) => b[1] - a[1]).slice(0, 4),
         (x, y, z, ao, p) => skin(p, ao, Math.max(1 - smooth(0.9, 1.15, y), smooth(1.55, 1.95, y) * smooth(0, 0.08, z)) * 0.8));
 
     // Hands
-    const hand = sculpt(handField, [-0.08, -0.33, -0.035], [0.1, 0.05, 0.1], 0.006);
+    const hand = sculptOnce('hand', handField, [-0.08, -0.33, -0.035], [0.1, 0.05, 0.1], 0.006);
     for (const s of ['L', 'R']) {
         const j = JOINTS['hand' + s], mirror = s === 'R';
         add(hand, handField, 0.006, (x, y, z) => [j[0] + x, j[1] + y, j[2] + z], mirror, () => [['hand' + s, 1]],
@@ -263,13 +265,21 @@ function creatureParts(kind) {
     for (let i = 0; i < k.hair; i++) {
         const a = rand(-Math.PI, Math.PI), sx = Math.sin(a), sz = Math.cos(a);
         if (sz > 0.75 && sx > 0.05 && sx < 0.6) continue; // one eye always shows through
-        if (k.gown && sz > 0.72 && Math.random() < 0.96) continue; // parted, so the face shows
-        const len = longHair ? rand(0.3, 0.55) : rand(0.03, 0.26), path = [], from = rand(0, 0.5);
+        if (k.gown && sz > 0.72 && Math.random() < (k.crawls ? 0.93 : 0.96)) continue; // parted, so the face shows
+        const len = k.crawls ? rand(0.45, 0.85) : longHair ? rand(0.3, 0.55) : rand(0.03, 0.26), path = [], from = rand(0, 0.5);
         for (let s = 0; s <= 9; s++) { // over the skull, then straight down
             const t = s / 9, over = Math.min(1, t * 2.4), a2 = from + over * (1.65 - from), drop = Math.max(0, t - 0.42) / 0.58 * len;
             path.push([sx * Math.sin(a2) * 0.099 + rand(-0.004, 0.004), 0.14 + Math.cos(a2) * 0.122 - drop, -0.004 + sz * Math.sin(a2) * 0.122 + rand(-0.004, 0.004)]);
         }
         hair.push({ path, width: rand(0.002, longHair ? 0.016 : 0.004), side: [sz, -sx] });
+    }
+    // The same hair for a head that hangs upside down: it falls past the crown
+    const fallen = [];
+    if (k.crawls) for (let i = 0; i < k.hair; i++) {
+        const a = rand(-Math.PI, Math.PI), sx = Math.sin(a), sz = Math.cos(a), path = [], from = rand(0.7, 1.75), len = rand(0.26, 0.5);
+        if (sz > 0.7 && (from > 1.1 || Math.random() < 0.6)) continue; // off the face
+        for (let s = 0; s <= 9; s++) { const t = s / 9, flare = 1 + 0.5 * t; path.push([sx * Math.sin(from) * 0.105 * flare + rand(-0.005, 0.005), 0.14 + Math.cos(from) * 0.125 + t * len, -0.004 + sz * Math.sin(from) * 0.126 * flare + rand(-0.005, 0.005)]); }
+        fallen.push({ path, width: rand(0.004, 0.016), side: [sz, -sx] });
     }
     const rags = [];
     if (k.cloth) for (let i = 0; i < 34; i++) {
@@ -284,7 +294,7 @@ function creatureParts(kind) {
         const prof = [[0.77, 0.08], [0.72, 0.185], [0.6, 0.198], [0.4, 0.185], [0.17, 0.125], [0.02, 0.18], [-0.3, 0.24], [-0.7, 0.32], [-1.02, 0.38]];
         for (let i = 0; i <= R; i++) for (let j = 0; j <= S; j++) {
             const t = i / R * (prof.length - 1), q = Math.min(prof.length - 2, Math.floor(t)), f = smooth(0, 1, t - q), a = j / S * Math.PI * 2;
-            const y = prof[q][0] + (prof[q + 1][0] - prof[q][0]) * (t - q), low = smooth(0.1, -1, y);
+            const y0 = prof[q][0] + (prof[q + 1][0] - prof[q][0]) * (t - q), y = k.crawls && y0 < 0 ? y0 * 0.72 : y0, low = smooth(0.1, -1, y);
             const fold = 1 + low * (0.13 * Math.sin(a * 11 + y * 2) + 0.06 * Math.sin(a * 23 - y * 5)) + 0.03 * noise3(Math.cos(a) * 4 + 9, y * 6, Math.sin(a) * 4 + 9);
             const r = (prof[q][1] + (prof[q + 1][1] - prof[q][1]) * f) * fold, hem = i === R ? 0.09 * noise3(Math.cos(a) * 9 + 20, 3, Math.sin(a) * 9 + 20) : 0;
             p.push(Math.sin(a) * r, y + hem, Math.cos(a) * r * (0.8 + 0.28 * smooth(0.22, 0.5, y)) + 0.015 * smooth(0.2, 0.5, y));
@@ -296,7 +306,18 @@ function creatureParts(kind) {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
         g.setIndex(idx); g.computeVertexNormals();
-        gown = { geo: g, mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }) };
+        gown = { geo: g, mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, skinning: Boolean(k.crawls) }) };
+        if (k.crawls) { // this dress has to bend with her back and her knees
+            const gi = [], gw = [];
+            for (let i = 0; i < p.length; i += 3) {
+                const x = p[i], y = p[i + 1], up = smooth(0.02, 0.24, y), leg = smooth(0.02, -0.16, y), shin = smooth(-0.4, -0.64, y) * leg, r = smooth(-0.13, 0.13, x);
+                const w = [['spine', up], ['hips', Math.max(0, 1 - up - leg)], ['legL', (leg - shin) * (1 - r)], ['legR', (leg - shin) * r], ['shinL', shin * (1 - r)], ['shinR', shin * r]].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = w.reduce((s, q) => s + q[1], 0);
+                for (const [n, v] of w) { gi.push(boneId(n)); gw.push(v / sum); }
+                p[i + 1] += JOINTS.hips[1];
+            }
+            g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+            g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(gi, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(gw, 4));
+        }
     }
     const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: k.rough, metalness: 0.02, skinning: true, side: THREE.DoubleSide });
     // Pores, wrinkles and sinew too fine for the mesh are added per pixel
@@ -322,7 +343,8 @@ function creatureParts(kind) {
             vec3 bump = sign(det) * (dFdx(sk) * r1 + dFdy(sk) * r2);
             normal = normalize(abs(det) * normal - bump * 0.8);`);
     };
-    return creatureCache[kind] = { geo, material, gown, hair: hair.length ? strips(hair, 0x080808) : null, rags: rags.length ? strips(rags, k.cloth) : null };
+    if (k.pale) { material.emissive.set(0x23262a); gown.mat.emissive.set(0x121315); } // just enough to find her in the dark
+    return creatureCache[kind] = { geo, material, gown, fallen: fallen.length ? strips(fallen, 0x060606) : null, hair: hair.length ? strips(hair, 0x080808) : null, rags: rags.length ? strips(rags, k.cloth) : null };
 }
 
 const PROP = {
@@ -352,11 +374,13 @@ class Creature {
         mesh.frustumCulled = false; // the bones move it outside its rest-pose bounds
         this.group.add(mesh);
         this.group.userData.creature = true;
-        for (const [part, bone] of [[parts.hair, 'head'], [parts.rags, 'hips'], [parts.gown, 'hips']]) {
+        for (const [part, bone] of [[parts.hair, 'head'], [parts.fallen, 'head'], [parts.rags, 'hips'], [parts.gown, 'hips']]) {
             if (!part) continue;
-            const m = new THREE.Mesh(part.geo, part.mat);
+            const bends = k.crawls && part === parts.gown, m = bends ? new THREE.SkinnedMesh(part.geo, part.mat) : new THREE.Mesh(part.geo, part.mat);
             m.frustumCulled = false;
-            this.bones[bone].add(m);
+            if (part === parts.hair) this.hair = m;
+            if (part === parts.fallen) this.hairDown = m;
+            if (bends) { this.group.add(m); m.castShadow = true; m.bind(mesh.skeleton, mesh.bindMatrix); } else this.bones[bone].add(m);
         }
         if (k.glint) {
             this.glint = new THREE.MeshBasicMaterial({ color: k.glint });
@@ -371,6 +395,7 @@ class Creature {
             add('head', new THREE.SphereGeometry(0.0205, 16, 12), PROP.eyeball, s * 0.038, 0.076, 0.082);
             add('head', new THREE.SphereGeometry(0.0062, 10, 8), PROP.black, s * 0.036, 0.075, 0.1);
         }
+        if (k.dark) for (const s of [-1, 1]) add('head', new THREE.SphereGeometry(0.023, 16, 12), PROP.black, s * 0.038, 0.076, 0.076); // black from lid to lid
         if (k.hat) {
             const brim = add('head', new THREE.CylinderGeometry(0.33, 0.36, 0.012, 40, 1), PROP.straw, 0, 0.19, -0.01);
             const v = brim.geometry.attributes.position; // sag and fray the brim
