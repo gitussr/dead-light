@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEAD LIGHT</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Metal+Mania&family=Rubik+Wet+Paint&family=Special+Elite&display=swap">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            width: 100%; height: 100%; overflow: hidden;
+            background: #050807; color: #e2e8f0;
+            font-family: 'Special Elite', 'Courier New', monospace;
+            user-select: none;
+        }
+        #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+        .view { position: fixed; top: 0; bottom: 0; left: 0; right: 0; overflow: hidden; pointer-events: none; z-index: 8; }
+        .two .view { right: 50%; border-right: 2px solid #000; }
+        .two .view + .view { left: 50%; right: 0; border-left: 2px solid #000; }
+        .two .hud { padding: 10px; } .two .hud-badge { padding: 7px 9px; } .two .hud-value { font-size: 14px; } .two .hud-top { padding-top: 0; }
+        .two .escape { top: 96px; } .two .escape-time { font-size: 30px; }
+        .scanlines, .vignette, .danger-vignette, .slats { position: absolute; inset: 0; pointer-events: none; }
+        .scanlines {
+            position: fixed; z-index: 5; opacity: 0.45; transition: opacity 0.2s ease;
+            background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0,0,0,0.28) 3px 4px);
+        }
+        .scanlines.off { opacity: 0; }
+        .vignette { z-index: 6; background: radial-gradient(ellipse at center, transparent 42%, rgba(0,0,0,0.85) 100%); }
+        .danger-vignette { z-index: 6; opacity: 0; background: radial-gradient(ellipse at center, transparent 35%, rgba(185,28,28,0.6) 100%); }
+
+        /* View from inside a locker */
+        .slats {
+            z-index: 7; display: none;
+            background: repeating-linear-gradient(to bottom, #060807 0 7vh, #101412 7vh 7.6vh, transparent 7.6vh 11vh);
+            box-shadow: inset 0 0 18vw 8vw #000;
+        }
+
+        .crosshair {
+            position: absolute; top: 50%; left: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px;
+            border-radius: 50%; background: rgba(255,255,255,0.65); pointer-events: none; z-index: 10; display: none;
+        }
+
+        #toast {
+            position: fixed; top: 24%; left: 50%; transform: translateX(-50%); max-width: 90vw;
+            padding: 10px 18px; background: rgba(6,10,8,0.85); border: 1px solid rgba(34,211,238,0.4);
+            border-radius: 4px; color: #a5f3fc; font-size: 14px; letter-spacing: 1.5px; text-align: center;
+            pointer-events: none; opacity: 0; transition: opacity 0.25s ease; z-index: 25;
+        }
+        #toast.show { opacity: 1; }
+        #toast.evil { background: none; border-color: transparent; color: #dc2626; font-size: 24px; letter-spacing: 6px; }
+
+        .prompt {
+            position: absolute; top: 58%; left: 50%; transform: translateX(-50%); z-index: 11; display: none;
+            font-size: 14px; letter-spacing: 1.5px; text-align: center; color: #f1f5f9; text-shadow: 0 0 6px #000, 0 0 2px #000;
+            pointer-events: none;
+        }
+        .hold-track { height: 4px; width: 160px; margin: 8px auto 0; background: rgba(255,255,255,0.18); }
+        .hold-fill { height: 100%; width: 0; background: #4ade80; }
+
+        .note {
+            position: absolute; left: 50%; bottom: 17%; transform: translateX(-50%) rotate(-0.8deg); z-index: 12; display: none;
+            width: min(460px, 88vw); padding: 22px 26px; background: #cfc6a4; color: #221c10;
+            font-size: 14px; line-height: 1.6; box-shadow: 0 10px 40px #000; pointer-events: none; white-space: pre-line;
+        }
+        .note small { display: block; margin-top: 12px; color: #5c5030; }
+
+        /* HUD */
+        .hud {
+            position: absolute; inset: 0; padding: 20px; display: none; flex-direction: column;
+            justify-content: space-between; pointer-events: none; z-index: 10;
+        }
+        .hud-top, .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+        .hud-top { align-items: flex-start; }
+        .meter { width: min(220px, 30vw); }
+        .meter-row { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 1.2px; margin-bottom: 6px; }
+        .meter-track { height: 7px; background: rgba(255,255,255,0.12); border-radius: 2px; overflow: hidden; }
+        .meter-fill { height: 100%; width: 100%; }
+        .stamina-fill { background: #4ade80; }
+        .sanity-fill { background: #c4b5fd; }
+        .cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+        .cells .meter-track { height: 9px; }
+        .cells .meter-fill { background: #facc15; }
+        .question {
+            position: absolute; top: 32%; left: 50%; transform: translateX(-50%); z-index: 12; display: none; width: min(460px, 90%);
+            text-align: center; color: #fecaca; font-size: 26px; letter-spacing: 3px; text-shadow: 0 0 12px #000;
+        }
+        .question small { display: block; margin-top: 12px; font-size: 14px; color: #f1f5f9; }
+        .hud-badge {
+            background: rgba(6,10,8,0.72); border: 1px solid rgba(74,222,128,0.22); border-radius: 4px;
+            padding: 10px 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.75);
+        }
+        .hud-label { font-size: 10px; letter-spacing: 2px; color: #86efac; text-transform: uppercase; margin-bottom: 4px; }
+        .hud-value { font-size: 18px; letter-spacing: 1.5px; color: #f8fafc; display: flex; align-items: center; gap: 8px; }
+        .hud-sub { font-size: 11px; letter-spacing: 1.2px; color: #fbbf24; margin-top: 3px; }
+        .fuse-dot { width: 10px; height: 10px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 10px #22d3ee; display: inline-block; }
+
+        .escape {
+            position: absolute; top: 18px; left: 50%; transform: translateX(-50%); z-index: 11; display: none;
+            text-align: center; color: #f87171; pointer-events: none; text-shadow: 0 0 14px #000;
+        }
+        .escape-label { font-size: 13px; letter-spacing: 4px; }
+        .escape-time { font-size: 44px; font-weight: 700; letter-spacing: 3px; font-variant-numeric: tabular-nums; }
+        .escape-arrow { width: 34px; height: 34px; margin: 2px auto; display: block; }
+        .escape-dist { font-size: 12px; letter-spacing: 2px; color: #fecaca; }
+
+        /* Rubik Wet Paint drips, so it needs larger sizes than a plain font to stay readable */
+        .hud, .escape, .prompt, .question, #toast { font-family: 'Rubik Wet Paint', 'Courier New', monospace; font-weight: 400; }
+        .hud-label { font-size: 15px; letter-spacing: 1px; }
+        .hud-value { font-size: 24px; letter-spacing: 1px; }
+        .hud .hud-threat { font-size: 22px !important; }
+        .hud-sub, .meter-row { font-size: 16px; letter-spacing: 1px; }
+        .prompt, #toast { font-size: 19px; letter-spacing: 1px; }
+        .escape-label, .escape-dist { font-size: 19px; letter-spacing: 2px; }
+        .escape-time { font-size: 54px; font-weight: 400; }
+        .question { font-size: 34px; } .question small { font-size: 20px; white-space: pre-wrap; }
+        .two .hud-label, .two .hud-sub, .two .meter-row { font-size: 14px; letter-spacing: 0.5px; }
+        .two .hud-value, .two .hud .hud-threat { font-size: 18px !important; }
+        .two .escape-time { font-size: 36px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 12px; margin-bottom: 28px; width: 100%; max-width: 380px; }
+        .stat-box { background: rgba(15,23,20,0.75); border: 1px solid rgba(255,255,255,0.14); border-radius: 4px; padding: 12px; }
+        .stat-box .label { font-size: 10px; letter-spacing: 2px; color: #94a3b8; text-transform: uppercase; }
+        .stat-box .val { font-size: 22px; color: #f8fafc; margin-top: 4px; }
+
+        /* Menus */
+        .overlay {
+            position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+            justify-content: safe center; padding: 24px; text-align: center; overflow: auto; background: rgba(2,5,4,0.8); z-index: 20;
+        }
+        .overlay.hidden { display: none; }
+        .title {
+            font-size: clamp(40px, 9vw, 84px); font-weight: 700; letter-spacing: 8px; color: #e2fbe9;
+            text-shadow: 0 0 24px rgba(74,222,128,0.55); margin-bottom: 14px; animation: titleFlicker 5s infinite;
+        }
+        /* Special Elite: worn typewriter for everything you read rather than glance at */
+        .subtitle { font-size: 17px; }
+        .note { font-size: 16px; }
+        .stat-box .label { font-size: 13px; letter-spacing: 1px; }
+        .title, #card-name { font-family: 'Metal Mania', 'Courier New', monospace; font-weight: 400; letter-spacing: 4px; line-height: 1; } /* the font has one weight */
+        #go-title { font-size: clamp(56px, 12vw, 130px); text-shadow: 0 0 26px currentColor; }
+        .title.logo {
+            font-size: clamp(56px, 13vw, 150px); line-height: 1; letter-spacing: 4px; margin-bottom: 10px;
+        }
+        @keyframes titleFlicker { 0%, 91%, 95%, 100% { opacity: 1; } 93% { opacity: 0.55; } }
+        .subtitle { max-width: 580px; font-size: 15px; line-height: 1.7; color: #a3b3aa; margin-bottom: 16px; white-space: pre-line; }
+        /* Menu choices are words in the dark. The one you point at is caught in the torch beam */
+        .btn-row { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .btn {
+            position: relative; min-width: min(460px, 86vw); padding: 7px 40px; border: 0; background: none; cursor: pointer;
+            font-family: 'Metal Mania', 'Courier New', monospace; font-weight: 400; font-size: 36px; line-height: 1.1; letter-spacing: 3px;
+            color: #86998e; transition: color 0.12s, transform 0.12s, text-shadow 0.12s;
+        }
+        .btn::before {
+            content: ''; position: absolute; inset: -14px 0; z-index: -1; opacity: 0; transition: opacity 0.12s;
+            background: radial-gradient(ellipse 50% 50% at center, rgba(255,240,200,0.34), rgba(255,240,200,0.1) 55%, transparent 100%);
+        }
+        .btn.main { font-size: 50px; color: #e2fbe9; }
+        .btn:hover, .btn:focus-visible { color: #ff4b3e; transform: scale(1.06); text-shadow: 0 3px 0 #4a0705, 0 0 22px rgba(255,40,25,0.55); outline: none; }
+        .btn:hover::before, .btn:focus-visible::before { opacity: 1; }
+        .btn:active { transform: scale(0.98); color: #fff; }
+        #level-select { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; margin-top: 14px; }
+        #level-select button {
+            min-height: 44px; padding: 6px 10px; border: 0; background: none; cursor: pointer;
+            font-family: 'Metal Mania', 'Courier New', monospace; font-size: 20px; letter-spacing: 1px; color: #a9bdb1;
+        }
+        #level-select button:hover:enabled, #level-select button:focus-visible { color: #ff4b3e; text-shadow: 0 0 14px rgba(255,40,25,0.6); outline: none; }
+        #level-select button:disabled { color: #59655e; cursor: default; }
+        .controls-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 860px; margin-top: 14px; }
+        .key-chip { padding: 7px 10px 4px; font-size: 15px; color: #a3b3c4; border: 1px solid rgba(255,255,255,0.16); border-radius: 4px; }
+        .calm-row { margin-top: 12px; font-size: 16px; color: #a3b3aa; cursor: pointer; }
+        .calm-row input { accent-color: #4ade80; margin-right: 8px; vertical-align: -2px; }
+
+        .volume input { width: 180px; margin: 0 10px; vertical-align: -3px; }
+        #card {
+            position: fixed; inset: 0; z-index: 15; display: none; flex-direction: column; align-items: center; justify-content: center;
+            background: #000; text-align: center; padding: 24px; pointer-events: none;
+        }
+        #card-level { font-size: 17px; letter-spacing: 8px; color: #94a3b8; }
+        #card-name { font-size: clamp(40px, 8vw, 88px); margin: 12px 0 18px; color: #f1f5f9; }
+        #card-text { max-width: 620px; font-size: 18px; line-height: 1.7; color: #b6c2bb; white-space: pre-line; }
+
+    </style>
+</head>
+<body>
+    <canvas id="game-canvas"></canvas>
+    <div class="scanlines" id="scanlines"></div>
+    
+    <div class="vignette"></div>
+    
+    
+    <div class="view" id="view0">
+    <div class="slats" data-ui="slats"></div>
+    <div class="danger-vignette" data-ui="danger-vignette"></div>
+    <div class="crosshair" data-ui="crosshair"></div>
+    <div class="prompt" data-ui="prompt"><span class="prompt-text" data-ui="prompt-text"></span><div class="hold-track" data-ui="hold-track"><div class="hold-fill" data-ui="hold-fill"></div></div></div>
+    <div class="note" data-ui="note"><span class="note-text" data-ui="note-text"></span><small>[E] put it down</small></div>
+    <div class="escape" data-ui="escape">
+        <div class="escape-label" data-ui="escape-label">ESCAPE</div>
+        <div class="escape-time" data-ui="escape-time">60.0</div>
+        <svg class="escape-arrow" data-ui="escape-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L20 21 L12 16 L4 21Z" fill="#f87171"/></svg>
+        <div class="escape-dist" data-ui="escape-dist"></div>
+    </div>
+
+    <div class="hud" data-ui="hud">
+        <div class="hud-top">
+            <div class="hud-badge">
+                <div class="hud-label hud-level" data-ui="hud-level">LEVEL</div>
+                <div class="hud-value"><span class="fuse-dot"></span><span class="hud-obj" data-ui="hud-obj"></span></div>
+                <div class="hud-sub"><span class="hud-extra" data-ui="hud-extra"></span> <span class="timer-hud" data-ui="timer-hud">00:00</span></div>
+            </div>
+            <div class="hud-badge" style="text-align: right;">
+                <div class="hud-label">Threat</div>
+                <div class="hud-value hud-threat" data-ui="hud-threat" style="font-size: 16px; justify-content: flex-end;">UNSEEN</div>
+                <div class="hud-sub" style="color:#67e8f9;">SIGNAL <span class="hud-signal" data-ui="hud-signal"></span></div>
+            </div>
+        </div>
+        <div class="hud-bottom">
+            <div class="hud-badge meter">
+                <div class="meter-row"><span>STAMINA</span><span class="stamina-state" data-ui="stamina-state">READY</span></div>
+                <div class="meter-track"><div class="meter-fill stamina-fill" data-ui="stamina-fill"></div></div>
+            </div>
+            <div class="hud-badge meter">
+                <div class="meter-row"><span>SANITY</span><span class="sanity-state" data-ui="sanity-state">100%</span></div>
+                <div class="meter-track"><div class="meter-fill sanity-fill" data-ui="sanity-fill"></div></div>
+            </div>
+            <div class="hud-badge meter">
+                <div class="meter-row"><span>FLASHLIGHT</span><span class="battery-pct" data-ui="battery-pct">100%</span></div>
+                <div class="cells"><div class="meter-track"><div class="meter-fill" data-ui="cell0"></div></div><div class="meter-track"><div class="meter-fill" data-ui="cell1"></div></div><div class="meter-track"><div class="meter-fill" data-ui="cell2"></div></div></div>
+            </div>
+        </div>
+    </div>
+    <div class="question" data-ui="question"><span data-ui="question-text"></span><small data-ui="question-keys"></small></div>
+    </div>
+    <div id="toast"></div>
+    
+    
+
+    <div id="card"><div id="card-level"></div><div id="card-name"></div><div id="card-text"></div></div>
+
+    <div id="title-screen" class="overlay">
+        <div class="title logo">DEAD LIGHT</div>
+        <div class="subtitle" id="title-text">You fell out of the world. Six levels down there is a door.
+Each level has its own rules, and its own thing that lives there.</div>
+        <div class="btn-row" id="title-buttons">
+            <button id="continue-btn" class="btn main">CONTINUE</button>
+            <button id="play-btn" class="btn">NEW GAME</button>
+            <button id="endless-btn" class="btn">ENDLESS MAZE</button>
+        </div>
+        <div id="level-select"></div>
+        <label class="calm-row"><input type="checkbox" id="two-box">2 players, split screen on this computer</label>
+        <div class="controls-bar">
+            <span class="key-chip">WASD : Move</span>
+            <span class="key-chip">SPACE : Jump</span>
+            <span class="key-chip">SHIFT : Run (loud)</span>
+            <span class="key-chip">C (hold) : Crouch (silent)</span>
+            <span class="key-chip">E : Use / Hide / Read</span>
+            <span class="key-chip">F : Flashlight</span>
+            <span class="key-chip">M : Music</span>
+            <span class="key-chip">V : CRT lines</span>
+            <span class="key-chip">ESC : Pause</span>
+        </div>
+        <div class="controls-bar" id="p2-keys" style="display:none; margin-top: 8px;">
+            <span class="key-chip">PLAYER 2</span>
+            <span class="key-chip">ARROWS : Move and turn</span>
+            <span class="key-chip">RIGHT SHIFT : Run</span>
+            <span class="key-chip">PERIOD : Jump</span>
+            <span class="key-chip">SLASH (hold) : Crouch</span>
+            <span class="key-chip">ENTER : Use</span>
+            <span class="key-chip">COMMA : Flashlight</span>
+        </div>
+        <label class="calm-row"><input type="checkbox" id="calm-box">Reduce flashing (the game has flickering lights and loud jumpscares)</label>
+        <label class="calm-row volume">Volume <input type="range" min="0" max="100" aria-label="Volume"> best with headphones</label>
+        <div class="calm-row" id="title-stats" style="cursor:default"></div>
+    </div>
+
+    <div id="pause-screen" class="overlay hidden">
+        <div class="title" style="font-size: 84px; animation: none;">PAUSED</div>
+        <div class="subtitle">It is still there. It can wait.</div>
+        <div class="btn-row">
+            <button id="resume-btn" class="btn main">RESUME</button>
+            <button id="quit-btn" class="btn">QUIT TO TITLE</button>
+        </div>
+        <label class="calm-row volume">Volume <input type="range" min="0" max="100" aria-label="Volume"></label>
+    </div>
+
+    <div id="gameover-screen" class="overlay hidden">
+        <div class="title" id="go-title" style="color:#ef4444;">YOU DIED</div>
+        <div class="subtitle" id="go-text"></div>
+        <div class="stats-grid" id="go-stats"></div>
+        <div class="btn-row">
+            <button id="retry-btn" class="btn main">TRY AGAIN</button>
+            <button id="menu-btn" class="btn">QUIT TO TITLE</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Second source in case the first CDN is blocked
+        if (!window.THREE) document.write('<script src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/script>');
+    </script>
+    <script>

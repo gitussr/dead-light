@@ -1,0 +1,1202 @@
+// ---------- Game state ----------
+let gameState = 'title'; // 'title' | 'playing' | 'paused' | 'over'
+let phase = 'card';      // while playing: 'card' | 'play' | 'dying' | 'leaving'
+let levelId = 0;         // index into LEVELS, or 'endless'
+let pending = null;      // level to start once the mouse is captured
+let clock = 0, levelTime = 0, runTime = 0, runFromStart = false;
+let count = 0, sector = 1, escape = null, blackout = 0, nextBlackout = 30, flood = 0;
+let hunters = [], phantom = null, queue = [], bloodMoon = 0;
+let nextBig = 30, nextSmall = 10, lockerTrap = true, guide = null;
+let unlocked = clamp(parseInt(store.get('unlocked', '0'), 10) || 0, 0, LEVELS.length - 1);
+let bestFuses = parseInt(store.get('best_fuses', '0'), 10) || 0;
+let bestTime = parseInt(store.get('best_time', '0'), 10) || 0;
+let bestSector = parseInt(store.get('best_sector', '1'), 10) || 1;
+let bestRun = parseInt(store.get('best_run', '0'), 10) || 0;
+const freshPlayer = () => ({ state: 'up', yaw: 0, pitch: 0, stamina: 100, tired: false, sanity: 100, battery: 100, light: true, bob: 0, crouch: 0, hidden: null, noise: 0, moving: false, running: false,
+    air: 0, fall: 0, exposure: 0.5, flashFail: 0, shake: 0, lookX: 0, lookY: 0, noteOpen: false, holdTime: 0, holdTarget: null, heart: 0, glow: null, death: null, question: null });
+everyone.forEach(p => Object.assign(p, freshPlayer()));
+const standing = () => team.filter(p => p.state === 'up');
+const keys = {};
+const def = () => world.def;
+const EYE = 1.7, WALK = 4.8, RUN = 7.8, CREEP = 2.3, RADIUS = 0.45;
+
+// Runs fn after some seconds of play, so pausing also pauses it
+const after = (secs, fn) => queue.push({ at: clock + secs, fn });
+const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const forward = () => ({ x: -Math.sin(P.yaw), z: -Math.cos(P.yaw) });
+function facing(p) { // 1 = straight ahead, -1 = directly behind
+    const f = forward(), d = dist2(p, pos) || 1;
+    return ((p.x - pos.x) * f.x + (p.z - pos.z) * f.z) / d;
+}
+function onScreen(p, margin = 0.4) {
+    const d = dist2(p, pos), half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
+    return Math.abs(P.pitch) < 0.95 && Math.acos(clamp(facing(p), -1, 1)) < half + Math.atan(margin / Math.max(d, 0.3));
+}
+const sees = (a, b) => world.clear(a.x, a.z, b.x, b.z);
+function makeNoise(x, z, r) { hunters.forEach(h => h.hear(x, z, r)); }
+
+let toastTimer = 0;
+function showToast(text, ms = 1900, evil = false) {
+    const t = $('toast');
+    t.textContent = text;
+    t.className = 'show' + (evil ? ' evil' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+// ---------- Hunters ----------
+class Hunter {
+    constructor(kind, x, z, role = kind) {
+        this.kind = kind; this.role = role;
+        this.body = new Creature(kind);
+        this.p = this.body.group.position;
+        this.p.set(x, 0, z);
+        world.add(this.body.group);
+        this.state = 'patrol'; this.goal = null; this.known = null; this.timer = 0; this.grace = 7;
+        this.field = new Int32Array(world.gw * world.gd);
+        this.pathTimer = 0; this.steer = null; this.sound = 0; this.wasSeen = false; this.sawHide = false; this.stepped = 0;
+        this.special = rand(3, 9); this.thinking = 0; this.busy = false;
+        if (def().endless) this.body.setSize(1 + 0.85 * (1 - Math.exp(-(sector - 1) / 16)));
+    }
+    hear(x, z, r) {
+        if (this.grace > 0 || this.role === 'still' || this.role === 'runner') return;
+        if (dist2(this.p, { x, z }) > r) return;
+        this.known = { x, z };
+        if (this.state !== 'chase') this.state = 'investigate';
+        this.timer = this.kind === 'listener' ? 5 : 7;
+    }
+    walkTo(t, speed, dt) {
+        this.pathTimer -= dt;
+        const d = dist2(this.p, t);
+        if (this.pathTimer <= 0 || !this.steer || dist2(this.p, this.steer) < 0.3) {
+            this.pathTimer = 0.25;
+            if (d < 1.8 && sees(this.p, t) || world.clear(this.p.x, this.p.z, t.x, t.z, 0.42)) this.steer = { x: t.x, z: t.z };
+            else this.steer = world.follow(world.field(t.x, t.z, this.field), this.p.x, this.p.z) || { x: t.x, z: t.z };
+        }
+        const dx = this.steer.x - this.p.x, dz = this.steer.z - this.p.z, l = Math.hypot(dx, dz);
+        if (l < 0.02) return 0;
+        const step = Math.min(speed * dt, l);
+        this.p.x += dx / l * step; this.p.z += dz / l * step;
+        world.push(this.p, 0.5);
+        const g = this.body.group, turn = Math.atan2(dx, dz) - g.rotation.y;
+        g.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 9);
+        this.stepped += step;
+        return step;
+    }
+    update(dt) {
+        this.grace -= dt;
+        if (this.busy) return;
+        const d = dist2(this.p, pos), los = sees(this.p, pos), bonus = (def().endless ? 2.3 * (1 - Math.exp(-(sector - 1) / 14)) : levelId * 0.08) + (bloodMoon > 0 ? 0.6 : 0);
+        this.body.group.visible = false; // never seen, only felt: the only time you see one is when it gets you
+        if (this.grace <= 0) this.disturb(d, dt);
+        const rage = Boolean(escape) || P.sanity <= 0;
+        let moved = 0;
+
+        if (this.role === 'still') {
+            const seen = this.watched();
+            if (seen) {
+                if (!this.wasSeen) {
+                    this.body.strike(d < 3.5);
+                    if (d < 16) audio.play('bones', { out: audio.at(this.p.x, this.p.z, 1.5), vol: 1.1, rate: rand(0.7, 1) });
+                    this.body.group.rotation.y = Math.atan2(pos.x - this.p.x, pos.z - this.p.z);
+                    if (d < 6 && this.sound <= 0) { audio.sting(); P.shake = 0.25; this.sound = 6; }
+                }
+            } else if (this.grace <= 0) {
+                moved = this.walkTo(pos, (escape ? 4.5 : 3.5 + count * 0.3) + bonus * 0.5, dt);
+                if (this.stepped > 0.9) { this.stepped = 0; audio.scrape(this.p.x, this.p.z); this.mark(d); }
+            }
+            this.wasSeen = seen;
+            this.sound -= dt;
+            this.threat = d < 14 ? (seen ? 'KEEP LOOKING' : 'IT IS MOVING') : 'UNSEEN';
+            this.body.group.updateMatrixWorld(true);
+            if (!seen && d < 1.15 && los && this.grace <= 0) die(this.body, 'You looked away from the Still One.');
+            return;
+        }
+
+        let speed = 3.1 + bonus, target;
+        if (this.role === 'runner') {
+            this.state = 'chase';
+            target = pos;
+            speed = this.grace > 0 ? 0 : d > 13 ? 8.7 : 6.9;
+            for (const o of hunters) if (o !== this) { const q = dist2(o.p, this.p); if (q < 1 && q > 0) { this.p.x += (this.p.x - o.p.x) / q * dt * 2; this.p.z += (this.p.z - o.p.z) / q * dt * 2; } }
+        } else {
+            const blind = this.kind === 'listener';
+            const front = d < 4 || ((pos.x - this.p.x) * Math.sin(this.body.group.rotation.y) + (pos.z - this.p.z) * Math.cos(this.body.group.rotation.y)) / d > -0.1;
+            const range = (P.light ? 23 : 12) * (P.crouch > 0.5 ? 0.6 : 1) + bonus * 4;
+            const visible = !blind && los && front && d < range && (!P.hidden || this.sawHide);
+            const heard = !P.hidden && P.noise > d * (los ? 1 : 1.3);
+            if (this.grace <= 0) {
+                if (rage && !P.hidden) { this.known = { x: pos.x, z: pos.z }; this.enter('chase'); this.timer = 3; }
+                else if (visible || (blind && heard && d < 13)) { this.known = { x: pos.x, z: pos.z }; this.enter('chase'); this.timer = 2.5; }
+                else if (heard) this.hear(pos.x, pos.z, 99);
+            }
+            if (this.state === 'chase') {
+                target = this.known;
+                speed = (blind ? 6.1 : 5.5) + bonus + (rage ? 0.3 : 0) + count * 0.06;
+                this.timer -= dt;
+                if (this.timer <= 0) { this.state = 'investigate'; this.timer = 7; }
+            } else if (this.state === 'investigate') {
+                target = this.known;
+                speed = blind ? 5.2 : 4.2;
+                if (dist2(this.p, target) < 1.6) {
+                    this.timer -= dt; speed = 0;
+                    if (this.timer <= 0) this.state = 'patrol';
+                    else if (Math.random() < dt * 0.6) { const s = world.randomSpot(this.p, 2, 10); this.known = { x: s.x, z: s.z }; }
+                }
+            } else {
+                this.sawHide = false;
+                if (!this.goal || dist2(this.p, this.goal) < 2) this.goal = world.randomSpot(pos, 6, 32); // it always drifts your way
+                target = this.goal;
+            }
+        }
+        const own = this.role === 'runner' ? null : this.ability(d, los, dt);
+        if (own !== null) speed = own + (own ? bonus : 0);
+        if (target && speed) moved = this.walkTo(target, speed, dt);
+        const chasing = this.state === 'chase';
+        this.threat = chasing ? 'HUNTED' : this.state === 'investigate' ? 'SEARCHING' : 'UNSEEN';
+
+        // Sounds it makes
+        if (this.stepped > (chasing ? 1.35 : 0.95)) {
+            this.stepped = 0;
+            if (audio.ctx && d < 30) audio.step(def().step, (chasing ? 3 : 1.7), audio.at(this.p.x, this.p.z, 0.2), 0, true);
+            this.mark(d);
+        }
+        this.sound -= dt;
+        if (this.sound <= 0 && this.kind === 'listener' && d < 22) { audio.clicks(this.p.x, this.p.z); this.sound = rand(1.6, 4); }
+        const reach = P.hidden ? 1.7 : 1.15;
+        if (d < reach && this.grace <= 0 && los && P.air < 0.75 && !(this.thinking > 0) && !P.question && (!P.hidden || this.sawHide)) die(this.body, {
+            stalker: P.hidden ? 'It saw you get in.' : 'The Stalker does not get tired.', listener: 'The Listener found the sound.', drowned: 'The Drowned took you under.',
+            silbon: 'The whistle was so quiet.', kuchisake: 'Wrong answer.', mary: 'Bloody Mary, Bloody Mary, Bloody Mary.', smiling: 'You stared at the Smiling Lady.'
+        }[this.role] || 'You looked back.');
+    }
+    mark(d) { // footprints that nobody is making
+        if (d > 18) return;
+        if (world.water && world.water.visible) { ripple(this.p.x, this.p.z, 1.5); return; }
+        this.foot = -(this.foot || 1);
+        footprint(this.p.x, this.p.z, this.body.group.rotation.y, this.foot, this.body.group.scale.x);
+    }
+    disturb(d, dt) { // now and then it knocks something over
+        this.knock = (this.knock ?? rand(4, 12)) - dt;
+        if (this.knock > 0 || d > 16 || d < 3) return;
+        this.knock = rand(9, 20);
+        dropCan(this.p.x, this.p.z);
+    }
+    watched() { // is any player looking at it, with enough light to see by?
+        const me = P;
+        const seen = standing().some(p => {
+            usePlayer(p);
+            const d = dist2(this.p, pos) || 1, sx = (this.p.z - pos.z) / d * 0.35, sz = -(this.p.x - pos.x) / d * 0.35;
+            const open = [-1, 0, 1].some(s => sees({ x: this.p.x + sx * s, z: this.p.z + sz * s }, pos));
+            const beam = P.light && P.flashFail <= 0 && facing(this.p) > 0.8 && d < 24;
+            return open && onScreen(this.p) && (beam || (blackout <= 0 && !(escape && def().escape.dark) && d < 32) || d < 1.6);
+        });
+        usePlayer(me);
+        return seen;
+    }
+    // What makes each legend different. Returns a speed, or null to behave normally
+    ability(d, los, dt) {
+        this.special -= dt;
+        if (this.kind === 'silbon') {
+            if (this.special <= 0) { audio.whistle(d); this.special = rand(6, 10); }
+        } else if (this.kind === 'smiling') {
+            const stared = los && d < 24 && onScreen(this.p, 0) && facing(this.p) > 0.9;
+            this.stare = clamp((this.stare || 0) + (stared ? dt : -dt * 0.5), 0, 3);
+            if (stared && !this.warned) { this.warned = true; audio.play('riser', { vol: 0.45, rate: 1.7 }); }
+            if (!this.stare) this.warned = false;
+            if (this.stare > 1.1) { if (!this.mad) { this.mad = true; audio.laugh(this.p.x, this.p.z); } }
+            else if (this.stare <= 0) this.mad = false;
+            if (this.state === 'chase') return this.mad ? 6.7 : 2.1;
+        } else if (this.kind === 'mary') {
+            if (this.special <= 0 && d > 9 && this.state !== 'chase' && !P.hidden) { // out of the mirror closest to you
+                const m = [...world.mirrors].sort((a, b) => dist2(a, pos) - dist2(b, pos))[0];
+                this.special = 3;
+                if (m && dist2(m, pos) < 13 && dist2(m, pos) > 3.5) {
+                    this.p.x = m.x; this.p.z = m.z; this.steer = null; this.special = rand(16, 26);
+                    audio.play('glass', { out: audio.at(m.x, m.z), vol: 1.6 }); audio.say('bloodyMary', m.x, m.z, 1.2);
+                    this.known = { x: pos.x, z: pos.z }; this.state = 'investigate'; this.timer = 5;
+                }
+            }
+        } else if (this.kind === 'kuchisake') {
+            if (this.thinking > 0) { this.thinking -= dt; this.state = 'patrol'; return 0; }
+            if (P.question && P.question.who === this) {
+                P.question.left -= dt;
+                if (P.question.left <= 0) answer(1);
+                return 0;
+            }
+            if (this.state === 'chase' && !this.asked && los && d < 7.5 && !P.question && !P.hidden && !escape) {
+                this.asked = true;
+                P.question = { who: this, left: 5 };
+                audio.hush(4);
+                audio.play('amIPretty', { out: audio.at(this.p.x, this.p.z, 1.7), vol: 2.4 });
+                const k = P.id ? ['8', '9', '0'] : ['1', '2', '3'];
+                ui['question-text'].textContent = '"AM I PRETTY?"';
+                ui['question-keys'].textContent = `[${k[0]}] YES     [${k[1]}] NO     [${k[2]}] SO-SO`;
+                ui.question.style.display = 'block';
+                return 0;
+            }
+            if (this.state !== 'chase' && d > 15) this.asked = false;
+            if (this.state === 'chase' && this.special <= 0) { audio.snip(this.p.x, this.p.z); this.special = rand(0.9, 1.6); }
+        }
+        return null;
+    }
+    retreat() { // after a catch it goes back into the dark
+        const s = pick([...world.spots].sort((a, b) => dist2(b, pos) - dist2(a, pos)).slice(0, 8));
+        this.p.set(s.x, 0, s.z);
+        this.busy = false; this.state = 'patrol'; this.goal = null; this.steer = null; this.grace = 5; this.sawHide = false;
+        this.body.group.rotation.set(0, 0, 0);
+    }
+    enter(state) {
+        if (this.state === state) return;
+        // Only so many may chase at once, or a full sector would be impossible
+        const cap = def().endless ? Math.min(6, 2 + Math.floor(sector / 3)) + (bloodMoon > 0 ? 2 : 0) : escape ? 3 : 2;
+        if (hunters.filter(h => h.state === 'chase').length >= cap) return;
+        this.state = state;
+        if (this.sound <= 0 || this.kind !== 'listener') audio.scream(this.p.x, this.p.z, 0.8, this.kind);
+        P.shake = Math.max(P.shake, 0.2);
+    }
+}
+
+// ---------- Jumpscares that are only in your head ----------
+function vanish(hit) {
+    if (!phantom) return;
+    phantom.body.group.visible = false;
+    phantom.mode = null;
+    if (phantom.owner) phantom.owner.glow = null;
+    P.glow = null;
+    if (hit) { fx.glitch = 0.9; P.sanity = Math.max(1, P.sanity - 9); blackout = Math.max(blackout, 0.35); }
+}
+// Put a creature's face at a point in front of the camera
+const tmp = new THREE.Vector3();
+function faceCamera(body, distance, drop = 0.03) {
+    const f = forward(), g = body.group, cp = Math.cos(P.pitch);
+    g.visible = true;
+    g.rotation.y = Math.atan2(-f.x, -f.z);
+    g.updateMatrixWorld(true);
+    body.bones.head.getWorldPosition(tmp);
+    g.position.x += pos.x + f.x * distance * cp - tmp.x;
+    g.position.z += pos.z + f.z * distance * cp - tmp.z;
+    g.position.y += pos.y - 0.06 - drop + Math.sin(P.pitch) * distance - tmp.y;
+    g.updateMatrixWorld(true);
+    P.glow = { x: pos.x + f.x * 0.08, y: pos.y - 0.32, z: pos.z + f.z * 0.08, power: 1.6 };
+}
+function bigScare(kind) {
+    if (!phantom || phantom.mode || P.hidden || escape || phase !== 'play' || P.state !== 'up' || P.question) return false;
+    if (hunters.some(h => (dist2(h.p, pos) < 8) || h.state === 'chase')) return false;
+    const body = phantom.body, g = body.group, f = forward();
+    phantom.t = 0; phantom.owner = P;
+    body.jaw = 0.1; body.reach = 0; body.twitch = [0, 0, 0];
+    if (kind === 'face') {
+        P.flashFail = 1.5; blackout = Math.max(blackout, 1.4);
+        audio.click();
+        audio.hush(1.6); // the silence is the warning
+        audio.ear('earBreath', pick([-1, 1]), 0.5, 0.45);
+        phantom.mode = 'face';
+        return true;
+    }
+    if (kind === 'behind') {
+        const x = pos.x - f.x * 1.7, z = pos.z - f.z * 1.7;
+        if (!world.clear(pos.x, pos.z, x, z, 0.3)) return false;
+        g.position.set(x, 0, z);
+        g.rotation.y = Math.atan2(f.x, f.z);
+        g.visible = true;
+        const side = pick([-1, 1]);
+        audio.hush(3);
+        audio.ear('earBreath', side, 0.75, 0.3);
+        audio.ear(pick(['behindYou', 'turnAround', 'iSeeYou']), side, 0.7, 1.8);
+        phantom.mode = 'behind';
+        return true;
+    }
+    // 'stand' and 'rush' need open floor in front of the player
+    for (let i = 0; i < 24; i++) {
+        const a = P.yaw + rand(-0.55, 0.55), d = kind === 'rush' ? rand(8, 17) : rand(9, 20), x = pos.x - Math.sin(a) * d, z = pos.z - Math.cos(a) * d;
+        if (world.blocked(x, z, 0.5) || !world.clear(pos.x, pos.z, x, z, 0.35)) continue;
+        g.position.set(x, 0, z);
+        g.rotation.y = Math.atan2(pos.x - x, pos.z - z);
+        g.visible = true;
+        body.pose(0, 0);
+        phantom.mode = kind;
+        if (kind === 'rush') audio.scream(x, z, 1.1, body.kind);
+        else { audio.hush(2.6); audio.play('violins', { vol: 0.42 }); }
+        return true;
+    }
+    return false;
+}
+function updatePhantom(dt) {
+    if (!phantom || !phantom.mode) return;
+    const { body, mode } = phantom, g = body.group, p = g.position, d = dist2(p, pos);
+    phantom.t += dt;
+    if (mode === 'stand') {
+        body.animate(dt, 0, { jaw: 0.3 });
+        if (d < 7 || phantom.t > 0.9) { // a glimpse, then darkness
+            blackout = Math.max(blackout, 0.5); audio.sting(); vanish(false); }
+    } else if (mode === 'rush') {
+        const step = 13 * dt;
+        p.x += (pos.x - p.x) / d * step; p.z += (pos.z - p.z) / d * step;
+        g.rotation.y = Math.atan2(pos.x - p.x, pos.z - p.z);
+        body.animate(dt, step, { reach: 1, jaw: 1 });
+        P.shake = Math.max(P.shake, 0.35);
+        if (d < 1.7 || phantom.t > 2.5) { if (d < 3) slam(); else vanish(false); }
+    } else if (mode === 'behind') {
+        body.animate(dt, 0, { jaw: 0.2 });
+        if (facing(p) > 0.55) slam();
+        else if (phantom.t > 11 || d > 9) vanish(false);
+    } else if (mode === 'face') {
+        if (phantom.t > 1.5) slam();
+    } else if (mode === 'slam') {
+        body.animate(dt, 0, { reach: 1, jaw: 1.1 });
+        faceCamera(body, 0.5 - Math.min(0.24, phantom.t * 0.7));
+        P.shake = 1;
+        if (phantom.t > 0.42) vanish(true);
+    }
+}
+function slam() {
+    phantom.owner = P;
+    if (phantom.body.mask) phantom.body.mask.visible = false;
+    phantom.mode = 'slam'; phantom.t = 0;
+    phantom.body.jaw = 0.6; phantom.body.reach = 1;
+    phantom.body.group.position.y = 0;
+    phantom.body.pose(0, 0);
+    audio.jumpscare(phantom.body.kind, false);
+}
+
+function smallScare() {
+    const f = forward(), behind = { x: pos.x - f.x * 5, z: pos.z - f.z * 5 }, side = pick([-1, 1]);
+    const r = Math.random();
+    if (r < 0.24) for (let i = 0; i < 5; i++) after(i * 0.33, () => audio.ctx && audio.step(def().step, 1.5 + i * 0.3, audio.at(pos.x - f.x * (6 - i), pos.z - f.z * (6 - i), 0.2)));
+    else if (r < 0.34) { audio.hush(1.8); audio.ear('earBreath', side, 0.6, 0.2); }
+    else if (r < 0.45) audio.whisper(pos.x - f.z * side * 1.2 - f.x, pos.z + f.x * side * 1.2 - f.z);
+    else if (r < 0.6) audio.bang(behind.x + rand(-9, 9), behind.z + rand(-9, 9));
+    else if (r < 0.8) world.fixtures.map(x => [dist2(x, pos), x]).filter(([d, x]) => d < 26 && !x.always).sort((a, b) => b[0] - a[0]) // lights die one by one, towards you
+        .forEach(([, x], i) => after(i * 0.16, () => { x.out = 5; audio.play('lampPop', { out: audio.at(x.x, x.z, 3), vol: 1.1, rate: rand(0.9, 1.15) }); }));
+    else if (r < 0.9 || P.sanity > 65) { const s = world.randomSpot(pos, 14, 40); audio.scream(s.x, s.z, 0.9, pick(def().kinds)); }
+    else showToast(pick(['BEHIND YOU', 'IT IS IN HERE', 'STOP WALKING', 'YOU NEVER LEFT']), 900, true);
+}
+
+// ---------- Ripples and dust ----------
+const ringGeo = new THREE.RingGeometry(0.9, 1, 28);
+const rings = Array.from({ length: 24 }, () => {
+    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xd8ffff, transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.visible = false; m.userData.t = 9;
+    scene.add(m);
+    return m;
+});
+function ripple(x, z, size) {
+    if (!world.water || !world.water.visible) return;
+    const m = rings.reduce((a, b) => a.userData.t > b.userData.t ? a : b);
+    m.userData.t = 0; m.userData.size = size;
+    m.position.set(x, world.water.position.y + 0.015, z);
+    m.visible = true;
+}
+const FOOT_TEX = canvasTexture(64, 128, g => {
+    g.fillStyle = '#fff';
+    g.beginPath(); g.ellipse(33, 46, 21, 22, 0.1, 0, 7); g.fill(); g.beginPath(); g.ellipse(27, 80, 14, 32, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(28, 108, 16, 16, 0, 0, 7); g.fill();
+    [[49, 13, 9], [35, 9, 6], [25, 11, 5.5], [16, 16, 5], [8, 24, 4.5]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
+    g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) g.fillRect(rand(0, 64), rand(0, 128), rand(1, 3), rand(1, 3));
+});
+const prints = Array.from({ length: 48 }, () => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: FOOT_TEX, color: 0x3d0505, roughness: 0.25, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.visible = false; m.userData.t = 99; m.receiveShadow = true; scene.add(m);
+    return m;
+});
+function footprint(x, z, turn, side, size) {
+    const m = prints.reduce((a, b) => a.userData.t > b.userData.t ? a : b);
+    m.userData.t = 0; m.visible = true;
+    m.position.set(x + Math.cos(turn) * 0.13 * side, 0.012, z - Math.sin(turn) * 0.13 * side);
+    m.rotation.y = turn + Math.PI; m.scale.set(side * size, 1, size); // the toes point the way it is going
+}
+const cans = Array.from({ length: 6 }, () => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.13, 14), MAT.rustMetal);
+    m.rotation.z = Math.PI / 2; m.castShadow = true; m.visible = false; m.userData = { t: 99, v: new THREE.Vector3() }; scene.add(m);
+    return m;
+});
+function dropCan(x, z) { // it falls beside whatever pushed it, and rolls
+    const m = cans.reduce((a, b) => a.userData.t > b.userData.t ? a : b), a = rand(0, 7), s = rand(0.8, 1.9);
+    m.visible = true; m.userData.t = 0; m.userData.v.set(Math.cos(a) * s, 0.6, Math.sin(a) * s);
+    m.position.set(x, 1.5, z); m.rotation.set(0, -a, Math.PI / 2);
+    m.rotation.order = 'YXZ'; m.rotation.y = -a + Math.PI / 2;
+}
+function updateSigns(dt) {
+    for (const m of prints) {
+        if (!m.visible) continue;
+        const t = m.userData.t += dt;
+        m.material.opacity = clamp((11 - t) / 4, 0, 1) * 0.9;
+        if (t > 11) m.visible = false;
+    }
+    for (const m of cans) {
+        const u = m.userData, v = u.v;
+        if (!m.visible || (u.t += dt) > 7) continue;
+        v.y -= 9.8 * dt;
+        m.position.addScaledVector(v, dt);
+        world.push(m.position, 0.07);
+        if (m.position.y < 0.045) {
+            m.position.y = 0.045;
+            if (v.y < -0.7) { audio.play('can', { out: audio.at(m.position.x, m.position.z, 0.1), vol: clamp(-v.y * 0.35, 0.15, 1.5), rate: rand(0.9, 1.1) }); v.y *= -0.38; } else v.y = 0;
+            v.x *= Math.exp(-dt * 0.55); v.z *= Math.exp(-dt * 0.55);
+        }
+        m.rotation.x += Math.hypot(v.x, v.z) * dt / 0.045;
+    }
+}
+const dust = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xbfb8a0, size: 0.022, transparent: true, opacity: 0.5, depthWrite: false }));
+dust.geometry.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 260 * 3 }, (_, i) => i % 3 === 1 ? rand(0, 3) : rand(-6, 6)), 3));
+dust.frustumCulled = false;
+scene.add(dust);
+function updateAir(dt) {
+    updateSigns(dt);
+    for (const m of rings) {
+        if (!m.visible) continue;
+        const t = m.userData.t += dt, s = 0.2 + t * m.userData.size;
+        m.scale.set(s, s, 1);
+        m.material.opacity = Math.max(0, 0.5 - t * 0.4);
+        if (t > 1.25) m.visible = false;
+    }
+    const a = dust.geometry.attributes.position;
+    for (let i = 0; i < a.count; i++) {
+        a.array[i * 3 + 1] -= dt * 0.05;
+        if (a.array[i * 3 + 1] < 0) a.array[i * 3 + 1] = 3;
+        a.array[i * 3] = pos.x + (((a.array[i * 3] - pos.x + 6) % 12) + 12) % 12 - 6; // keep the cloud around the player
+        a.array[i * 3 + 2] = pos.z + (((a.array[i * 3 + 2] - pos.z + 6) % 12) + 12) % 12 - 6;
+    }
+    a.needsUpdate = true;
+}
+
+// ---------- Levels: loading, objectives, escape ----------
+function buildLevel(id) {
+    if (world) world.dispose();
+    rings.forEach(r => { r.visible = false; r.userData.t = 9; });
+    [...prints, ...cans].forEach(m => { m.visible = false; m.userData.t = 99; });
+    levelId = id;
+    const d = id === 'endless' ? SECTORS : LEVELS[id];
+    world = new World(d);
+    const [w, h] = d.build(world);
+    const start = d.start ? { x: d.start[0], z: d.start[1] } : world.spots[world.spots.length - 1 - Math.floor(Math.sqrt(world.spots.length) / 2)];
+    const outer = f => f.outer && farFrom(start, w * 0.45)(f);
+    if (!d.endless) world.exit(d.final ? world.faces[0] : world.takeFace(outer));
+    if (!d.final) {
+        for (let i = 0; i < 9; i++) { const f = world.takeFace(farFrom(start, 4)); if (f) world.locker(f); }
+        const spots = shuffle(world.spots.filter(s => dist2(s, start) > 9));
+        if (d.goal) {
+            const [type, n] = d.goal;
+            for (let i = 0; i < n; i++) {
+                if (world[type]) {
+                    // Spread the wall switches out
+                    const done = world.usables.filter(u => u.goal);
+                    const f = [22, 14, 8, 0].reduce((got, gap) => got || world.takeFace(f => dist2(f, start) > 10 && done.every(u => dist2(u, f) > gap)), null);
+                    world[type](f);
+                } else { const s = spots.pop(); world.pickup(type, s.x, s.z); }
+            }
+        }
+        for (let i = 0; i < 4; i++) { const s = spots.pop(); if (s) world.pickup('battery', s.x, s.z); }
+        for (let i = 0; i < 3; i++) { const s = spots.pop(); if (s) world.pickup('water', s.x, s.z); }
+        for (let i = 0; i < (d.mirrors || 0); i++) { const f = world.takeFace(farFrom(start, 5)); if (f) world.mirror(f); }
+        d.scrawls.forEach((t, i) => { const f = world.takeFace(f => i ? true : dist2(f, start) < 14) || world.takeFace(); if (f) world.scrawl(f, t); });
+        if (!d.endless) d.notes.forEach((t, i) => { const f = world.takeFace(f => i ? true : dist2(f, start) < 16) || world.takeFace(); if (f) world.note(f, t); });
+    }
+    world.finish(w, h);
+    world.start = start;
+
+    scene.background.set(d.fog); scene.fog.color.set(d.fog); scene.fog.density = d.density;
+    ambientLight.color.set(d.ambient[0]); ambientLight.intensity = d.ambient[1];
+    let yaw = 0;
+    if (!d.start) { // start by looking down the longest open line
+        yaw = [0, 1, 2, 3].map(i => i * Math.PI / 2).map(a => { let n = 0; while (n < 30 && world.clear(start.x, start.z, start.x - Math.sin(a) * (n + 1), start.z - Math.cos(a) * (n + 1))) n++; return [n, a]; }).sort((a, b) => b[0] - a[0])[0][1];
+    }
+    count = 0; sector = 1; escape = null; blackout = 0; flood = 0; levelTime = 0; bloodMoon = 0;
+    nextBlackout = rand(25, 35); nextBig = rand(20, 32); nextSmall = rand(7, 12); lockerTrap = Math.random() < 0.6;
+    hunters = []; phantom = null; guide = null;
+    everyone.forEach((p, i) => {
+        usePlayer(p);
+        Object.assign(P, freshPlayer(), { yaw });
+        pos.set(start.x + (team.length > 1 ? (i - 0.5) * 1.4 : 0), EYE, start.z);
+        world.push(pos, RADIUS);
+        Object.assign(fx, { glitch: 0, warp: 0, desat: 0, white: 0, red: 0 });
+        camera.fov = BASE_FOV; camera.updateProjectionMatrix(); camera.rotation.set(0, yaw, 0);
+        closeNote();
+        for (const k of ['slats', 'escape', 'prompt', 'question']) ui[k].style.display = 'none';
+        ui['danger-vignette'].style.opacity = 0;
+        updateHud();
+    });
+    usePlayer(team[0]);
+}
+function spawnHunter(kind, role) {
+    const far = [...world.spots].sort((a, b) => dist2(b, pos) - dist2(a, pos)).slice(0, 6), s = pick(far), h = new Hunter(kind, s.x, s.z, role);
+    hunters.push(h);
+    return h;
+}
+
+function beginLevel(id) {
+    const d = id === 'endless' ? SECTORS : LEVELS[id];
+    queue = [];
+    phase = 'card';
+    everyone.forEach(p => { p.fx.fade = 1; p.fx.white = 0; });
+    $('card').style.display = 'flex';
+    $('card-level').textContent = id === 'endless' ? 'NO WAY OUT' : d.final ? 'LEVEL !' : `LEVEL ${id}`;
+    $('card-name').textContent = d.name;
+    $('card-text').textContent = d.card;
+    hud(false);
+    // Sculpting a creature takes about a second, so do it one at a time behind the card
+    const kinds = [...new Set(d.kinds)];
+    kinds.forEach((k, i) => after(0.1 + i * 0.05, () => creatureParts(k)));
+    const sounds = [...Object.keys(BANK).filter(n => !/^(scream|idle)_/.test(n)), ...kinds.flatMap(k => ['scream_' + k, 'idle_' + k]), 'scream_stalker', 'scream_mary'];
+    sounds.forEach((n, i) => after(0.12 + i * 0.008, () => audio.prepare([n])));
+    after(0.8, () => {
+        buildLevel(id);
+        if (d.final) kinds.forEach((k, i) => { const h = new Hunter(k, (i % 4 - 1.5) * 1.5, i < 4 ? 13 : 14.6, 'runner'); h.grace = 1.4 + i * 0.2; hunters.push(h); });
+        else d.kinds.forEach((k, i) => { spawnHunter(k).grace = 7 + i * 4; });
+        const ghost = d.final ? 'stalker' : pick(kinds);
+        phantom = { body: new Creature(ghost), mode: null, t: 0, owner: null };
+        phantom.body.group.visible = false;
+        world.add(phantom.body.group);
+        audio.setBed(d.bed);
+        draw(clock); // compile every shader now, while the screen is black
+    });
+    after(4.2, () => {
+        $('card').style.display = 'none';
+        phase = 'play';
+        hud(true);
+        audio.surge();
+        if (d.final) startEscape();
+    });
+}
+
+function gainObjective() {
+    count++;
+    audio.pickup(true);
+    const d = def();
+    if (d.endless) {
+        if (count > bestFuses) { bestFuses = count; store.set('best_fuses', count); }
+        if (count >= sector * 5) nextSector();
+        else showToast(`${sector * 5 - count} FUSES LEFT IN SECTOR ${sector}`);
+        return;
+    }
+    const left = d.goal[1] - count;
+    if (left > 0) {
+        showToast(`${left} LEFT`);
+        if (Math.random() < 0.65) after(rand(0.9, 2.6), () => { if (bigScare(pick(['behind', 'face', 'rush']))) nextBig = rand(26, 40); });
+    } else {
+        showToast('...');
+        after(1.3, startEscape);
+    }
+}
+
+const MAX_MONSTERS = 14; // more than this and most computers cannot keep up
+function nextSector() {
+    if (sector >= 999) { finishSectors(); return; }
+    sector++;
+    if (sector > bestSector) { bestSector = sector; store.set('best_sector', sector); }
+    audio.surge();
+    team.forEach(p => { p.fx.glitch = 0.7; if (p.state === 'down') revive(p); });
+    blackout = 1.6;
+    for (let i = 0; i < 5 && hunters.length < MAX_MONSTERS; i++) spawnHunter(def().kinds[hunters.length % 4]).grace = 5 + i * 2;
+    hunters.forEach(h => h.body.setSize(1 + 0.85 * (1 - Math.exp(-(sector - 1) / 16))));
+    if (sector % 3 === 0) after(2.5, () => { bloodMoon = 40; showToast('BLOOD MOON — THEY ARE ALL AWAKE', 4000, true); hunters.slice(0, 4).forEach((h, i) => after(i * 0.35, () => audio.scream(h.p.x, h.p.z, 1.4, h.kind))); });
+    showToast(`SECTOR ${sector} — ${hunters.length} MONSTERS, BIGGER AND FASTER`, 3600);
+}
+function finishSectors() {
+    endScreen('SECTOR 999', 'There is no sector 1000. The moon goes out.', [['Fuses', count], ['Time', fmt(levelTime)]], '#e2fbe9', 'GO AGAIN', 'endless');
+}
+
+// Kuchisake-onna's question: 0 = yes, 1 = no, 2 = so-so
+function answer(choice) {
+    const who = P.question.who;
+    P.question = null;
+    ui.question.style.display = 'none';
+    if (choice === 2) { who.thinking = 12; showToast('"...SO-SO?" SHE HAS TO THINK ABOUT THAT. GO.', 2600); return; }
+    if (who.body.mask) who.body.mask.visible = false; // off comes the mask
+    P.shake = 0.7;
+    if (choice === 0) audio.play('evenLikeThis', { out: audio.at(who.p.x, who.p.z, 1.7), vol: 2.4 }); else audio.scream(who.p.x, who.p.z, 1.2, 'kuchisake');
+    if (choice === 0) { who.thinking = 2.2; showToast('"EVEN LIKE THIS?"', 2200, true); } else showToast('WRONG ANSWER', 1500, true);
+}
+
+// ---------- Helping a fallen partner ----------
+function goDown(p) {
+    p.state = 'down';
+    p.glow = null;
+    p.fx.fade = 0.72; p.fx.red = 0.6; p.fx.glitch = 0;
+    p.cam.position.y = 0.45;
+    p.cam.rotation.set(0.1, p.yaw, 1.2);
+    p.ui['question-text'].textContent = 'YOU ARE DOWN';
+    p.ui['question-keys'].textContent = 'Your partner can help you up';
+    p.ui.question.style.display = 'block';
+    p.help = { x: p.cam.position.x, z: p.cam.position.z, hold: 3, noise: 6, text: () => p.state === 'down' ? 'HELP THEM UP' : null, use: () => revive(p) };
+    world.usables.push(p.help);
+}
+function revive(p) {
+    world.usables = world.usables.filter(u => u !== p.help);
+    p.state = 'up'; p.death = null; p.stamina = 60; p.sanity = Math.max(p.sanity, 40); p.pitch = 0;
+    p.fx.fade = 0; p.fx.red = 0;
+    p.cam.fov = BASE_FOV;
+    p.ui.question.style.display = 'none';
+    p.ui.hud.style.display = 'flex';
+    hunters.forEach(h => { if (dist2(h.p, p.cam.position) < 12) h.retreat(); });
+}
+
+function startEscape() {
+    if (phase !== 'play') return;
+    const d = def(), e = d.escape;
+    vanish(false);
+    team.forEach(p => { usePlayer(p); leaveLocker(); closeNote(); if (P.question) { P.question = null; ui.question.style.display = 'none'; } });
+    escape = { left: e.time, total: e.time };
+    world.door.unlock();
+    guide = world.field(world.door.x, world.door.z);
+    if (audio.ctx) audio.fade(audio.sirenGain, e.dark ? 0.06 : 0.14);
+    audio.surge(); audio.sting();
+    if (e.dark) audio.play('powerDown', { vol: 0.9 });
+    team.forEach(p => { p.shake = 0.7; p.fx.glitch = 0.7; p.ui.escape.style.display = 'block'; });
+    showToast(e.text, 4000);
+    for (let i = 0; i < (e.extra || 0); i++) { const h = spawnHunter(d.kinds[0]); h.grace = 2; }
+    if (e.flood) world.water.visible = true;
+    if (e.blood) { world.water.material.color.set(0x4a0505); world.water.material.opacity = 0.85; }
+}
+
+function leaveLevel() {
+    phase = 'leaving';
+    audio.quiet();
+    audio.play('riser', { vol: 0.6 }); audio.play('slamHit', { vol: 0.8, delay: 1.5, rate: 0.7 });
+    hud(false);
+    team.forEach(p => { p.ui.escape.style.display = 'none'; p.ui.question.style.display = 'none'; if (p.state === 'down') p.state = 'up'; });
+    const next = levelId + 1, final = def().final;
+    if (!final && next > unlocked) { unlocked = next; store.set('unlocked', next); }
+    after(1.6, () => final ? finishGame() : beginLevel(next));
+}
+function finishGame() {
+    if (runFromStart && (!bestRun || runTime < bestRun)) { bestRun = Math.floor(runTime); store.set('best_run', bestRun); }
+    endScreen('YOU GOT OUT', 'The door opens. Cold air. Gravel. A concrete yard, and a gate at the far end.\nThere are five fuses in the dark.\n\nYou have been here before.',
+        [['Run time', runFromStart ? fmt(runTime) : '—'], ['Best full run', bestRun ? fmt(bestRun) : '—']], '#e2fbe9', 'GO AGAIN', 0);
+}
+
+// ---------- Death ----------
+function die(body, reason) {
+    if (phase !== 'play' || P.state !== 'up') return;
+    P.state = 'dying';
+    fx.fade = 0;
+    if (phantom && phantom.owner === P) vanish(false);
+    closeNote();
+    P.hidden = null; P.question = null;
+    ui.question.style.display = 'none';
+    if (body.mask) body.mask.visible = false;
+    hunters.forEach(h => { if (h.body === body) h.busy = true; else if (!standing().length) h.body.group.visible = false; });
+    ui['slats'].style.display = 'none'; ui['escape'].style.display = 'none'; ui['prompt'].style.display = 'none'; ui.hud.style.display = 'none';
+    const g = body.group.position, from = clamp(dist2(g, pos), 0.6, 2);
+    P.death = { body, reason, t: 0, from, yaw: Math.atan2(-(g.x - pos.x), -(g.z - pos.z)), hits: 0 };
+    body.jaw = 0.3; body.reach = 1; body.twitch = [0, 0, 0];
+    audio.quiet();
+    audio.jumpscare(body.kind);
+    if (def().endless) {
+        const t = Math.floor(levelTime);
+        if (t > bestTime) { bestTime = t; store.set('best_time', t); }
+    }
+}
+// It grabs you, screams in your face, then bites
+function updateDeath(dt) {
+    const s = P.death, b = s.body;
+    s.t += dt;
+    const turn = s.yaw - P.yaw;
+    P.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 22);
+    P.pitch += (0.02 - P.pitch) * Math.min(1, dt * 18);
+    b.animate(dt, 0, { reach: 1, jaw: s.t > 0.95 ? 1.5 : 1.05 });
+    const near = s.t < 0.95 ? 0.44 + (s.from - 0.44) * Math.pow(1 - Math.min(1, s.t / 0.2), 2) : 0.44 - Math.min(1, (s.t - 0.95) / 0.16) * 0.27;
+    faceCamera(b, near);
+    P.glow.power = calm ? 1.5 : 1 + Math.random() * 1.3;
+    flashlight.intensity = 0.25;
+    P.shake = 1.2;
+    fx.red = s.t > 0.95 ? 0.7 : 0.15;
+    fx.glitch = 0.16;
+    camera.fov += ((s.t > 0.95 ? 50 : 62) - camera.fov) * Math.min(1, dt * 14);
+    if (!s.hits && s.t > 0.95) { s.hits = 1; audio.play('scream_' + b.kind, { vol: 1.3, rate: 0.8, wet: 0.2 }); audio.play('slamHit', { vol: 0.9 }); }
+    if (s.t > 1.22 && s.hits === 1) {
+        s.hits = 2;
+        fx.fade = 1; P.glow = null;
+        const me = P;
+        if (standing().length) after(1.1, () => { hunters.forEach(h => { if (h.body === b) h.retreat(); }); goDown(me); });
+        else audio.stopBed();
+        audio.play('crunch', { vol: 1.2, wet: 0.15 });
+        if (standing().length) return;
+        const rows = def().endless ? [['Sector', `${sector} / 999`], ['Best sector', bestSector], ['Fuses', count], ['Best fuses', bestFuses], ['Time', fmt(levelTime)], ['Best time', fmt(bestTime)]]
+            : [['Level', def().final ? '!' : levelId], [def().final ? 'Distance' : def().goalName, def().final ? `${Math.round(clamp(-pos.z, 0, RUN_LENGTH))} m` : `${count} / ${def().goal[1]}`]];
+        after(1.3, () => endScreen('YOU DIED', s.reason, rows, '#ef4444', 'TRY AGAIN', levelId));
+    }
+}
+let retryLevel = 0;
+function endScreen(title, text, rows, color, button, next) {
+    gameState = 'over';
+    phase = 'card';
+    team.forEach(p => { p.fx.fade = 1; p.ui.question.style.display = 'none'; });
+    audio.quiet(); audio.stopBed();
+    releaseKeys();
+    document.exitPointerLock?.();
+    hud(false);
+    retryLevel = next;
+    $('go-title').textContent = title; $('go-title').style.color = color;
+    $('go-text').textContent = text;
+    $('go-stats').replaceChildren(...rows.map(([l, v]) => {
+        const box = document.createElement('div'), a = document.createElement('div'), b = document.createElement('div');
+        box.className = 'stat-box'; a.className = 'label'; b.className = 'val';
+        a.textContent = l; b.textContent = v;
+        box.append(a, b);
+        return box;
+    }));
+    $('retry-btn').textContent = button;
+    $('gameover-screen').classList.remove('hidden');
+}
+
+// ---------- Lockers and notes ----------
+function hideIn(spot) {
+    if (escape) return;
+    if (lockerTrap && phantom && !phantom.mode && !hunters.some(h => h.state === 'chase')) { // already occupied
+        lockerTrap = false;
+        audio.bang(spot.x, spot.z);
+        slam();
+        makeNoise(pos.x, pos.z, 16);
+        return;
+    }
+    hunters.forEach(h => { h.sawHide = h.state === 'chase' && dist2(h.p, pos) < 11 && sees(h.p, pos); });
+    P.hidden = spot;
+    P.yaw = spot.yaw; P.pitch = 0;
+    pos.x = spot.x; pos.z = spot.z;
+    audio.play('locker', { vol: 0.6 });
+    ui['slats'].style.display = 'block';
+    showToast(`HIDDEN — [${P.id ? 'ENTER' : 'E'}] TO LEAVE`, 1500);
+}
+function leaveLocker() {
+    if (!P.hidden) return;
+    P.hidden = null;
+    hunters.forEach(h => { h.sawHide = false; });
+    world.push(pos, RADIUS);
+    audio.play('locker', { vol: 0.5, rate: 1.1 });
+    ui['slats'].style.display = 'none';
+}
+function readNote(text) {
+    P.noteOpen = true;
+    ui['note-text'].textContent = text;
+    ui.note.querySelector('small').textContent = `[${P.id ? 'ENTER' : 'E'}] put it down`;
+    ui['note'].style.display = 'block';
+    audio.play('paper', { vol: 0.35 });
+}
+function closeNote() { P.noteOpen = false; ui['note'].style.display = 'none'; }
+
+// ---------- HUD ----------
+function hud(on) { everyone.forEach(p => { p.ui.hud.style.display = on && p.state !== 'down' ? 'flex' : 'none'; p.ui.crosshair.style.display = on ? 'block' : 'none'; }); }
+function nearestGoal() {
+    let best = null, bestD = Infinity;
+    const list = [...world.pickups.filter(p => p.goal), ...world.usables.filter(u => u.goal && !u.done)];
+    for (const p of list) { const d = dist2(p, pos); if (d < bestD) { bestD = d; best = p; } }
+    return best ? bestD : world.door ? dist2(world.door, pos) : Infinity;
+}
+function updateHud() {
+    const d = def();
+    ui['hud-level'].textContent = d.endless ? `SECTOR ${sector} / 999` : d.final ? 'LEVEL !' : `LEVEL ${levelId} — ${d.name}`;
+    ui['hud-obj'].textContent = d.endless ? `FUSES: ${count - (sector - 1) * 5} / 5` : d.final ? 'RUN' : escape ? 'REACH THE EXIT' : `${d.goalName}: ${count} / ${d.goal[1]}`;
+    ui['hud-extra'].textContent = d.endless ? bloodMoon > 0 ? `BLOOD MOON ${Math.ceil(bloodMoon)}s •` : `${hunters.length} MONSTERS •` : '';
+    ui['timer-hud'].textContent = fmt(d.endless ? levelTime : runTime);
+    const order = ['UNSEEN', 'SEARCHING', 'KEEP LOOKING', 'IT IS MOVING', 'HUNTED'];
+    const threat = P.hidden && !hunters.some(h => h.sawHide) ? 'HIDDEN' : order[Math.max(0, ...hunters.map(h => order.indexOf(h.threat)))];
+    ui['hud-threat'].textContent = threat;
+    ui['hud-threat'].style.color = ['HUNTED', 'IT IS MOVING'].includes(threat) ? '#f87171' : ['UNSEEN', 'HIDDEN'].includes(threat) ? '#94a3b8' : '#fbbf24';
+    const bars = clamp(Math.ceil(5 - nearestGoal() / 9), 0, 5);
+    ui['hud-signal'].textContent = '▮'.repeat(bars) + '▯'.repeat(5 - bars);
+    ui['stamina-fill'].style.width = `${P.stamina}%`;
+    ui['stamina-fill'].style.background = P.tired ? '#ef4444' : '#4ade80';
+    ui['stamina-state'].textContent = d.final ? 'ADRENALINE' : P.tired ? 'EXHAUSTED' : 'READY';
+    ui['sanity-fill'].style.width = `${P.sanity}%`;
+    ui['sanity-fill'].style.background = P.sanity < 30 ? '#ef4444' : '#c4b5fd';
+    ui['sanity-state'].textContent = P.sanity <= 0 ? 'IT HEARS YOU' : `${Math.ceil(P.sanity)}%`;
+    for (let i = 0; i < 3; i++) { // three cells, emptied one after another
+        ui['cell' + i].style.width = `${clamp(P.battery * 3 - i * 100, 0, 100)}%`;
+        ui['cell' + i].style.background = P.battery < 20 ? '#ef4444' : '#facc15';
+    }
+    ui['battery-pct'].textContent = P.battery <= 0 ? 'EMPTY' : `${Math.ceil(P.battery / 33.4)} / 3${P.light ? '' : ' OFF'}`;
+    if (!escape) return;
+    ui['escape-label'].textContent = d.final ? 'DO NOT LOOK BACK' : 'ESCAPE';
+    ui['escape-time'].textContent = Math.max(0, escape.left).toFixed(1);
+    const cell = world.nearestCell(pos.x, pos.z), to = world.follow(guide, pos.x, pos.z, 7);
+    ui['escape-dist'].textContent = `EXIT ${Math.max(0, guide[cell] ?? 0)} m`;
+    if (to) {
+        const f = forward(), dx = to.x - pos.x, dz = to.z - pos.z;
+        ui['escape-arrow'].style.transform = `rotate(${Math.atan2(-dx * f.z + dz * f.x, dx * f.x + dz * f.z)}rad)`;
+    }
+}
+
+// ---------- Lights ----------
+const lampColor = new THREE.Color(), RED = new THREE.Color(0xff2010);
+function updateLamps(dt) {
+    const e = escape && def().escape;
+    world.fixtures.forEach((f, i) => {
+        f.out -= dt;
+        let v = f.mode === 'dead' ? 0 : 1;
+        if (f.mode === 'flicker') v = calm ? 0.7 + 0.3 * Math.sin(clock * 1.5 + f.seed) : noise3(clock * 7, f.seed, 0) > 0.42 ? 1 : 0.12;
+        // lamps falter as something walks underneath. Watch the lights and you can follow it
+        if (v && hunters.some(h => h.grace <= 0 && !h.busy && Math.hypot(h.p.x - f.x, h.p.z - f.z) < 6)) v = calm ? 0.35 : noise3(clock * 13, f.seed, 3) > 0.52 ? 0.9 : 0.06;
+        if (f.out > 0 || (blackout > 0 && !f.always)) v = 0;
+        lampColor.copy(f.color);
+        if (e && !f.always) {
+            if (e.dark) v = 0;
+            else { v = Math.max(v, 0.3) * (calm ? 0.8 : 0.55 + 0.45 * Math.sin(clock * 5 + f.x * 0.2)); lampColor.lerp(RED, 0.85); }
+        }
+        if (bloodMoon > 0) lampColor.lerp(RED, 0.85);
+        f.level += (v - f.level) * Math.min(1, dt * 25);
+        lampColor.multiplyScalar(0.05 + f.level * 0.95);
+        world.panels.setColorAt(i, lampColor);
+    });
+    world.panels.instanceColor.needsUpdate = true;
+}
+// Give the few real lights to the lamps nearest this player
+function aimLamps() {
+    const e = escape && def().escape;
+    const litLamps = world.fixtures.map(f => [Math.hypot(f.x - pos.x, f.z - pos.z), f]).filter(q => q[1].mode !== 'dead').sort((a, b) => a[0] - b[0]);
+    const cut = litLamps[lamps.length] ? litLamps[lamps.length][0] : Infinity;
+    lamps.forEach((l, i) => {
+        const q = litLamps[i];
+        if (!q) { l.intensity = 0; return; }
+        const f = q[1];
+        l.position.set(f.x, f.y - 0.25, f.z);
+        l.color.copy(f.color);
+        if ((e || bloodMoon > 0) && !f.always) l.color.lerp(RED, 0.85);
+        l.distance = f.range;
+        l.intensity = f.power * f.level * clamp((cut - q[0]) / 3, 0, 1); // fade before handing over to the next lamp
+    });
+}
+
+// ---------- One step of the game ----------
+function updatePlayer(dt) {
+    const d = def();
+    const two = team.length > 1, on = (...codes) => codes.some(c => keys[c]) ? 1 : 0;
+    let fwd, str, run, crouching;
+    if (P.id) { // player 2 steers with the arrow keys
+        fwd = on('ArrowUp') - on('ArrowDown'); str = 0;
+        run = on('ShiftRight'); crouching = on('Slash') > 0;
+        const turn = on('ArrowLeft') - on('ArrowRight');
+        P.turn = (P.turn || 0) + (turn * 2.5 - (P.turn || 0)) * Math.min(1, dt * 12);
+        P.yaw += P.turn * dt;
+        if (P.hidden) keepInLocker();
+    } else {
+        fwd = on('KeyW', ...(two ? [] : ['ArrowUp'])) - on('KeyS', ...(two ? [] : ['ArrowDown']));
+        str = on('KeyD', ...(two ? [] : ['ArrowRight'])) - on('KeyA', ...(two ? [] : ['ArrowLeft']));
+        run = on('ShiftLeft', ...(two ? [] : ['ShiftRight'])); crouching = on('KeyC') > 0;
+    }
+    if (d.final) crouching = false;
+    if (P.air > 0 || P.fall > 0) { // jumping
+        P.air += P.fall * dt; P.fall -= 13.5 * dt;
+        if (P.air <= 0) { P.air = 0; P.fall = 0; audio.step(d.step, 0.9); makeNoise(pos.x, pos.z, 13); ripple(pos.x, pos.z, 1.8); }
+    }
+    P.crouch += ((crouching && !P.hidden ? 1 : 0) - P.crouch) * Math.min(1, dt * 9);
+    P.moving = !P.hidden && (fwd !== 0 || str !== 0);
+    P.running = P.moving && !crouching && !P.tired && Boolean(run);
+    P.noise = !P.moving ? 0 : crouching ? 0 : P.running ? 25 : d.step === 'metal' ? 10 : 8;
+    if (P.moving) {
+        const wade = (d.step === 'water' ? 0.92 : 1) * (1 - 0.32 * clamp(flood, 0, 1));
+        const step = (P.running ? RUN : crouching ? CREEP : WALK) * wade * dt / Math.hypot(fwd, str);
+        pos.x += (str * Math.cos(P.yaw) - fwd * Math.sin(P.yaw)) * step;
+        pos.z += (-str * Math.sin(P.yaw) - fwd * Math.cos(P.yaw)) * step;
+        world.push(pos, RADIUS, P.air);
+        const last = Math.floor(P.bob / Math.PI);
+        P.bob += dt * (P.running ? 12 : crouching ? 5 : 8);
+        if (Math.floor(P.bob / Math.PI) !== last && !P.air) {
+            audio.step(flood > 0.1 ? 'water' : d.step, P.running ? 0.85 : crouching ? 0.12 : 0.38);
+            ripple(pos.x, pos.z, 1);
+        }
+    }
+    if (d.final) P.stamina = 100;
+    else if (P.running) { P.stamina = Math.max(0, P.stamina - 14 * dt); if (!P.stamina) { P.tired = true; audio.play('gasp', { vol: 0.4 }); } }
+    else { P.stamina = Math.min(100, P.stamina + (P.moving ? 9 : 16) * dt); if (P.stamina >= 35) P.tired = false; }
+
+    if (P.light && !d.final) {
+        P.battery = Math.max(0, P.battery - 0.6 * dt);
+        if (!P.battery) { P.light = false; audio.click(); showToast('FLASHLIGHT DEAD — FIND A BATTERY', 2600); }
+    }
+    if (P.air === 0) world.push(pos, RADIUS);
+    aimLamps();
+    // Sanity: the dark and the things in it wear you down, light brings you back
+    const lit = lamps.reduce((s, l) => s + (Math.hypot(l.position.x - pos.x, l.position.z - pos.z) < l.distance * 0.6 ? l.intensity : 0), 0);
+    let drain = lit > 0.4 ? -0.5 : P.light ? 0.28 : 1.1;
+    for (const h of hunters) if (h.grace <= 0 && dist2(h.p, pos) < 8 && sees(h.p, pos)) drain += 1.6; // you cannot see it, but some part of you knows
+    if (!d.final) P.sanity = clamp(P.sanity - drain * dt, 0, 100);
+}
+
+function updateUse(dt) {
+    let best = null, bestD = 1.75;
+    if (!P.hidden && !P.noteOpen) for (const u of world.usables) {
+        const d = dist2(u, pos);
+        if (d < bestD && (d < 0.5 || facing(u) > 0.5) && u.text()) { best = u; bestD = d; }
+    }
+    if (best !== P.holdTarget) { P.holdTarget = best; P.holdTime = 0; }
+    ui['prompt'].style.display = best ? 'block' : 'none';
+    if (!best) return;
+    ui['prompt-text'].textContent = `[${best.hold ? 'HOLD ' : ''}${P.id ? 'ENTER' : 'E'}] ` + best.text();
+    ui['hold-track'].style.display = best.hold ? 'block' : 'none';
+    if (!best.hold) return;
+    if (keys[P.id ? 'Enter' : 'KeyE']) {
+        if (Math.floor(P.holdTime * 3) !== Math.floor((P.holdTime + dt) * 3)) { makeNoise(best.x, best.z, best.noise); if (best.turning) { if (P.holdTime < 0.05) P.holdSound = audio.play('valve', { vol: 0.6 }); } else audio.play('bones', { vol: 0.3, rate: 0.6 }); }
+        P.holdTime += dt;
+        if (best.turning) best.turning(dt);
+        if (P.holdTime >= best.hold) { P.holdTime = 0; best.use(); }
+    } else P.holdTime = Math.max(0, P.holdTime - dt * 2);
+    if (P.holdSound && !keys[P.id ? 'Enter' : 'KeyE']) { audio.fade(P.holdSound.g, 0, 0.05); P.holdSound = null; }
+    ui['hold-fill'].style.width = `${clamp(P.holdTime / best.hold, 0, 1) * 100}%`;
+}
+function pressUse() {
+    if (P.noteOpen) { closeNote(); return; }
+    if (P.hidden) { leaveLocker(); return; }
+    if (P.holdTarget && !P.holdTarget.hold && P.holdTarget.text()) P.holdTarget.use();
+}
+
+function updatePickups(dt) {
+    for (const item of [...world.pickups]) {
+        const m = item.mesh;
+        m.rotation.y += dt * 1.6 / team.length;
+        m.position.y = 1 + Math.sin(clock * 2.4 + item.x) * 0.08;
+        if (dist2(item, pos) > 1.3) continue;
+        if (item.type === 'battery') { if (P.battery > 97) continue; if (!P.battery) P.light = true; P.battery = Math.min(100, P.battery + 33.4); audio.pickup(false); showToast('BATTERY +1 CELL'); }
+        if (item.type === 'water') { if (P.sanity > 97) continue; P.sanity = Math.min(100, P.sanity + 40); audio.play('swallow', { vol: 0.6 }); showToast('ALMOND WATER — SANITY +40%'); }
+        if (def().endless) { // endless items come back somewhere else
+            const free = world.spots.filter(s => dist2(s, pos) > 12 && !world.pickups.some(p => dist2(p, s) < 1)), s = pick(free.length ? free : world.spots);
+            Object.assign(item, s);
+            m.position.set(s.x, 1, s.z);
+        } else { world.group.remove(m); world.pickups.splice(world.pickups.indexOf(item), 1); }
+        if (item.goal) gainObjective();
+    }
+}
+
+function updateDirector(dt) {
+    const d = def();
+    if (escape) {
+        escape.left -= dt;
+        const gone = 1 - escape.left / escape.total;
+        if (d.escape.flood) {
+            flood = clamp(gone * 1.35, 0, 1);
+            world.water.position.y = -0.1 + gone * 1.72;
+        }
+        if (Math.random() < dt * 0.5) { P.shake = Math.max(P.shake, 0.4); audio.bang(pos.x + rand(-12, 12), pos.z + rand(-12, 12), 0.7); }
+        if (d.final && !escape.ghost && pos.z < -120) { // something steps out ahead
+            escape.ghost = true;
+            const g = phantom.body.group;
+            phantom.owner = P;
+            g.position.set(0, 0, pos.z - 17); g.rotation.y = 0; g.visible = true;
+            phantom.mode = 'rush'; phantom.t = 0;
+            audio.scream(0, pos.z - 17, 1.4, phantom.body.kind);
+        }
+        if (escape.left <= 0) { standing().forEach((p, i) => { usePlayer(p); die((hunters.filter(h => !h.busy)[0] || phantom).body, d.escape.flood ? 'The water reached the ceiling.' : 'Too slow.'); }); return; }
+        if (standing().some(p => dist2(world.door, p.cam.position) < 1.35)) leaveLevel();
+        return;
+    }
+    if (bloodMoon > 0) {
+        bloodMoon -= dt;
+        if (Math.random() < dt * 0.4) { const h = pick(hunters); h.hear(pos.x, pos.z, 45); }
+    }
+    if (d.kinds[0] === 'still') {
+        nextBlackout -= dt;
+        if (nextBlackout <= 0) { blackout = rand(2.2, 3.6); nextBlackout = rand(20, 34); audio.play('powerDown', { vol: 0.8 }); audio.hush(blackout); if (Math.random() < 0.4) P.flashFail = 1.1; }
+    }
+    const nerves = 0.55 + P.sanity / 220;
+    nextSmall -= dt;
+    if (nextSmall <= 0) { nextSmall = rand(9, 18) * nerves; smallScare(); }
+    nextBig -= dt;
+    if (nextBig <= 0) nextBig = bigScare(pick(['stand', 'stand', 'rush', 'behind', 'face'])) ? rand(28, 48) * nerves : 3;
+}
+
+function updateSound(dt) { // both players share the speakers, so it follows the first one still standing
+    const near = hunters.filter(h => !h.busy).sort((a, b) => dist2(a.p, pos) - dist2(b.p, pos))[0], hunted = hunters.some(h => h.state === 'chase');
+    if (!audio.ctx) return;
+    audio.listen(pos.x, pos.y, pos.z, P.yaw);
+    audio.follow(hunters);
+    audio.ambient(dt);
+    const close = near ? clamp(1 - (dist2(near.p, pos) - 2) / 18, 0, 1) : 0;
+    audio.music(dt, 43.65 * Math.pow(2, (def().bed.notes[0] % 7) / 12), Math.max(close, bloodMoon > 0 ? 0.6 : 0, phantom?.mode ? 0.45 : 0), hunted || Boolean(escape)); // every level in its own key
+    audio.body(dt, { tired: P.tired, scared: close, hidden: P.hidden, sanity: P.sanity });
+    audio.fade(audio.chaseGain, hunted ? 0.04 + close * 0.1 : 0, 0.4);
+}
+function updateAtmosphere(dt) {
+    const nearD = Math.min(Infinity, ...hunters.filter(h => !h.busy).map(h => dist2(h.p, pos)));
+    const danger = clamp(1 - (nearD - 2) / 20, 0, 1);
+    ui['danger-vignette'].style.opacity = (danger * 0.75).toFixed(2);
+    P.heart -= dt;
+    if (danger > 0.1 && P.heart <= 0) { audio.heartbeat(0.12 + danger * 0.35); P.heart = 1.25 - danger * 0.8; }
+    const mad = 1 - P.sanity / 100;
+    fx.warp = mad * mad * 0.9;
+    fx.desat = mad * 0.55;
+    fx.glitch = Math.max(danger > 0.75 ? 0.07 : 0, fx.glitch - dt * 1.6);
+    fx.fade = Math.max(0, fx.fade - dt * 1.2);
+    fx.red = Math.max(0, fx.red - dt);
+}
+
+function updateCamera(dt) {
+    P.shake = Math.max(0, P.shake - dt * 1.7);
+    const s = P.shake * P.shake * 0.05;
+    camera.rotation.set(P.pitch + rand(-s, s), P.yaw + rand(-s, s), rand(-s, s));
+    if (P.state === 'down') return;
+    if (P.state === 'up') pos.y = EYE + P.air - P.crouch * 0.75 + Math.sin(P.bob * 2) * 0.045 * (1 - P.crouch * 0.6);
+    if (phase === 'play' && P.state === 'up') {
+        const want = P.running ? RUN_FOV : BASE_FOV;
+        camera.fov += (want - camera.fov) * Math.min(1, dt * 8);
+        // The hand holding the light lags behind the eyes
+        P.lookX *= Math.exp(-dt * 9); P.lookY *= Math.exp(-dt * 9);
+        flashlight.target.position.set(clamp(P.lookX, -3, 3) + Math.sin(P.bob) * 0.12, clamp(P.lookY, -2, 2) + Math.sin(P.bob * 2) * 0.1, -10);
+        P.flashFail -= dt;
+        // The eye adapts: turn the beam down on near things so they do not wash out to white
+        const f = forward();
+        let ahead = 11;
+        for (let i = 1; i < 11; i++) if (!world.clear(pos.x, pos.z, pos.x + f.x * i, pos.z + f.z * i)) { ahead = i; break; }
+        P.exposure += (clamp(ahead / 11, 0.3, 1) - P.exposure) * Math.min(1, dt * 6);
+        const weak = (P.battery < 15 || blackout > 0 || (!calm && hunters.some(h => h.grace <= 0 && dist2(h.p, pos) < 6))) && Math.random() < 0.14;
+        flashlight.intensity = !P.light || P.flashFail > 0 ? 0 : weak ? 0.9 : 3.3 * P.exposure;
+    }
+    camera.updateProjectionMatrix();
+}
+
+function tick(dt) {
+    clock += dt;
+    const due = queue.filter(q => q.at <= clock);
+    if (due.length) { queue = queue.filter(q => q.at > clock); for (const q of due) q.fn(); }
+    if (gameState !== 'playing') return;
+    if (phase === 'play') {
+        levelTime += dt; runTime += dt;
+        blackout -= dt;
+        for (const p of standing()) { usePlayer(p); updatePlayer(dt); updateUse(dt); updatePickups(dt); }
+        if (phantom && phantom.mode && phantom.owner.state === 'up') { usePlayer(phantom.owner); updatePhantom(dt); }
+        for (const h of hunters) { // each one goes for whoever is closest
+            const up = standing();
+            if (phase !== 'play' || !up.length) break;
+            usePlayer(up.reduce((a, b) => dist2(h.p, b.cam.position) < dist2(h.p, a.cam.position) ? b : a));
+            h.update(dt);
+        }
+        if (standing().length && phase === 'play') {
+            usePlayer(pick(standing()));
+            updateDirector(dt);
+        }
+        for (const p of standing()) { usePlayer(p); updateAtmosphere(dt); updateHud(); }
+        if (standing().length) { usePlayer(standing()[0]); updateSound(dt); }
+        for (const p of team) if (p.state === 'dying') { usePlayer(p); updateDeath(dt); if (gameState !== 'playing') return; }
+    }
+    if (phase === 'card') return;
+    updateLamps(dt);
+    for (const p of team) {
+        usePlayer(p);
+        if (phase === 'leaving') {
+            if (def().final) fx.white = Math.min(1, fx.white + dt * 0.9);
+            else { fx.glitch = Math.min(1, fx.glitch + dt * 1.5); fx.fade = Math.min(1, fx.fade + dt * 0.7); }
+        }
+        updateCamera(dt);
+        p.body.position.set(pos.x, p.state === 'down' ? 0.2 : P.air - P.crouch * 0.5, pos.z);
+        p.body.rotation.set(p.state === 'down' ? -1.45 : 0, P.yaw, 0);
+    }
+    usePlayer(team[0]);
+    updateAir(dt);
+}
+
+// ---------- Input ----------
+function releaseKeys() { for (const code in keys) keys[code] = false; }
+function lockPointer() {
+    audio.init();
+    const request = document.body.requestPointerLock(); // newer browsers return a promise
+    if (request && request.catch) request.catch(() => {});
+}
+document.addEventListener('pointerlockerror', () => showToast('MOUSE NOT CAPTURED — WAIT A SECOND, THEN CLICK AGAIN', 2500)); // Chrome refuses for about a second after ESC
+function onLocked() {
+    gameState = 'playing';
+    audio.setMuted(false);
+    ['title-screen', 'pause-screen', 'gameover-screen'].forEach(id => $(id).classList.add('hidden'));
+    if (pending !== null) { const id = pending; pending = null; audio.quiet(); beginLevel(id); } else hud(phase === 'play');
+}
+document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement === document.body) onLocked();
+    else if (gameState === 'playing') {
+        gameState = 'paused';
+        audio.setMuted(true);
+        releaseKeys();
+        hud(false);
+        $('pause-screen').classList.remove('hidden');
+    }
+});
+function keepInLocker() { const off = P.yaw - P.hidden.yaw; P.yaw = P.hidden.yaw + clamp(Math.atan2(Math.sin(off), Math.cos(off)), -0.7, 0.7); }
+document.addEventListener('mousemove', e => {
+    if (gameState !== 'playing' || phase !== 'play') return;
+    usePlayer(everyone[0]);
+    if (P.state !== 'up') return;
+    P.yaw -= e.movementX * 0.0022;
+    P.pitch = clamp(P.pitch - e.movementY * 0.0022, -1.45, 1.45);
+    if (P.hidden) keepInLocker();
+    P.lookX = clamp(P.lookX + e.movementX * 0.012, -3, 3); P.lookY = clamp(P.lookY - e.movementY * 0.012, -2, 2);
+});
+addEventListener('keydown', e => {
+    if (e.repeat) return;
+    keys[e.code] = true;
+    if (e.code === 'KeyM') { audio.musicOn = !audio.musicOn; showToast(audio.musicOn ? 'MUSIC ON' : 'MUSIC OFF'); }
+    if (e.code === 'KeyV') $('scanlines').classList.toggle('off');
+    if (gameState !== 'playing' || phase !== 'play') return;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'Slash', 'Enter'].includes(e.code)) e.preventDefault();
+    const second = team.length > 1 && ['Enter', 'Period', 'Comma', 'Digit8', 'Digit9', 'Digit0'].includes(e.code);
+    usePlayer(everyone[second ? 1 : 0]);
+    if (P.state !== 'up') return;
+    if (P.question) { const a = (second ? ['Digit8', 'Digit9', 'Digit0'] : ['Digit1', 'Digit2', 'Digit3']).indexOf(e.code); if (a >= 0) answer(a); }
+    if (e.code === (second ? 'Comma' : 'KeyF') && P.battery > 0) { P.light = !P.light; audio.click(); }
+    if (e.code === (second ? 'Enter' : 'KeyE')) pressUse();
+    if (e.code === (second ? 'Period' : 'Space') && !P.air && !P.hidden && P.stamina > 6) { P.air = 0.01; P.fall = 5.2; if (!def().final) P.stamina -= 6; }
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', releaseKeys);
+addEventListener('resize', resize);
+
+// ---------- Menus ----------
+function start(id, fresh = false) {
+    if (fresh) { runTime = 0; runFromStart = id === 0; }
+    pending = id;
+    setTeam($('two-box').checked ? 2 : 1);
+    lockPointer();
+}
+function showTitle() {
+    gameState = 'title'; phase = 'card'; queue = []; pending = null;
+    audio.quiet(); audio.stopBed(); audio.setMuted(false);
+    hud(false);
+    ['pause-screen', 'gameover-screen'].forEach(id => $(id).classList.add('hidden'));
+    $('card').style.display = 'none';
+    setTeam(1);
+    $('title-screen').classList.remove('hidden');
+    $('continue-btn').style.display = unlocked ? '' : 'none';
+    $('continue-btn').textContent = `CONTINUE: ${LEVELS[unlocked].name}`;
+    $('play-btn').classList.toggle('main', !unlocked); // the big choice is whatever comes next for you
+    $('level-select').replaceChildren(...LEVELS.map((l, i) => {
+        const b = document.createElement('button');
+        b.textContent = i <= unlocked ? `${l.final ? '!' : i} ${l.name}` : `${l.final ? '!' : i} ???`;
+        b.disabled = i > unlocked;
+        b.onclick = () => start(i, true);
+        return b;
+    }));
+    $('title-stats').textContent = [bestFuses && `Best sector: ${bestSector} (${bestFuses} fuses, ${fmt(bestTime)})`, bestRun && `Best full run: ${fmt(bestRun)}`].filter(Boolean).join('   |   ');
+    buildLevel(0);
+    everyone.forEach(p => { p.fx.fade = 0; });
+}
+$('play-btn').onclick = () => start(0, true);
+$('continue-btn').onclick = () => start(unlocked, true);
+$('endless-btn').onclick = () => start('endless', true);
+$('resume-btn').onclick = lockPointer;
+$('retry-btn').onclick = () => start(retryLevel, $('retry-btn').textContent === 'GO AGAIN');
+$('quit-btn').onclick = showTitle;
+$('menu-btn').onclick = showTitle;
+$('two-box').onchange = e => { $('p2-keys').style.display = e.target.checked ? '' : 'none'; };
+document.querySelectorAll('.volume input').forEach((v, i, all) => {
+    v.value = audio.volume * 100;
+    v.oninput = () => { audio.setVolume(v.value / 100); all.forEach(o => { o.value = v.value; }); };
+});
+document.addEventListener('pointerover', e => { const b = e.target.closest?.('.btn, #level-select button:enabled'); if (b && !b.contains(e.relatedTarget)) audio.play('bones', { vol: 0.22, rate: 0.7, out: audio.dry }); });
+$('calm-box').checked = calm;
+$('calm-box').onchange = e => { calm = e.target.checked; store.set('calm', calm ? '1' : '0'); };
+
+const wake = () => { if (audio.ctx) return; audio.init(); audio.setRoom('water'); }; // the title theme can only start after the first click or key
+document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake);
+
+let lastFrame = performance.now(), slowFrames = 0;
+function frame(now) {
+    requestAnimationFrame(frame);
+    const ms = now - lastFrame;
+    if (phase === 'play' && gameState === 'playing' && ms < 200) { // under about 42 frames a second for a while: draw fewer pixels
+        slowFrames = Math.max(0, slowFrames + (ms > 24 ? 1 : -1));
+        if (slowFrames > 45 && detail > 0.5) { detail -= 0.15; slowFrames = 0; resize(); }
+    }
+    const dt = clamp((now - lastFrame) / 1000, 0, 0.05); // a slow frame must not push anyone through a wall
+    lastFrame = now;
+    if (gameState === 'playing') tick(dt);
+    else if (gameState === 'title') { clock += dt; audio.music(dt, 43.65); updateLamps(dt); updateAir(dt); camera.rotation.y = Math.sin(clock * 0.12) * 0.5; }
+    else if (gameState === 'over') audio.music(dt, 43.65);
+    draw(now / 1000);
+}
+showTitle();
+requestAnimationFrame(frame);
