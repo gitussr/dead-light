@@ -77,6 +77,14 @@ function secondChance(p) { // eaten in the dark, after you have already been cau
 
 const standing = () => team.filter(p => p.state === 'up');
 const keys = {};
+let touchMode = matchMedia('(pointer: coarse)').matches; // follows the last tap or click
+const stick = { id: null, x: 0, y: 0 };
+function setKeys(el, text) { // [E] in a text becomes a drawn key
+    if (el.dataset.text === text) return;
+    el.dataset.text = text;
+    el.replaceChildren(...text.split(/(\[[^\]]+\])/).filter(Boolean).map(t => { if (t[0] !== '[') return t; const k = document.createElement('kbd'); k.textContent = t.slice(1, -1); return k; }));
+}
+const useKey = (hold = '') => `[${hold}${touchMode ? 'USE' : P.id ? 'ENTER' : 'E'}]`;
 const def = () => world.def;
 const EYE = 1.7, WALK = 4.8, RUN = 7.8, CREEP = 2.3, RADIUS = 0.45;
 
@@ -98,7 +106,7 @@ function makeNoise(x, z, r) { hunters.forEach(h => h.hear(x, z, r)); }
 let toastTimer = 0;
 function showToast(text, ms = 1900, evil = false) {
     const t = $('toast');
-    t.textContent = text;
+    if (evil) haunt(t, text, 0.025); else setKeys(t, text);
     t.className = 'show' + (evil ? ' evil' : '');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), ms);
@@ -289,8 +297,8 @@ class Hunter {
                 audio.hush(4);
                 audio.play('amIPretty', { out: audio.at(this.p.x, this.p.z, 1.7), vol: 2.4 });
                 const k = P.id ? ['8', '9', '0'] : ['1', '2', '3'];
-                ui['question-text'].textContent = '"AM I PRETTY?"';
-                ui['question-keys'].textContent = `[${k[0]}] YES     [${k[1]}] NO     [${k[2]}] SO-SO`;
+                haunt(ui['question-text'], '"AM I PRETTY?"', 0.05);
+                setKeys(ui['question-keys'], touchMode ? '' : `[${k[0]}] YES     [${k[1]}] NO     [${k[2]}] SO-SO`);
                 ui.question.style.display = 'block';
                 return 0;
             }
@@ -440,11 +448,11 @@ const rings = Array.from({ length: 24 }, () => {
     scene.add(m);
     return m;
 });
-function ripple(x, z, size) {
-    if (!world.water || !world.water.visible) return;
+function ripple(x, z, size, y) { // y: the surface of a puddle, when it is not the water of the level
+    if (y === undefined && (!world.water || !world.water.visible)) return;
     const m = rings.reduce((a, b) => a.userData.t > b.userData.t ? a : b);
-    m.userData.t = 0; m.userData.size = size;
-    m.position.set(x, world.water.position.y + 0.015, z);
+    m.userData.t = 0; m.userData.size = size; m.userData.dim = y === undefined ? 1 : 0.45;
+    m.position.set(x, y ?? world.water.position.y + 0.015, z);
     m.visible = true;
 }
 const FOOT_TEX = canvasTexture(64, 128, g => {
@@ -496,22 +504,35 @@ function updateSigns(dt) {
         m.rotation.x += Math.hypot(v.x, v.z) * dt / 0.045;
     }
 }
-const dust = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xbfb8a0, size: 0.022, transparent: true, opacity: 0.5, depthWrite: false }));
-dust.geometry.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 260 * 3 }, (_, i) => i % 3 === 1 ? rand(0, 3) : rand(-6, 6)), 3));
+// Specks a pixel or two wide. The torch beam shows them, and outside it they are all but gone
+const MOTES = 800, dustMat = new THREE.PointsMaterial({ color: 0xffefcf, size: 0.012, map: HALO_TEX, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+dustMat.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { torchFrom: dustLight.from, torchDir: dustLight.dir, torchPower: dustLight.power });
+    s.vertexShader = 'attribute float mote; uniform vec3 torchFrom, torchDir; uniform float torchPower; varying float vLit;\n' + s.vertexShader.replace('gl_PointSize = size;', `gl_PointSize = size * mote;
+        vec3 ray = mvPosition.xyz - torchFrom;
+        float beam = smoothstep(0.84, 0.95, dot(normalize(ray), torchDir)) / (1.0 + 0.03 * dot(ray, ray));
+        vLit = (0.12 + 4.0 * torchPower * beam) * smoothstep(0.3, 1.0, -mvPosition.z);`) // none right against the eye
+        .replace('#include <logdepthbuf_vertex>', 'gl_PointSize = clamp(gl_PointSize, 2.0, max(2.0, scale * 0.0065));\n#include <logdepthbuf_vertex>'); // near ones stay specks too, or they look like snow
+    s.fragmentShader = 'varying float vLit;\n' + s.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\n diffuseColor.a = min(1.0, diffuseColor.a * vLit * 1.6);');
+};
+const dust = new THREE.Points(new THREE.BufferGeometry(), dustMat);
+dust.geometry.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: MOTES * 3 }, (_, i) => i % 3 === 1 ? rand(0, 3) : rand(-6, 6)), 3));
+dust.geometry.setAttribute('mote', new THREE.Float32BufferAttribute(Array.from({ length: MOTES }, () => 0.6 + 0.9 * Math.random() ** 2), 1));
 dust.frustumCulled = false;
 scene.add(dust);
 function updateAir(dt) {
-    updateSigns(dt);
+    updateSigns(dt); updateVermin(dt);
     for (const m of rings) {
         if (!m.visible) continue;
         const t = m.userData.t += dt, s = 0.2 + t * m.userData.size;
         m.scale.set(s, s, 1);
-        m.material.opacity = Math.max(0, 0.5 - t * 0.4);
+        m.material.opacity = Math.max(0, 0.5 - t * 0.4) * m.userData.dim;
         if (t > 1.25) m.visible = false;
     }
     const a = dust.geometry.attributes.position;
     for (let i = 0; i < a.count; i++) {
-        a.array[i * 3 + 1] -= dt * 0.05;
+        a.array[i * 3 + 1] += dt * (Math.sin(clock * 0.5 + i * 1.7) * 0.03 - 0.003); // hanging in the air, not falling
+        a.array[i * 3] += dt * Math.sin(clock * 0.31 + i) * 0.09; a.array[i * 3 + 2] += dt * Math.cos(clock * 0.27 + i * 2.3) * 0.09;
         if (a.array[i * 3 + 1] < 0) a.array[i * 3 + 1] = 3;
         a.array[i * 3] = pos.x + (((a.array[i * 3] - pos.x + 6) % 12) + 12) % 12 - 6; // keep the cloud around the player
         a.array[i * 3 + 2] = pos.z + (((a.array[i * 3 + 2] - pos.z + 6) % 12) + 12) % 12 - 6;
@@ -556,6 +577,9 @@ function buildLevel(id, tries = 0) {
         d.scrawls.forEach((t, i) => { const f = world.takeFace(f => i ? true : dist2(f, start) < 14) || world.takeFace(); if (f) world.scrawl(f, t); });
         if (!d.endless) d.notes.forEach((t, i) => { const f = world.takeFace(f => i ? true : dist2(f, start) < 16) || world.takeFace(); if (f) world.note(f, t); });
     }
+    if (id !== 'title') world.cobwebs();
+    addFilth(world, w, h, start);
+    if (d.step !== 'water') for (let i = 0; i < (id === 'title' ? 3 : 7); i++) makeRat(world);
     world.finish(w, h);
     world.start = start;
     if (!d.final && tries < 5) { // furniture is placed at random: if it has walled something in, shuffle again
@@ -563,6 +587,9 @@ function buildLevel(id, tries = 0) {
         if (world.usables.some(stuck) || world.pickups.some(stuck)) { buildLevel(id, tries + 1); return; }
     }
     goldenLight();
+    const eye = pos.clone(); pos.set(start.x, EYE, start.z);
+    world.rats.forEach(r => placeRat(r, id === 'title' ? 7 : 5, id === 'title' ? 14 : 18));
+    pos.copy(eye);
 
     scene.background.set(d.fog); scene.fog.color.set(d.fog); scene.fog.density = d.density;
     ambientLight.color.set(d.ambient[0]); ambientLight.intensity = d.ambient[1];
@@ -594,17 +621,19 @@ function spawnHunter(kind, role) {
 }
 
 function beginLevel(id) {
+    audio.hushCaught();
     shade.visible = false;
     const d = id === 'endless' ? SECTORS : LEVELS[id];
     queue = [];
     levelScore = score;
     phase = 'card';
     everyone.forEach(p => { p.fx.fade = 1; p.fx.white = 0; });
+    $('card').classList.remove('leaving');
     $('card').style.display = 'flex';
     $('card-level').textContent = id === 'endless' ? 'NO WAY OUT' : d.final ? 'LEVEL !' : `LEVEL ${id}`;
-    $('card-name').textContent = d.name;
+    haunt($('card-name'), d.name);
     $('card-big').textContent = id === 'endless' ? '∞' : d.final ? '!' : id;
-    $('card-text').replaceChildren(...d.card.split('\n').filter(Boolean).map((line, i) => { const e = document.createElement('div'); e.textContent = line; e.style.animationDelay = `${0.5 + i * 0.4}s`; return e; }));
+    $('card-text').replaceChildren(...(touchMode ? d.card.replace('Hold C to crouch in silence', 'Tap CROUCH to move in silence').replace('Hold SHIFT', 'Tap RUN').replace('SPACE', 'JUMP') : d.card).split('\n').filter(Boolean).map((line, i) => { const e = document.createElement('div'); e.textContent = line; e.style.animationDelay = `${0.9 + i * 0.35}s`; return e; }));
     hud(false);
     // Sculpting a creature takes about a second, so do it one at a time behind the card
     const kinds = [...new Set(d.kinds)];
@@ -622,7 +651,8 @@ function beginLevel(id) {
         audio.setBed(d.bed);
         draw(clock); // compile every shader now, while the screen is black
     });
-    after(4.2, () => {
+    after(4.4, () => $('card').classList.add('leaving'));
+    after(4.9, () => {
         $('card').style.display = 'none';
         phase = 'play';
         hud(true);
@@ -692,8 +722,8 @@ function goDown(p) {
     p.fx.fade = 0.72; p.fx.red = 0.6; p.fx.glitch = 0;
     p.cam.position.y = 0.45;
     p.cam.rotation.set(0.1, p.yaw, 1.2);
-    p.ui['question-text'].textContent = 'YOU ARE DOWN';
-    p.ui['question-keys'].textContent = 'Your partner can help you up';
+    haunt(p.ui['question-text'], 'YOU ARE DOWN');
+    setKeys(p.ui['question-keys'], 'Your partner can help you up');
     p.ui.question.style.display = 'block';
     p.help = { x: p.cam.position.x, z: p.cam.position.z, hold: 3, noise: 6, text: () => p.state === 'down' ? 'HELP THEM UP' : null, use: () => revive(p) };
     world.usables.push(p.help);
@@ -759,6 +789,8 @@ function die(body, reason) {
     body.jaw = 0.3; body.reach = 1; body.twitch = [0, 0, 0];
     audio.quiet();
     audio.jumpscare(body.kind);
+    P.death.last = !bag.bars && !standing().length; // nobody and nothing left to bring you back
+    if (P.death.last) audio.caught();
     if (def().endless) {
         const t = Math.floor(levelTime);
         if (t > bestTime) { bestTime = t; store.set('best_time', t); }
@@ -780,7 +812,7 @@ function updateDeath(dt) {
     fx.red = s.t > 0.95 ? 0.7 : 0.15;
     fx.glitch = 0.16;
     camera.fov += ((s.t > 0.95 ? 50 : 62) - camera.fov) * Math.min(1, dt * 14);
-    if (!s.hits && s.t > 0.95) { s.hits = 1; audio.play('scream_' + b.kind, { vol: 1.3, rate: 0.8, wet: 0.2 }); audio.play('slamHit', { vol: 0.9 }); }
+    if (!s.hits && s.t > 0.95) { s.hits = 1; const vol = s.last && audio.voice ? 0.4 : 1; audio.play('scream_' + b.kind, { vol: 1.3 * vol, rate: 0.8, wet: 0.2 }); audio.play('slamHit', { vol: 0.9 * vol }); }
     if (s.t > 1.22 && s.hits === 1) {
         s.hits = 2;
         fx.fade = 1; P.glow = null;
@@ -810,7 +842,7 @@ function endScreen(title, text, rows, color, button, next) {
     document.exitPointerLock?.();
     hud(false);
     retryLevel = next;
-    $('go-title').textContent = title; $('go-title').style.color = color;
+    haunt($('go-title'), title, 0.09); $('go-title').style.color = color;
     $('go-text').textContent = text;
     rows = [...rows, ['Score', score], ['Best score', bestScore]];
     $('go-stats').replaceChildren(...rows.map(([l, v]) => {
@@ -840,7 +872,7 @@ function hideIn(spot) {
     pos.x = spot.x; pos.z = spot.z;
     audio.play('locker', { vol: 0.6 });
     ui['slats'].style.display = 'block';
-    showToast(`HIDDEN — [${P.id ? 'ENTER' : 'E'}] TO LEAVE`, 1500);
+    showToast(`HIDDEN — ${useKey()} TO LEAVE`, 1500);
 }
 function leaveLocker() {
     if (!P.hidden) return;
@@ -853,14 +885,14 @@ function leaveLocker() {
 function readNote(text) {
     P.noteOpen = true;
     ui['note-text'].textContent = text;
-    ui.note.querySelector('small').textContent = `[${P.id ? 'ENTER' : 'E'}] put it down`;
+    setKeys(ui.note.querySelector('small'), `${useKey()} put it down`);
     ui['note'].style.display = 'block';
     audio.play('paper', { vol: 0.35 });
 }
 function closeNote() { P.noteOpen = false; ui['note'].style.display = 'none'; }
 
 // ---------- HUD ----------
-function hud(on) { everyone.forEach(p => { p.ui.hud.style.display = on && p.state !== 'down' ? 'flex' : 'none'; p.ui.crosshair.style.display = on ? 'block' : 'none'; }); }
+function hud(on) { document.body.classList.toggle('playing', on); if (!on) resetTouch(); everyone.forEach(p => { p.ui.hud.style.display = on && p.state !== 'down' ? 'flex' : 'none'; p.ui.crosshair.style.display = on ? 'block' : 'none'; }); }
 function nearestGoal() {
     let best = null, bestD = Infinity;
     const list = [...world.pickups.filter(p => p.goal), ...world.usables.filter(u => u.goal && !u.done)];
@@ -869,28 +901,35 @@ function nearestGoal() {
 }
 function updateHud() {
     const d = def();
-    ui['hud-level'].textContent = d.endless ? `SECTOR ${sector} / 999` : d.final ? 'LEVEL !' : `LEVEL ${levelId} — ${d.name}`;
-    ui['hud-obj'].textContent = d.endless ? `FUSES: ${count - (sector - 1) * 5} / 5` : d.final ? 'RUN' : escape ? 'REACH THE EXIT' : `${d.goalName}: ${count} / ${d.goal[1]}`;
-    ui['hud-bag'].textContent = `COINS ${bag.coins} • BARS ${bag.bars}${bag.key ? ' • KEY' : ''} • ${score} PTS`;
-    ui['hud-extra'].textContent = d.endless ? bloodMoon > 0 ? `BLOOD MOON ${Math.ceil(bloodMoon)}s •` : `${hunters.length} MONSTERS •` : '';
+    const got = d.endless ? count - (sector - 1) * 5 : count, goal = d.endless ? 5 : d.final ? 0 : d.goal[1];
+    ui['hud-level'].textContent = d.endless ? `SECTOR ${sector} / 999` : d.final ? 'LEVEL !' : `LEVEL ${levelId} · ${d.name}`;
+    ui['hud-obj'].textContent = d.final ? 'RUN' : escape && !d.endless ? 'REACH THE EXIT' : `${d.endless ? 'FUSES' : d.goalName} ${got} / ${goal}`;
+    const pips = ui['hud-pips'];
+    if (pips.childElementCount !== goal) pips.replaceChildren(...Array.from({ length: goal }, () => document.createElement('i')));
+    [...pips.children].forEach((p, i) => p.classList.toggle('on', i < got));
+    ui['bag-coins'].textContent = bag.coins; ui['bag-bars'].textContent = bag.bars;
+    ui['bag-bars-box'].hidden = !bag.bars; ui['bag-key'].hidden = !bag.key;
+    ui['hud-score'].textContent = score ? `${score} PTS` : '';
+    ui['hud-extra'].textContent = d.endless ? bloodMoon > 0 ? `BLOOD MOON ${Math.ceil(bloodMoon)}s` : `${hunters.length} MONSTERS` : '';
     ui['timer-hud'].textContent = fmt(d.endless ? levelTime : runTime);
     const order = ['UNSEEN', 'SEARCHING', 'KEEP LOOKING', 'IT IS MOVING', 'HUNTED'];
     const threat = P.hidden && !hunters.some(h => h.sawHide) ? 'HIDDEN' : order[Math.max(0, ...hunters.map(h => order.indexOf(h.threat)))];
-    ui['hud-threat'].textContent = threat;
-    ui['hud-threat'].style.color = ['HUNTED', 'IT IS MOVING'].includes(threat) ? '#f87171' : ['UNSEEN', 'HIDDEN'].includes(threat) ? '#94a3b8' : '#fbbf24';
+    const level = Math.max(0, order.indexOf(threat));
+    ui['hud-threat-text'].textContent = threat;
+    ui['hud-threat'].style.setProperty('--open', [0.06, 0.4, 0.6, 0.85, 1.1][level]);
+    ui['hud-threat'].className = 'hud-threat' + (level > 2 ? ' seen' : level ? ' near' : '');
     const bars = clamp(Math.ceil(5 - nearestGoal() / 9), 0, 5);
-    ui['hud-signal'].textContent = '▮'.repeat(bars) + '▯'.repeat(5 - bars);
+    ui['hud-signal'].querySelectorAll('i').forEach((b, i) => b.classList.toggle('on', i < bars));
+    const meter = (name, full, low) => { ui[name + '-box'].classList.toggle('full', full); ui[name + '-box'].classList.toggle('low', low); };
+    meter('stamina', P.stamina > 99 && !P.cold && !d.final, P.tired);
     ui['stamina-fill'].style.width = `${P.stamina}%`;
-    ui['stamina-fill'].style.background = P.tired ? '#ef4444' : '#4ade80';
-    ui['stamina-state'].textContent = d.final ? 'ADRENALINE' : P.cold > 0 ? `COLD DRINK ${Math.ceil(P.cold)}s` : P.tired ? 'EXHAUSTED' : 'READY';
+    ui['stamina-state'].textContent = d.final ? 'ADRENALINE' : P.cold > 0 ? `COLD DRINK ${Math.ceil(P.cold)}s` : P.tired ? 'EXHAUSTED' : '';
+    meter('sanity', P.sanity > 99, P.sanity < 30);
     ui['sanity-fill'].style.width = `${P.sanity}%`;
-    ui['sanity-fill'].style.background = P.sanity < 30 ? '#ef4444' : '#c4b5fd';
     ui['sanity-state'].textContent = P.sanity <= 0 ? 'IT HEARS YOU' : `${Math.ceil(P.sanity)}%`;
-    for (let i = 0; i < 3; i++) { // three cells, emptied one after another
-        ui['cell' + i].style.width = `${clamp(P.battery * 3 - i * 100, 0, 100)}%`;
-        ui['cell' + i].style.background = P.battery < 20 ? '#ef4444' : '#facc15';
-    }
-    ui['battery-pct'].textContent = P.battery <= 0 ? 'EMPTY' : `${Math.ceil(P.battery / 33.4)} / 3${P.light ? '' : ' OFF'}`;
+    meter('battery', false, P.battery < 20);
+    for (let i = 0; i < 3; i++) ui['cell' + i].style.width = `${clamp(P.battery * 3 - i * 100, 0, 100)}%`; // three cells, emptied one after another
+    ui['battery-pct'].textContent = P.battery <= 0 ? 'EMPTY' : P.light ? '' : 'OFF';
     if (!escape) return;
     ui['escape-label'].textContent = d.final ? 'DO NOT LOOK BACK' : 'ESCAPE';
     ui['escape-time'].textContent = Math.max(0, escape.left).toFixed(1);
@@ -957,6 +996,7 @@ function updatePlayer(dt) {
     } else {
         fwd = on('KeyW', ...(two ? [] : ['ArrowUp'])) - on('KeyS', ...(two ? [] : ['ArrowDown']));
         str = on('KeyD', ...(two ? [] : ['ArrowRight'])) - on('KeyA', ...(two ? [] : ['ArrowLeft']));
+        if (stick.x || stick.y) { fwd = -stick.y; str = stick.x; }
         run = on('ShiftLeft', ...(two ? [] : ['ShiftRight'])); crouching = on('KeyC') > 0;
     }
     if (d.final) crouching = false;
@@ -979,8 +1019,9 @@ function updatePlayer(dt) {
         const last = Math.floor(P.bob / Math.PI);
         P.bob += dt * (P.running ? 12 : crouching ? 5 : 8);
         if (Math.floor(P.bob / Math.PI) !== last && !P.air) {
-            audio.step(flood > 0.1 ? 'water' : d.step, P.running ? 0.85 : crouching ? 0.12 : 0.38);
-            ripple(pos.x, pos.z, 1);
+            const wet = inPuddle();
+            audio.step(flood > 0.1 || wet ? 'water' : d.step, P.running ? 0.85 : crouching ? 0.12 : 0.38);
+            ripple(pos.x, pos.z, wet ? 0.6 : 1, wet ? 0.02 : undefined);
         }
     }
     P.cold = Math.max(0, P.cold - dt);
@@ -1010,7 +1051,7 @@ function updateUse(dt) {
     if (best !== P.holdTarget) { P.holdTarget = best; P.holdTime = 0; }
     ui['prompt'].style.display = best ? 'block' : 'none';
     if (!best) return;
-    ui['prompt-text'].textContent = best.shop ? best.text() : `[${best.hold ? 'HOLD ' : ''}${P.id ? 'ENTER' : 'E'}] ` + best.text();
+    setKeys(ui['prompt-text'], best.shop ? best.text() : `${useKey(best.hold ? 'HOLD ' : '')} ` + best.text());
     ui['hold-track'].style.display = best.hold ? 'block' : 'none';
     if (!best.hold) return;
     if (keys[P.id ? 'Enter' : 'KeyE']) {
@@ -1114,7 +1155,7 @@ function updateCamera(dt) {
     if (P.state === 'down') return;
     if (P.state === 'up') pos.y = EYE + P.air - P.crouch * 0.75 + Math.sin(P.bob * 2) * 0.045 * (1 - P.crouch * 0.6);
     if (phase === 'play' && P.state === 'up') {
-        const want = P.running ? RUN_FOV : BASE_FOV;
+        const want = (P.running ? RUN_FOV : BASE_FOV) + (camera.aspect < 0.8 ? 14 : 0); // an upright phone sees too little to the sides
         camera.fov += (want - camera.fov) * Math.min(1, dt * 8);
         // The hand holding the light lags behind the eyes
         P.lookX *= Math.exp(-dt * 9); P.lookY *= Math.exp(-dt * 9);
@@ -1173,8 +1214,34 @@ function tick(dt) {
 
 // ---------- Input ----------
 function releaseKeys() { for (const code in keys) keys[code] = false; }
+const upright = matchMedia('(orientation: portrait)');
+let turning = false, uprightOk = false; // waiting for the phone to be turned, and: the player would rather not
+function startTouch() {
+    if (!turning) return;
+    turning = false;
+    $('rotate-screen').classList.add('hidden');
+    onLocked();
+}
+upright.addEventListener('change', () => { if (!upright.matches) startTouch(); });
+$('upright-btn').onclick = () => { uprightOk = true; startTouch(); };
 function lockPointer() {
     audio.init();
+    if (touchMode) { // a finger has no pointer to capture, so play starts at once, full screen where the phone allows it
+        if (turning) return;
+        turning = true;
+        const el = document.documentElement;
+        const full = el.requestFullscreen && !document.fullscreenElement ? el.requestFullscreen({ navigationUI: 'hide' }) : Promise.resolve();
+        // Android can turn the picture by itself. An iPhone cannot, so there the player is shown how to turn the phone
+        const turned = full.then(() => screen.orientation?.lock?.('landscape')).then(() => new Promise(r => setTimeout(r, 300))).catch(() => {});
+        if (!upright.matches || uprightOk) { startTouch(); return; }
+        Promise.race([turned, new Promise(r => setTimeout(r, 1500))]).then(() => {
+            if (!turning) return; // it has turned by now, and play has begun
+            if (!upright.matches) { startTouch(); return; }
+            haunt($('rotate-title'), 'TURN YOUR PHONE', 0.05);
+            $('rotate-screen').classList.remove('hidden');
+        });
+        return;
+    }
     const request = document.body.requestPointerLock(); // newer browsers return a promise
     if (request && request.catch) request.catch(() => {});
 }
@@ -1187,31 +1254,36 @@ function onLocked() {
 }
 document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === document.body) onLocked();
-    else if (gameState === 'playing') {
-        gameState = 'paused';
-        audio.setMuted(true);
-        releaseKeys();
-        hud(false);
-        $('pause-screen').classList.remove('hidden');
-    }
+    else pauseGame();
 });
+function pauseGame() {
+    if (gameState !== 'playing') return;
+    gameState = 'paused';
+    audio.setMuted(true);
+    releaseKeys();
+    hud(false);
+    $('pause-screen').classList.remove('hidden');
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && touchMode) pauseGame(); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && touchMode) pauseGame(); }); // the phone's back gesture
 function keepInLocker() { const off = P.yaw - P.hidden.yaw; P.yaw = P.hidden.yaw + clamp(Math.atan2(Math.sin(off), Math.cos(off)), -0.7, 0.7); }
-document.addEventListener('mousemove', e => {
+function look(dx, dy) { // in mouse pixels
     if (gameState !== 'playing' || phase !== 'play') return;
     usePlayer(everyone[0]);
     if (P.state !== 'up') return;
-    P.yaw -= e.movementX * 0.0022;
-    P.pitch = clamp(P.pitch - e.movementY * 0.0022, -1.45, 1.45);
+    P.yaw -= dx * 0.0022;
+    P.pitch = clamp(P.pitch - dy * 0.0022, -1.45, 1.45);
     if (P.hidden) keepInLocker();
-    P.lookX = clamp(P.lookX + e.movementX * 0.012, -3, 3); P.lookY = clamp(P.lookY - e.movementY * 0.012, -2, 2);
-});
-addEventListener('keydown', e => {
-    if (e.repeat) return;
+    P.lookX = clamp(P.lookX + dx * 0.012, -3, 3); P.lookY = clamp(P.lookY - dy * 0.012, -2, 2);
+}
+document.addEventListener('mousemove', e => { if (!touchMode) look(e.movementX, e.movementY); });
+addEventListener('keydown', e => { if (!e.repeat) press(e); });
+function press(e) { // a real key, or a touch button standing in for one
     keys[e.code] = true;
     if (e.code === 'KeyM') { audio.musicOn = !audio.musicOn; showToast(audio.musicOn ? 'MUSIC ON' : 'MUSIC OFF'); }
     if (e.code === 'KeyV') $('scanlines').classList.toggle('off');
     if (gameState !== 'playing' || phase !== 'play') return;
-    if (['Space', 'ArrowUp', 'ArrowDown', 'Slash', 'Enter'].includes(e.code)) e.preventDefault();
+    if (['Space', 'ArrowUp', 'ArrowDown', 'Slash', 'Enter'].includes(e.code)) e.preventDefault?.();
     const second = team.length > 1 && ['Enter', 'Period', 'Comma', 'Digit8', 'Digit9', 'Digit0'].includes(e.code);
     usePlayer(everyone[second ? 1 : 0]);
     if (P.state !== 'up') return;
@@ -1220,21 +1292,97 @@ addEventListener('keydown', e => {
     if (e.code === (second ? 'Comma' : 'KeyF') && P.battery > 0) { P.light = !P.light; audio.click(); }
     if (e.code === (second ? 'Enter' : 'KeyE')) pressUse();
     if (e.code === (second ? 'Period' : 'Space') && !P.air && !P.hidden && P.stamina > 6) { P.air = 0.01; P.fall = 5.2; if (!def().final) P.stamina -= 6; }
-});
+}
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', releaseKeys);
 addEventListener('resize', resize);
+
+// ---------- Touch: left half of the screen walks, right half looks, buttons stand in for keys ----------
+function setTouch(on) { touchMode = on; document.body.classList.toggle('touch', on); }
+setTouch(touchMode);
+document.addEventListener('pointerdown', e => { if (gameState !== 'playing') setTouch(e.pointerType !== 'mouse'); }, true);
+const lookFinger = { id: null, x: 0, y: 0 }, STICK = 48; // how far the knob travels, in pixels
+function moveStick(e) {
+    const dx = e.clientX - stick.cx, dy = e.clientY - stick.cy, d = Math.hypot(dx, dy), k = d > STICK ? STICK / d : 1;
+    [stick.x, stick.y] = d < 9 ? [0, 0] : [dx / d, dy / d]; // a small dead zone, so a resting thumb makes no footsteps
+    $('stick-knob').style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+}
+function dropStick() {
+    stick.id = null; stick.x = stick.y = 0;
+    $('stick').classList.remove('on'); $('stick').style.cssText = ''; $('stick-knob').style.transform = '';
+}
+function resetTouch() {
+    dropStick(); lookFinger.id = null;
+    document.querySelectorAll('#touch [data-toggle]').forEach(b => toggleKey(b, false));
+    document.querySelectorAll('#touch [data-key]').forEach(b => { b.classList.remove('down'); keys[b.dataset.key] = false; });
+}
+function toggleKey(b, on) { b.setAttribute('aria-pressed', on); keys[b.dataset.toggle] = on; }
+$('touch-pad').addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (e.clientX < innerWidth * 0.45) {
+        if (stick.id !== null) return;
+        const s = $('stick'), r = s.offsetWidth / 2; // the stick comes to wherever the thumb lands
+        stick.id = e.pointerId; stick.cx = e.clientX; stick.cy = e.clientY;
+        s.classList.add('on'); s.style.cssText = `left:${e.clientX - r}px;top:${e.clientY - r}px;bottom:auto`;
+    } else if (lookFinger.id === null) Object.assign(lookFinger, { id: e.pointerId, x: e.clientX, y: e.clientY });
+    else return;
+    e.target.setPointerCapture(e.pointerId);
+});
+$('touch-pad').addEventListener('pointermove', e => {
+    if (e.pointerId === stick.id) moveStick(e);
+    else if (e.pointerId === lookFinger.id) { look((e.clientX - lookFinger.x) * 2.6, (e.clientY - lookFinger.y) * 2.2); lookFinger.x = e.clientX; lookFinger.y = e.clientY; }
+});
+for (const type of ['pointerup', 'pointercancel']) $('touch-pad').addEventListener(type, e => {
+    if (e.pointerId === stick.id) dropStick();
+    if (e.pointerId === lookFinger.id) lookFinger.id = null;
+});
+$('touch').addEventListener('contextmenu', e => e.preventDefault()); // a long press is a hold, not a menu
+$('touch').addEventListener('pointerdown', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    e.preventDefault();
+    if (b.id === 'touch-pause') return; // on click, so the same finger does not land on the menu behind it
+    if (b.dataset.toggle) {
+        const on = b.getAttribute('aria-pressed') !== 'true';
+        document.querySelectorAll('#touch [data-toggle]').forEach(o => toggleKey(o, o === b && on)); // run or crouch, never both
+        return;
+    }
+    b.setPointerCapture(e.pointerId);
+    b.classList.add('down');
+    press({ code: b.dataset.key });
+});
+for (const type of ['pointerup', 'pointercancel']) $('touch').addEventListener(type, e => {
+    const b = e.target.closest('button[data-key]');
+    if (b) { b.classList.remove('down'); keys[b.dataset.key] = false; }
+});
+$('touch-pause').onclick = pauseGame;
+let choices = '';
+function updateTouch() { // the USE button lights up when there is something to use, and questions get their own buttons
+    if (!touchMode) return;
+    usePlayer(everyone[0]);
+    const shop = P.holdTarget?.shop && !P.hidden;
+    $('touch-use').classList.toggle('ready', Boolean(P.noteOpen || P.hidden || P.holdTarget && !shop));
+    const list = P.question ? ['YES', 'NO', 'SO-SO'] : shop ? [`DRINK ${PRICE.drink}`, `BAR ${PRICE.bar}`] : [];
+    if (choices === list.join()) return;
+    choices = list.join();
+    $('touch-choices').replaceChildren(...list.map((text, i) => {
+        const b = document.createElement('button');
+        b.className = 'touch-btn'; b.textContent = text; b.dataset.key = 'Digit' + (i + 1);
+        return b;
+    }));
+}
 
 // ---------- Menus ----------
 function start(id, fresh = false) {
     score = fresh ? 0 : levelScore;
     if (fresh) { runTime = 0; runFromStart = id === 0; }
     pending = id;
-    setTeam($('two-box').checked ? 2 : 1);
+    setTeam($('two-box').checked && !touchMode ? 2 : 1); // two players need a keyboard
     lockPointer();
 }
 function showTitle() {
     gameState = 'title'; phase = 'card'; queue = []; pending = null;
+    audio.hushCaught();
     audio.quiet(); audio.stopBed(); audio.setMuted(false);
     hud(false);
     ['pause-screen', 'gameover-screen'].forEach(id => $(id).classList.add('hidden'));
@@ -1242,12 +1390,15 @@ function showTitle() {
     setTeam(1);
     $('title-screen').classList.remove('hidden');
     $('continue-btn').style.display = unlocked ? '' : 'none';
-    $('continue-btn').textContent = `CONTINUE: ${LEVELS[unlocked].name}`;
+    $('continue-level').textContent = `Level ${LEVELS[unlocked].final ? '!' : unlocked}: ${LEVELS[unlocked].name}`;
     $('play-btn').classList.toggle('main', !unlocked); // the big choice is whatever comes next for you
-    $('level-select').replaceChildren(...LEVELS.map((l, i) => {
+    const locked = LEVELS.length - unlocked - 1;
+    $('levels').hidden = !unlocked;
+    $('levels').open = false;
+    $('locked-count').textContent = locked ? `· ${locked} locked` : '';
+    $('level-select').replaceChildren(...LEVELS.slice(0, unlocked + 1).map((l, i) => {
         const b = document.createElement('button');
-        b.textContent = i <= unlocked ? `${l.final ? '!' : i} ${l.name}` : `${l.final ? '!' : i} ???`;
-        b.disabled = i > unlocked;
+        b.textContent = `${l.final ? '!' : i} ${l.name}`;
         b.onclick = () => start(i, true);
         return b;
     }));
@@ -1260,6 +1411,7 @@ function showTitle() {
 $('play-btn').onclick = () => start(0, true);
 $('continue-btn').onclick = () => start(unlocked, true);
 $('endless-btn').onclick = () => start('endless', true);
+haunt($('pause-title'), 'PAUSED');
 $('resume-btn').onclick = lockPointer;
 $('retry-btn').onclick = () => start(retryLevel, $('retry-btn').textContent === 'GO AGAIN');
 $('quit-btn').onclick = showTitle;
@@ -1348,7 +1500,7 @@ function frame(now) {
     }
     const dt = clamp((now - lastFrame) / 1000, 0, 0.05); // a slow frame must not push anyone through a wall
     lastFrame = now;
-    if (gameState === 'playing') tick(dt);
+    if (gameState === 'playing') { tick(dt); updateTouch(); }
     else if (gameState === 'title') updateTitle(dt);
     else if (gameState === 'over') audio.music(dt, 38.89);
     draw(now / 1000);

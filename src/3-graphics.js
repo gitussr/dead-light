@@ -5,7 +5,7 @@ scene.background = new THREE.Color(0x050807);
 scene.fog = new THREE.FogExp2(0x050807, 0.056);
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('game-canvas') });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.2 : 1.5)); // phones have many small pixels and a small graphics chip
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 
@@ -48,6 +48,7 @@ postQuad.frustumCulled = false;
 postScene.add(postQuad);
 
 const bufferSize = new THREE.Vector2();
+const dustLight = { from: { value: new THREE.Vector3() }, dir: { value: new THREE.Vector3(0, 0, -1) }, power: { value: 0 } }; // the torch, as the dust sees it
 let detail = 1; // share of full resolution, lowered by itself on slow computers
 function draw(time) {
     const u = postMat.uniforms, w = innerWidth / team.length;
@@ -55,6 +56,8 @@ function draw(time) {
     team.forEach((p, i) => {
         usePlayer(p);
         aimLamps();
+        dustLight.from.value.copy(flashlight.position); dustLight.dir.value.copy(flashlight.target.position).sub(flashlight.position).normalize();
+        dustLight.power.value = Math.min(1, flashlight.intensity / 2.6);
         for (const q of team) q.body.visible = q !== p; // you never see your own body
         monsterGlow.intensity = p.glow ? p.glow.power : 0;
         if (p.glow) monsterGlow.position.set(p.glow.x, p.glow.y, p.glow.z);
@@ -181,9 +184,26 @@ const MAT = {
     }),
     wardFloor: surface(2, (g, w) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#7a7a70' : '#3d423d'; g.fillRect(i * w / 4, j * w / 4, w / 4, w / 4); } grime(g, w, w); }),
     locker: new THREE.MeshStandardMaterial({ color: 0x4b5f5a, roughness: 0.6, metalness: 0.3 }),
+    web: new THREE.MeshStandardMaterial({ map: canvasTexture(512, 512, (g, w) => { // the hub is the bottom left corner, threads fan out from it
+        const spokes = Array.from({ length: 9 }, (_, i) => ({ a: i / 8 * Math.PI / 2, r: w * (i % 8 ? rand(0.68, 0.96) : 0.99) }));
+        const at = (s, r) => [Math.cos(s.a) * r, w - Math.sin(s.a) * r];
+        const haze = g.createRadialGradient(0, w, 0, 0, w, w * 0.75); haze.addColorStop(0, 'rgba(225,225,215,0.42)'); haze.addColorStop(1, 'rgba(225,225,215,0)');
+        g.fillStyle = haze; g.fillRect(0, 0, w, w); g.lineCap = 'round';
+        for (const s of spokes) { g.strokeStyle = 'rgba(238,238,230,0.9)'; g.lineWidth = rand(2, 3.6); g.beginPath(); g.moveTo(0, w); g.lineTo(...at(s, s.r)); g.stroke(); }
+        for (let r = 34; r < w * 0.92; r += rand(20, 36)) for (let i = 0; i < 8; i++) {
+            const a = spokes[i], b = spokes[i + 1];
+            if (r > Math.min(a.r, b.r) || Math.random() < 0.13) continue; // torn here and there
+            g.strokeStyle = `rgba(238,238,230,${rand(0.45, 0.85)})`; g.lineWidth = rand(1.4, 2.6);
+            g.beginPath(); g.moveTo(...at(a, r)); g.quadraticCurveTo(...at({ a: (a.a + b.a) / 2 }, r * 0.88), ...at(b, r + rand(-5, 5))); g.stroke();
+        }
+        for (let i = 0; i < 40; i++) { const s = pick(spokes); g.fillStyle = 'rgba(210,205,190,0.7)'; g.beginPath(); g.arc(...at(s, rand(20, s.r)), rand(1.5, 4.5), 0, 7); g.fill(); } // caught dust
+    }), color: 0xd8d8cc, emissive: 0x1c1c18, roughness: 1, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
     dark: new THREE.MeshStandardMaterial({ color: 0x0b0d0c, roughness: 1 }),
     steel: new THREE.MeshStandardMaterial({ color: 0x8b9391, roughness: 0.45, metalness: 0.4 }),
     rustMetal: surface(0.4, (g, w) => { plain('#6b5a4c')(g, w); stains(g, w, 14, 'rgba(150,62,14,0.75)'); stains(g, w, 6, 'rgba(40,20,8,0.7)'); }, { metalness: 0.45, roughness: 0.75 }),
     redPaint: new THREE.MeshStandardMaterial({ color: 0xa3201a, roughness: 0.5 })
+};
+MAT.web.onBeforeCompile = s => { // threads catch the light from any side, so they never turn black seen edge on
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vViewPosition); vec3 geometryNormal = normal;');
 };
 

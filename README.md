@@ -9,9 +9,13 @@ A first-person horror game that runs in the browser. Open `index.html` and play.
 - Search drawers for coins and a small key; a locked box on levels 0-4 hides a secret
 - Vending machines sell cold drinks (run without tiring) and protein bars (come back once after being caught)
 - One or two players (split screen)
-- The title screen plays parts of a recorded track (`src/theme.mp3`). Every other sound and piece of music is generated in code
+- The title screen plays parts of a recorded track (`src/theme.mp3`). The scare that ends the game plays a voice clip (`src/caught.mp3`). Every other sound and piece of music is generated in code
 
-An internet connection is needed the first time, for Three.js and the fonts.
+Everything is inside `index.html`, so it plays without internet.
+
+The web version is the `web/` folder: the same game in parts, with a loading screen. `sh build.sh` makes it, and `vercel deploy --prod` puts it online. On an https address Chrome and Edge can show INSTALL THE GAME on the title screen; on an iPhone or iPad use Share, then Add to Home Screen. Once it has loaded, it also works offline.
+
+On a phone or tablet the touch controls appear by themselves: left thumb moves, right thumb looks. Sideways works best. Two players need a keyboard.
 
 | Key | Action |
 | --- | --- |

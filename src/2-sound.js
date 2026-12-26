@@ -178,6 +178,8 @@ const BANK = {
     steam: () => air(2.6, [[0, 4200], [1, 1800]], 3200, [[0, 0], [0.04, 1], [0.6, 0.6], [1, 0]]),
     paper: () => { const a = track(0.45); for (let i = 0; i < a.length; i++) a[i] = noise() * (Math.random() < 0.02 ? 1 : 0.15) * Math.sin(Math.PI * i / a.length); return level(filtered(a, 4200, 3500)); },
     drip: () => layer(0.5, [bubbles(0.4, 1, 900, 1700)], [struck(0.12, [[rand(1500, 2400), 0.02, 1]], 0.0006, 0.1), 0, 0.3]),
+    squeak: () => layer(0.4, ...[0, 0.13].map(t => [throat(0.13, { f0: [[0, 1700], [0.35, 2900], [1, 2000]], forms: [[2700, 4300, 6100, 8200]], amp: [[0, 0], [0.15, 1], [1, 0]], breath: 0.12, rough: 0.25, roughHz: 130, jitter: 0.02 }), t, 1])),
+    dig: () => layer(0.9, [crackle(0.8, 34, 240, 1100, 0.008), 0, 1], [air(0.7, 700, 600, [[0, 0], [0.3, 1], [1, 0]]), 0, 0.3]),
     pickup: () => layer(1.2, [struck(1.1, [[523, 0.35, 1], [1571, 0.2, 0.4], [2860, 0.1, 0.25]], 0.002, 0.2)], [struck(1, [[622, 0.35, 1], [1870, 0.18, 0.4]], 0.002, 0.1), 0.09, 0.8]),
     charge: () => layer(0.5, [struck(0.2, [[210, 0.02, 1], [1480, 0.02, 0.5]], 0.003, 0.6)], [buzz(0.3, 0.4), 0.1, 0.35]),
     swallow: () => layer(0.9, [bubbles(0.35, 7, 180, 420)], [throat(0.45, { f0: 110, forms: [AH, OH], amp: [[0, 0], [0.3, 1], [1, 0]], breath: 0.95 }), 0.42, 0.35]),
@@ -235,7 +237,7 @@ SOUNDS.v = [[300, 1300, 2400], 0.4, [5000, 0.15]];
 function buzz(secs, g) { const a = track(secs); for (let i = 0; i < a.length; i++) { const t = i / SR; a[i] = Math.sign(Math.sin(PI2 * 100 * t)) * (Math.random() < 0.5 ? 1 : 0.2) * (1 - i / a.length) * g; } return a; }
 for (const k in SCREAMS) { BANK['scream_' + k] = SCREAMS[k]; BANK['idle_' + k] = () => loopable(IDLES[k] ? IDLES[k]() : IDLES.stalker(), 0.4); }
 BANK.babble = () => { const a = track(8), lines = ['bIhaInd_yu', 'aI_si_yu', 'dont_rUUn', 'lEt_mi_In', 'kUm_hiR', 'tRn_Uraund'].map(t => speak(t, { slow: 1.2 })); for (let i = 0; i < 22; i++) mixIn(a, pick(lines), rand(0, 6.6), rand(0.25, 1), rand(0.75, 1.3)); return loopable(level(a), 0.8); };
-const VARIANTS = { stepConcrete: 5, stepCarpet: 5, stepMetal: 5, stepWater: 5, claw: 3, slamDoor: 3, bones: 4, drag: 4, drip: 4, can: 3, lampPop: 2, crunch: 2, stab: 2, spiccato: 3, tick: 3 };
+const VARIANTS = { stepConcrete: 5, stepCarpet: 5, stepMetal: 5, stepWater: 5, claw: 3, slamDoor: 3, bones: 4, drag: 4, drip: 4, squeak: 3, dig: 2, can: 3, lampPop: 2, crunch: 2, stab: 2, spiccato: 3, tick: 3 };
 
 // The shape of each place: length of the echo, how dull it is, and how it bounces
 const ROOMS = {
@@ -523,9 +525,22 @@ class AudioEngine {
     // ----- The title track. Two pieces of it, with the game's own music alone in between -----
     loadTheme() {
         if (this.themeWait || !this.ctx) return;
-        const text = atob(THEME_MP3), bytes = Uint8Array.from(text, c => c.charCodeAt(0));
-        this.themeWait = this.ctx.decodeAudioData(bytes.buffer).then(b => { this.themeBuf = b; }, () => {}); // if it cannot be read, the game music plays alone
+        const read = file => file.then(bytes => this.ctx.decodeAudioData(bytes)).catch(() => null); // what cannot be read stays silent
+        const unpack = text => Promise.resolve(Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer);
+        const packed = typeof THEME_MP3 === 'string'; // inside the page, or fetched by boot.js
+        this.themeWait = read(packed ? unpack(THEME_MP3) : themeFile).then(b => { this.themeBuf = b; });
+        this.caughtWait = read(packed ? unpack(CAUGHT_MP3) : caughtFile).then(b => { this.caughtBuf = b; });
     }
+    // The voice clip for the scare that ends the game. It goes past the ringing ears, so the words stay clear
+    caught() {
+        if (!this.ctx || !this.caughtBuf) return;
+        this.hushCaught();
+        const s = this.ctx.createBufferSource(), g = this.gain(0.85, this.mute);
+        s.buffer = this.caughtBuf; s.connect(g); s.start();
+        const me = this.voice = { s, g };
+        s.onended = () => { if (this.voice === me) this.voice = null; };
+    }
+    hushCaught() { if (!this.voice) return; this.fade(this.voice.g, 0, 0.05); this.voice.s.stop(this.ctx.currentTime + 0.3); this.voice = null; }
     startTheme(part) { // returns when its big hit will land
         const [from, to, hit] = [[0, 48.8, 15.21], [51.3, 79.1, 51.66]][part], t = this.ctx.currentTime + 0.05, s = this.ctx.createBufferSource(), g = this.gain(0.75, this.boxOut());
         s.buffer = this.themeBuf; s.connect(g); s.start(t, from, to - from);

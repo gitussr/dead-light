@@ -14,6 +14,7 @@ class World {
         this.usables = [];
         this.pickups = [];
         this.mirrors = [];
+        this.leaks = []; this.puddles = []; this.rats = []; this.moles = [];
     }
 
     // Static geometry is merged into one mesh per material
@@ -33,20 +34,57 @@ class World {
         if (turn) geo.rotateY(turn);
         geo.translate(x, y, z);
         this.merge(geo, mat);
-        if (solid) this.colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, tall: tall && !low, low });
+        if (solid) this.colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, tall: tall && !low, low, top: y + h / 2 });
     }
-    pipe(ax, ay, az, bx, by, bz, r) {
+    pipe(ax, ay, az, bx, by, bz, r, mat = MAT.pipe) {
         const a = new THREE.Vector3(ax, ay, az), dir = new THREE.Vector3(bx, by, bz).sub(a), len = dir.length();
         const geo = new THREE.CylinderGeometry(r, r, len, 8);
         geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize())));
         geo.translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
-        this.merge(geo, MAT.pipe);
+        this.merge(geo, mat);
     }
     // mode: 'steady' | 'flicker' | 'dead'
     lamp(x, y, z, color, power, range, mode = 'steady', size = [1.2, 0.05, 0.6]) {
         this.fixtures.push({ x, y, z, color: new THREE.Color(color), power, range, mode, size, seed: Math.random() * 100, level: 0, out: 0 });
     }
     add(mesh) { this.group.add(mesh); return mesh; }
+    web(hub, a, b) { // one triangle of cobweb, spun from the hub out to a and b
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute([...hub, ...a, ...b], 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2));
+        g.setIndex([0, 1, 2]);
+        this.merge(g, MAT.web);
+    }
+    webOnWall(f, size) { // hangs between a wall and the ceiling, across your way but above your head
+        const y = this.ceiling - 0.01, x = f.x + f.nx * 0.02, z = f.z + f.nz * 0.02, lean = rand(-0.6, 0.6) * size;
+        this.web([x, y, z], [x + f.nx * size + f.nz * lean, y, z + f.nz * size + f.nx * lean], [x, y - size * 0.85, z]);
+    }
+    cobwebs() {
+        // Corners: where the side of one wall meets the side of another
+        const walls = this.colliders.filter(c => c.tall && c.top > 2.4), E = 0.12;
+        for (const a of walls) for (const b of walls) {
+            if (a === b || a.minX > b.maxX + E || b.minX > a.maxX + E || a.minZ > b.maxZ + E || b.minZ > a.maxZ + E) continue;
+            for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+                const x = sx > 0 ? a.maxX : a.minX, z = sz > 0 ? b.maxZ : b.minZ, s = rand(0.7, 1.25);
+                const reachZ = z + sz * s, reachX = x + sx * s;
+                if (reachZ < a.minZ || reachZ > a.maxZ || reachX < b.minX || reachX > b.maxX) continue; // each wall must run on past the web
+                if (this.blocked(x + sx * 0.3, z + sz * 0.3, 0.2) || Math.random() < 0.3) continue;
+                const y = (this.ceiling || Math.min(a.top, b.top, 3.3)) - 0.01, X = x + sx * 0.03, Z = z + sz * 0.03;
+                this.web([X, y - s * rand(0.8, 1.2), Z], [reachX, y, Z], [X, y, reachZ]);
+            }
+        }
+        if (!this.ceiling) return;
+        for (const f of this.faces) {
+            const t = rand(-1, 1), p = { ...f, x: f.x + f.nz * t, z: f.z + f.nx * t };
+            if (Math.random() < 0.4 && !(this.door && dist2(f, this.door) < 2)) this.webOnWall(p, rand(0.5, 1));
+        }
+        for (const c of walls) { // pillars
+            if (c.maxX - c.minX > 1 || c.maxZ - c.minZ > 1 || Math.random() < 0.45) continue;
+            const [nx, nz] = pick([[1, 0], [-1, 0], [0, 1], [0, -1]]), x = (c.minX + c.maxX) / 2 + nx * (c.maxX - c.minX) / 2, z = (c.minZ + c.maxZ) / 2 + nz * (c.maxZ - c.minZ) / 2;
+            if (!this.blocked(x + nx * 0.5, z + nz * 0.5, 0.4)) this.webOnWall({ x, z, nx, nz }, rand(0.6, 1.1));
+        }
+    }
 
     finish(w, d) { // w, d = size of the walking grid in metres, centred on (cx, cz)
         for (const [mat, b] of this.batches) {
@@ -56,7 +94,7 @@ class World {
             g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
             g.setIndex(b.i);
             const m = new THREE.Mesh(g, mat);
-            m.castShadow = m.receiveShadow = true;
+            m.castShadow = m.receiveShadow = !mat.transparent;
             this.add(m);
         }
         this.batches.clear();
@@ -76,6 +114,7 @@ class World {
             this.walk[z * this.gw + x] = x && z && x < this.gw - 1 && z < this.gd - 1 && !this.blocked(this.ox + x + 0.5, this.oz + z + 0.5, 0.5) ? 1 : 0;
     }
     dispose() {
+        drops.forEach(m => { m.visible = false; });
         scene.remove(this.group);
         this.group.traverse(o => { if (o.geometry && !o.isSkinnedMesh && o.type !== 'Bone') o.geometry.dispose(); });
     }
@@ -233,7 +272,7 @@ class World {
         this.solidOnFace(f, 0.42, 1.1, 0.78);
         this.lamp(f.x + f.nx * 1, 1.5, f.z + f.nz * 1, 0x9fe8ff, 0.75, 6, 'steady', [0.001, 0.001, 0.001]);
         this.fixtures[this.fixtures.length - 1].always = true; // it never goes out. Do not ask who pays for the power
-        this.usables.push({ x: f.x + f.nx * 1.05, z: f.z + f.nz * 1.05, hold: 0, shop: true, text: () => { const k = P.id ? [8, 9] : [1, 2]; return `[${k[0]}] COLD DRINK ${PRICE.drink}   [${k[1]}] PROTEIN BAR ${PRICE.bar}   (YOU HAVE ${bag.coins})`; }, use: () => showToast(`PRESS ${P.id ? '8 OR 9' : '1 OR 2'} TO BUY`) });
+        this.usables.push({ x: f.x + f.nx * 1.05, z: f.z + f.nz * 1.05, hold: 0, shop: true, text: () => { const k = P.id ? [8, 9] : [1, 2]; return touchMode ? `YOU HAVE ${bag.coins} COINS` : `[${k[0]}] COLD DRINK ${PRICE.drink}   [${k[1]}] PROTEIN BAR ${PRICE.bar}   (YOU HAVE ${bag.coins})`; }, use: () => showToast(touchMode ? 'CHOOSE A DRINK OR A BAR' : `PRESS ${P.id ? '8 OR 9' : '1 OR 2'} TO BUY`) });
     }
     solidOnFace(f, off, w, d) {
         const x = f.x + f.nx * off, z = f.z + f.nz * off, a = f.nx ? d : w, b = f.nx ? w : d;
@@ -406,6 +445,7 @@ function buildMaze(w, { cols, rows, cell, keep, height, thick, wall }) {
 }
 function slab(w, width, depth, floor, ceiling, height, cx = 0, cz = 0) {
     w.box(cx, -0.1, cz, width, 0.2, depth, floor, { solid: false });
+    if (ceiling) w.ceiling = height;
     if (ceiling) w.box(cx, height + 0.1, cz, width, 0.2, depth, ceiling, { solid: false });
 }
 function waterPlane(w, width, depth, color, opacity, y) {
@@ -561,42 +601,42 @@ function buildCorridor(w) {
 const LEVELS = [
     {
         name: 'THE COMPOUND', build: buildCompound, roof: 2.55, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
-        card: 'Deep underground. Find five fuses to open the door. Hide in lockers when you are chased.\nSearch drawers for coins. The vending machine sells a second chance.\n\nEL SILBÓN whistles. A loud whistle is far away. A faint one is right beside you.\nYou will not see them. Watch the lamps, the floor, and listen.\nIf a note starts to rise, you are staring at THE SMILING LADY. Look away.',
+        card: 'Find five fuses. Hide in lockers.\nFaint whistle: he is close.\nRising note: look away.',
         fog: 0x040504, density: 0.075, ambient: [0x9fb0a0, 0.2], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 140, room: 'bunker', vol: 0.24, air: 0.6, airFreq: 150, far: [['groan', 1], ['drip', 1.1], ['slamDoor', 0.6], ['drag', 0.7], ['creakDoor', 0.5], ['steam', 0.25]] },
         escape: { time: 60, text: 'THE DOOR IS OPEN. IT KNOWS WHERE YOU ARE.' }, scrawls: ['NO WAY UP', 'IT HEARS YOU RUN'],
         notes: ['Day 3. The door wants five fuses and there are always five fuses. Nobody put them there.\n\nWhen the siren starts it stops looking for you. It just comes.', 'It lost me when I got into the locker. It stood outside for a long time. I could hear it smelling the door.']
     },
     {
         name: 'THE LOBBY', build: buildLobby, kinds: ['still', 'mary', 'still', 'kuchisake'], mirrors: 7, goal: ['breaker', 4], goalName: 'BREAKERS', needText: 'PULL 4 BREAKERS',
-        card: 'Pull four breakers.\nThe Still One cannot move while you are looking its way.\nYou will not see it. When the dragging stops, you have found it.\n\nBLOODY MARY steps out of mirrors.\nKUCHISAKE-ONNA will ask you a question. Think before you answer.',
+        card: 'Pull four breakers.\nWatch the Still One and it cannot move.\nStay away from mirrors.',
         fog: 0x2a2410, density: 0.045, ambient: [0xffe9a8, 0.34], step: 'carpet', bed: { notes: [120, 240.6, 361], cut: 520, room: 'carpet', vol: 0.1, air: 0.7, airFreq: 180, far: [['phone', 0.35], ['lampPop', 0.6], ['creakDoor', 0.6], ['stepCarpet', 1], ['sob', 0.5], ['childLaugh', 0.35]] },
         escape: { time: 55, text: 'THE LIGHTS ARE GOING OUT. THERE IS MORE THAN ONE.', dark: true, extra: 2 }, scrawls: ['DONT BLINK', 'ITS A STATUE', 'KEEP LOOKING'],
         notes: ['Six hundred million square miles of wet carpet, and I keep finding my own footprints.', 'I counted the statue in this room. One. I turned around to write that down.\n\nIt has moved its arms.']
     },
     {
         name: 'THE PIPES', build: buildPipes, roof: 2.75, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
-        card: 'Turn four valves.\nThe Listener is blind. It hears footsteps, and it hears the valves.\nHold C to crouch. Crouching makes no sound.',
+        card: 'Turn four valves.\nThe Listener is blind, but hears every step.\nHold C to crouch in silence.',
         fog: 0x0c0603, density: 0.075, ambient: [0xc08060, 0.2], step: 'metal', bed: { notes: [36, 54.5, 73], cut: 210, room: 'metal', vol: 0.2, air: 1.1, airFreq: 420, far: [['groan', 1], ['stepMetal', 1], ['steam', 0.4], ['drip', 1], ['slamDoor', 0.7], ['drag', 0.8]] },
         escape: { time: 60, text: 'THE PIPES HAVE BURST. GET OUT BEFORE IT FILLS.', flood: true }, scrawls: ['SHHH', 'CROUCH', 'IT HAS NO EYES'],
         notes: ['It has no eyes. It grew over them. I walked right past it on my hands and knees and it turned its head to follow my breathing.', 'Turn the valve, then MOVE. It comes to where the noise was, not to where you are.']
     },
     {
         name: 'THE POOLROOMS', build: buildPools, kinds: ['drowned', 'smiling', 'mary', 'drowned'], mirrors: 6, goal: ['key', 5], goalName: 'KEYS', needText: 'NEEDS 5 KEYS',
-        card: 'Find five keys.\nYou will not see the Drowned. Watch the water.\nIf there are ripples and you are standing still, they are not yours.',
+        card: 'Find five keys.\nWatch the water.\nStand still. Any ripples are not yours.',
         fog: 0x0a2226, density: 0.04, ambient: [0x9fe8f0, 0.32], step: 'water', bed: { notes: [65, 98.2, 130.4], wave: 'sine', cut: 600, room: 'water', vol: 0.12, air: 0.35, airFreq: 700, far: [['drip', 1.2], ['drip', 1.2], ['stepWater', 0.9], ['childLaugh', 0.45], ['sob', 0.6], ['groan', 0.5]] },
         escape: { time: 60, text: 'THE WATER HAS TURNED. RUN.', blood: true }, scrawls: ['WATCH THE WATER', 'SHE IS UNDER IT'],
         notes: ['The water is warm. That is the worst part. It is exactly as warm as a person.', 'There are five keys on the hooks by the shower. There are six wet footprints. She only has the one good leg.']
     },
     {
         name: 'THE SUPERMARKET', build: buildMarket, kinds: ['silbon', 'kuchisake', 'mary', 'smiling'], mirrors: 7, start: [0, 26.5], goal: ['fuse', 6], goalName: 'FUSES', needText: 'NEEDS 6 FUSES',
-        card: 'Closed since the blood moon rose. Find six fuses.\nAll four legends shop here. You will not see them.\nThe lights falter where they walk.\nYou can JUMP over freezers, carts and checkouts. They cannot.',
+        card: 'Find six fuses.\nLights falter where they walk.\nJump over freezers and carts. They cannot.',
         fog: 0x120708, density: 0.036, ambient: [0xd09a90, 0.3], step: 'concrete', bed: { notes: [60, 120.4, 180.8], cut: 300, room: 'shop', vol: 0.13, air: 0.7, airFreq: 260, far: [['chime', 0.6], ['glass', 0.4], ['creakDoor', 0.6], ['groan', 0.6], ['drag', 0.8], ['snip', 0.6]] },
         escape: { time: 60, text: 'THE SHOP IS NOW CLOSING.' }, scrawls: ['AM I PRETTY', 'DONT LOOK AT HER', 'LISTEN FOR THE WHISTLE'],
         notes: ['She asked if she was pretty. My sister said yes. My brother said no.\n\nI said "so-so" and she just stood there, thinking.', 'You know the whistle: do re mi fa so la si. If it hurts your ears, relax, he is far off.\n\nIt was very, very quiet tonight.']
     },
     {
         name: 'RUN', build: buildCorridor, kinds: ['stalker', 'drowned', 'listener', 'still', 'silbon', 'mary', 'smiling', 'kuchisake'], start: [0, 6], centre: [0, -RUN_LENGTH / 2 + 6], goalName: 'RUN', needText: '',
-        card: 'Hold SHIFT. Jump the beds with SPACE.\nAll of them are behind you. Do not look.', final: true,
+        card: 'Hold SHIFT to run. SPACE jumps the beds.\nDo not look back.', final: true,
         fog: 0x180303, density: 0.034, ambient: [0xff8070, 0.2], step: 'concrete', bed: { notes: [55, 58.3, 82.4], cut: 420, room: 'ward', vol: 0.24, air: 0.8, far: [['slamDoor', 1], ['scream_mary', 0.5], ['scream_stalker', 0.5], ['groan', 1]] },
         escape: { time: 60, text: 'RUN' }, scrawls: [], notes: []
     }
@@ -611,17 +651,18 @@ function buildTitleHall(w) {
     const left = z => ({ x: -half, z, nx: 1, nz: 0 }), right = z => ({ x: half, z, nx: -1, nz: 0 });
     w.vending(right(-10)); w.drawers(right(-4.6), 'empty'); w.locker(left(-3.4)); w.locker(left(-4.5)); w.mirror(left(-10.5));
     w.scrawl(right(-2.4), 'IT SEES YOUR LIGHT');
+    for (const [f, s] of [[right(-1.2), 1.15], [right(-3.6), 0.9], [left(-2.7), 1.2], [left(-6.2), 1], [right(-7.4), 1.1], [left(-12), 1.2], [right(-13), 1]]) w.webOnWall(f, s);
     w.box(-1.5, 0.62, -13, 1, 0.18, 2.1, MAT.steel); w.box(-1.5, 0.8, -13, 0.9, 0.18, 1.95, MAT.ward, { solid: false });
-    for (let z = -1; z > -29; z -= 5.5) w.lamp(0, h - 0.03, z, 0xffd9a0, 0.75, 9, z < -10 && z > -16 ? 'flicker' : 'steady', [1.4, 0.05, 0.35]);
+    for (let z = -1; z > -29; z -= 5.5) w.lamp(0, h - 0.03, z, z === -1 ? 0xffc15a : 0xff3018, z === -1 ? 0.8 : 1.15, 9, z < -10 && z > -16 ? 'flicker' : 'steady', [1.4, 0.05, 0.35]);
     w.spots = [{ x: 0, z: 0 }];
     w.faces = [{ x: 0, z: -29.75, nx: 0, nz: 1, outer: true }];
     return [half * 2 + 3, L + 2];
 }
-const TITLE = { ...LEVELS[5], name: '', build: buildTitleHall, start: [-0.5, 4], centre: [0, -12], kinds: [], fog: 0x070808, density: 0.045, ambient: [0xa9b8b0, 0.2],
+const TITLE = { ...LEVELS[5], name: '', build: buildTitleHall, start: [-0.5, 4], centre: [0, -12], kinds: [], fog: 0x140304, density: 0.045, ambient: [0x5fa9b4, 0.24],
     bed: { notes: [41, 43.5, 61], cut: 170, room: 'ward', vol: 0.2, air: 0.8, airFreq: 260, far: [['slamDoor', 0.5], ['groan', 0.7], ['creakDoor', 0.6], ['sob', 0.5], ['drip', 1], ['childLaugh', 0.3]] } };
 const SECTORS = {
     ...LEVELS[0], name: 'THE MAZE', build: buildEndlessMaze, roof: null, density: 0.056, ambient: [0x8fb3a4, 0.3],
     bed: { notes: [41, 43.5, 61], cut: 160, room: 'concrete', vol: 0.2, air: 0.9, airFreq: 240, far: [['gust', 0.9], ['howl', 0.5], ['slamDoor', 0.6], ['groan', 0.8], ['creakDoor', 0.5]] }, start: null, kinds: LEVELS[4].kinds, mirrors: 8, goal: ['fuse', 9], endless: true, needText: '', escape: null, notes: [],
     scrawls: ['AM I PRETTY', 'WATCH THE LIGHTS', 'LISTEN FOR THE WHISTLE', 'YOU WERE HERE BEFORE'],
-    card: 'A maze with no way out. Five fuses clear a sector. There are 999 sectors.\nEvery sector they grow bigger, faster, and there are more of them.\nEvery third sector, the BLOOD MOON wakes them all.'
+    card: 'Five fuses clear a sector.\nEach sector, they are bigger and faster.\nEvery third is a BLOOD MOON.'
 };
