@@ -1252,7 +1252,7 @@ function showTitle() {
     $('title-stats').textContent = [bestFuses && `Best sector: ${bestSector} (${bestFuses} fuses, ${fmt(bestTime)})`, bestRun && `Best full run: ${fmt(bestRun)}`, bestScore && `Best score: ${bestScore}`, `Coins: ${bag.coins}`, `Secrets: ${relicCount()} / ${RELICS.length}`].filter(Boolean).join('   |   ');
     buildLevel('title');
     everyone.forEach(p => { p.fx.fade = 0; });
-    Object.assign(hall, { next: 8, stage: 0, walk: null, wait: 3 });
+    Object.assign(hall, { next: 8, stage: 0, walk: null, wait: 3, part: 0, rest: 1.2, hit: 0 });
     if (audio.ctx) audio.setBed(TITLE.bed);
 }
 $('play-btn').onclick = () => start(0, true);
@@ -1284,7 +1284,7 @@ const SHADE_TEX = canvasTexture(256, 512, (g, w, h) => {
 const shade = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 2.7), new THREE.MeshBasicMaterial({ map: SHADE_TEX, transparent: true, fog: false, alphaTest: 0.05 }));
 shade.visible = false;
 scene.add(shade);
-const hall = { on: false, mx: 0.35, my: 0, x: 0.35, y: 0, next: 8, stage: 0, walk: null, wait: 3, show: 0, line: 0, lineAt: 7 };
+const hall = { on: false, mx: 0.35, my: 0, x: 0.35, y: 0, next: 8, stage: 0, walk: null, wait: 3, part: 0, rest: 1.2, hit: 0, show: 0, line: 0, lineAt: 7 };
 const LINES = ['Six levels down there is a door.', 'You will not see them. They see your light.', 'Somebody has left you some coins.', 'If you hear whistling, hope it is loud.', 'Do not answer her too quickly.', 'The maze is different every time. You are not.'];
 document.addEventListener('pointermove', e => { hall.mx = e.clientX / innerWidth * 2 - 1; hall.my = 1 - e.clientY / innerHeight * 2; });
 function updateTitle(dt) {
@@ -1299,7 +1299,13 @@ function updateTitle(dt) {
     flashlight.intensity = !hall.on || blackout > 0 ? 0 : !calm && noise3(clock * 9, 3, 1) > 0.74 ? 0.8 : 2.6;
     $('title-screen').classList.toggle('dark', blackout > 0);
     if (hall.on) {
-        audio.listen(pos.x, pos.y, pos.z, P.yaw); audio.ambient(dt); audio.music(dt, 43.65);
+        audio.listen(pos.x, pos.y, pos.z, P.yaw); audio.ambient(dt); audio.music(dt, 38.89); // D sharp, the key of the title track
+        const now = audio.ctx ? audio.ctx.currentTime : 0;
+        if (audio.themeBuf && !audio.theme && (hall.rest -= dt) < 0) { hall.hit = audio.startTheme(hall.part); hall.part = 1 - hall.part; hall.rest = 20; }
+        if (hall.hit) { // the lights go out just before the track hits, and come back on the beat
+            if (!hall.show) hall.next = 9;
+            if (now > hall.hit - 0.4) { hall.hit = 0; if (!hall.show) hall.next = 0; }
+        }
         // Bare feet, walking towards you
         if (!hall.walk && (hall.wait -= dt) < 0) hall.walk = { z: -25, t: 0, side: 1 };
         const s = hall.walk;
@@ -1322,7 +1328,7 @@ function updateTitle(dt) {
 // Browsers allow no sound before the first click, so the first click is the torch switch
 $('gate-btn').onclick = () => {
     if (hall.on) return;
-    audio.init(); audio.setBed(TITLE.bed);
+    audio.init(); audio.setBed(TITLE.bed); audio.loadTheme();
     audio.play('charge', { vol: 0.7 }); audio.play('powerDown', { vol: 0.35, rate: 1.4, delay: 0.25 });
     hall.on = true; blackout = 0.25;
     $('gate').classList.add('gone'); $('title-screen').classList.add('lit');
@@ -1342,7 +1348,7 @@ function frame(now) {
     lastFrame = now;
     if (gameState === 'playing') tick(dt);
     else if (gameState === 'title') updateTitle(dt);
-    else if (gameState === 'over') audio.music(dt, 43.65);
+    else if (gameState === 'over') audio.music(dt, 38.89);
     draw(now / 1000);
 }
 showTitle();

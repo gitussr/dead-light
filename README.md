@@ -9,7 +9,7 @@ A first-person horror game that runs in the browser. Open `index.html` and play.
 - Search drawers for coins and a small key; a locked box on levels 0-4 hides a secret
 - Vending machines sell cold drinks (run without tiring) and protein bars (come back once after being caught)
 - One or two players (split screen)
-- Every sound and all the music is generated in code; there are no audio files
+- The title screen plays parts of a recorded track (`src/theme.mp3`). Every other sound and piece of music is generated in code
 
 An internet connection is needed the first time, for Three.js and the fonts.
 

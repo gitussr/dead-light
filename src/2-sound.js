@@ -392,6 +392,7 @@ class AudioEngine {
     setMuted(m) { if (this.ctx) this.fade(this.mute, m ? 0 : 1, 0.06); }
     quiet() {
         if (!this.ctx) return;
+        this.stopTheme();
         [this.chaseGain, this.sirenGain, this.madGain].forEach(g => this.fade(g, 0, 0.08));
         if (this.box) { const b = this.box; this.fade(b, 0, 0.06); setTimeout(() => b.disconnect(), 700); this.box = null; if (this.rise) this.rise.s.stop(this.ctx.currentTime + 1); this.rise = null; } // notes already queued go with it
         this.wasOn = this.musicOn; this.chased = false; this.beatIn = 2.5;
@@ -446,7 +447,7 @@ class AudioEngine {
     // ----- Music. It listens to the game: dread (0 to 1) is how close something is, chase is when it has seen you -----
     // Nothing near: a funeral tune in pieces, with long silences. Something near: a clock, two notes, and strings that never stop climbing.
     boxOut() { if (!this.box) { this.box = this.gain(1, this.under); this.box.connect(this.gain(0.16, this.underEcho)); } return this.box; }
-    note(name, f, base, vol, delay = 0) { return this.play(name, { out: this.boxOut(), vol, rate: f / base, delay }); }
+    note(name, f, base, vol, delay = 0) { return this.play(name, { out: this.boxOut(), vol: vol * (this.theme ? 0.35 : 1), rate: f / base, delay }); }
     music(dt, key, dread = 0, chase = false) {
         if (!this.ctx) return;
         const on = this.musicOn, p = (semi, oct) => key * Math.pow(2, oct + semi / 12);
@@ -467,26 +468,37 @@ class AudioEngine {
         if (dread > 0.22) return this.stalk(n, p, dread);
         this.lull(p);
     }
-    hunt(n, p) { // running music: seven beats, so your feet never find it
-        this.beatIn = 0.165;
-        const k = n % 14, bar = Math.floor(n / 14), root = [0, 0, 1, -2][bar % 4];
-        this.note('spiccato', p(root + [0, 0, 1, 0, 0, 6, 0, 0, 1, 0, 3, 1, 6, 5][k], 1), 110, k % 7 === 0 ? 0.26 : 0.16);
-        if ([0, 3, 7, 10, 12].includes(k)) this.play('drum', { out: this.boxOut(), vol: k % 7 ? 0.32 : 0.55, rate: rand(0.94, 1.04) });
-        if (k % 2) this.play('tick', { out: this.boxOut(), vol: 0.14 });
-        if (k === 0 && bar % 2 === 0) this.note('brass', p(root, 0), 55, 0.4);
-        if (k === 0 && bar % 4 === 2) { this.note('choir', p(6, 2), 220, 0.3); this.note('choir', p(7, 2), 220, 0.3); }
-        if (k === 7 && bar % 4 === 3) this.play('stab', { out: this.boxOut(), vol: 0.2, rate: rand(0.9, 1.15) });
+    // The bass walks like the title track: home, down to the sixth, home, down to the fifth
+    hunt(n, p) { // running music, 120 beats a minute and creeping up
+        this.beatIn = 0.125 - Math.min(0.02, n * 0.00005);
+        const k = n % 16, bar = Math.floor(n / 16), root = [0, -4, 0, -5][Math.floor(k / 4)];
+        if (k % 2 === 0) this.note('spiccato', p(root + (k % 4 ? 12 : 0), 1), 110, k % 4 ? 0.13 : 0.26);
+        else if (bar % 2) this.note('spiccato', p([0, 1, 0, 6][Math.floor(k / 4)], 2), 110, 0.1);
+        if (k % 4 === 0 || k === 7 || k === 14) this.play('drum', { out: this.boxOut(), vol: k % 8 === 0 ? 0.6 : k % 4 === 0 ? 0.42 : 0.28, rate: rand(0.94, 1.04) });
+        if (k % 4 === 2) this.play('tick', { out: this.boxOut(), vol: 0.16 });
+        if (k === 0 && bar % 2 === 0) this.note('brass', p(bar % 4 ? -4 : 0, 0), 55, 0.4);
+        if (k === 0 && bar % 4 === 2) { this.note('choir', p(6, 2), 220, 0.26); this.note('choir', p(7, 2), 220, 0.26); } // the wrong note and the right one, together
+        if (k === 8 && bar % 4 === 3) this.play('stab', { out: this.boxOut(), vol: 0.2, rate: rand(0.9, 1.15) });
     }
     stalk(n, p, dread) { // the clock quickens as it comes closer, and sometimes misses
         this.beatIn = lerp(0.8, 0.27, clamp((dread - 0.22) / 0.7, 0, 1));
         if (Math.random() > 0.06) this.play('tick', { out: this.boxOut(), vol: (n % 2 ? 0.13 : 0.22) * (0.6 + dread), rate: n % 2 ? 0.86 : 1 });
-        if (n % 8 === 0) this.note('cello', p(n % 16 ? 1 : 0, 0), 110, 0.14 + dread * 0.12);
+        if (n % 8 === 0) this.note('cello', p([0, -4, 0, -5][n / 8 % 4], 1), 110, 0.13 + dread * 0.12);
+        if (n % 4 === 0) this.play('drum', { out: this.boxOut(), vol: 0.1 + dread * 0.22, rate: 0.8 }); // a slow, far-off pounding
         if (dread > 0.5 && n % 8 === 4) this.note('spiccato', p(n % 16 > 8 ? 1 : 0, 0), 110, 0.35);
         if (n % 24 === 12) this.play('violins', { out: this.boxOut(), vol: 0.08 + dread * 0.14, rate: pick([0.75, 0.8, 0.94]) });
         if (n % 32 === 20) this.note('choir', p(pick([1, 6]), 2), 220, 0.16 + dread * 0.12);
     }
     lull(p) { // Dies irae, the 800-year-old chant for the dead, played by things that half remember it
         const tune = [3, 2, 3, 0, 1, -2, 0, 0], r = Math.random();
+        if (!this.theme && Math.random() < 0.13) { // one thin high note, a second of nothing, then the floor drops
+            this.note('choir', p(2, 3), 220, 0.1);
+            const at = 6.8;
+            this.note('brass', p(0, 0), 55, 0.55, at); this.play('drum', { out: this.boxOut(), vol: 0.7, delay: at });
+            for (let i = 1; i < 9; i++) { this.play('drum', { out: this.boxOut(), vol: 0.5 * (1 - i / 10), rate: 0.85, delay: at + i }); this.note('cello', p([0, -4, 0, -5][i % 4], 1), 110, 0.15 * (1 - i / 10), at + i); }
+            this.beatIn = at + 15;
+            return;
+        }
         const wrong = () => (Math.random() < 0.12 ? 1.03 : rand(0.996, 1.004));
         if (r < 0.3) {
             const from = pick([0, 0, 4]), len = pick([4, 4, 8]), gap = rand(0.8, 1.05), stop = Math.min(8, from + len) - (Math.random() < 0.35 ? 1 : 0); // sometimes the last note never comes
@@ -507,6 +519,21 @@ class AudioEngine {
             this.beatIn = rand(13, 18);
         } else this.beatIn = rand(7, 12); // nothing at all. Listen
     }
+
+    // ----- The title track. Two pieces of it, with the game's own music alone in between -----
+    loadTheme() {
+        if (this.themeWait || !this.ctx) return;
+        const text = atob(THEME_MP3), bytes = Uint8Array.from(text, c => c.charCodeAt(0));
+        this.themeWait = this.ctx.decodeAudioData(bytes.buffer).then(b => { this.themeBuf = b; }, () => {}); // if it cannot be read, the game music plays alone
+    }
+    startTheme(part) { // returns when its big hit will land
+        const [from, to, hit] = [[0, 48.8, 15.21], [51.3, 79.1, 51.66]][part], t = this.ctx.currentTime + 0.05, s = this.ctx.createBufferSource(), g = this.gain(0.75, this.boxOut());
+        s.buffer = this.themeBuf; s.connect(g); s.start(t, from, to - from);
+        const me = this.theme = { s, g };
+        s.onended = () => { if (this.theme === me) this.theme = null; };
+        return t + hit - from;
+    }
+    stopTheme() { if (!this.theme) return; this.fade(this.theme.g, 0, 0.12); this.theme.s.stop(this.ctx.currentTime + 0.6); this.theme = null; }
 
     // ----- One-off sounds used by the game -----
     tone(type, from, to, dur, vol, delay = 0, out = null) {
