@@ -217,7 +217,19 @@ const BANK = {
     steam: () => air(2.6, [[0, 4200], [1, 1800]], 3200, [[0, 0], [0.04, 1], [0.6, 0.6], [1, 0]]),
     paper: () => { const a = track(0.45); for (let i = 0; i < a.length; i++) a[i] = noise() * (Math.random() < 0.02 ? 1 : 0.15) * Math.sin(Math.PI * i / a.length); return level(filtered(a, 4200, 3500)); },
     drip: () => layer(0.5, [bubbles(0.4, 1, 900, 1700)], [struck(0.12, [[rand(1500, 2400), 0.02, 1]], 0.0006, 0.1), 0, 0.3]),
-    squeak: () => layer(0.4, ...[0, 0.13].map(t => [throat(0.13, { f0: [[0, 1700], [0.35, 2900], [1, 2000]], forms: [[2700, 4300, 6100, 8200]], amp: [[0, 0], [0.15, 1], [1, 0]], breath: 0.12, rough: 0.25, roughHz: 130, jitter: 0.02 }), t, 1])),
+    squeak: () => { // short, harsh chirps and small claws. A clean gliding note sounds like a person whistling
+        const a = track(0.6), n = 3 + Math.floor(rand(0, 3));
+        for (let c = 0, at = 0.01; c < n; c++) {
+            const secs = rand(0.028, 0.06), b = track(secs), top = rand(3900, 5600); let ph = 0, ph2 = 0, wob = 0;
+            for (let i = 0; i < b.length; i++) {
+                const t = i / b.length; wob += (noise() - wob) * 0.05;
+                const f = top * (1 - 0.4 * t) * (1 + wob * 0.9); ph += f / SR; ph2 += f * 0.53 / SR;
+                b[i] = (Math.tanh(2.5 * Math.sin(PI2 * ph)) * 0.5 + Math.tanh(2 * Math.sin(PI2 * ph2)) * 0.4 + noise() * 0.5) * (0.55 + 0.45 * Math.sin(PI2 * 210 * i / SR)) * Math.min(1, t * 9) * Math.pow(1 - t, 1.3);
+            }
+            mixIn(a, b, at, rand(0.5, 1)); at += secs + rand(0.02, 0.07);
+        }
+        return layer(0.75, [level(filtered(a, 3900, 2600)), 0, 0.8], [crackle(0.7, 16, 1500, 4200, 0.0018), 0.02, 0.45]);
+    },
     dig: () => layer(0.9, [crackle(0.8, 34, 240, 1100, 0.008), 0, 1], [air(0.7, 700, 600, [[0, 0], [0.3, 1], [1, 0]]), 0, 0.3]),
     pickup: () => layer(1.2, [struck(1.1, [[523, 0.35, 1], [1571, 0.2, 0.4], [2860, 0.1, 0.25]], 0.002, 0.2)], [struck(1, [[622, 0.35, 1], [1870, 0.18, 0.4]], 0.002, 0.1), 0.09, 0.8]),
     charge: () => layer(0.5, [struck(0.2, [[210, 0.02, 1], [1480, 0.02, 0.5]], 0.003, 0.6)], [buzz(0.3, 0.4), 0.1, 0.35]),
@@ -311,11 +323,14 @@ class AudioEngine {
             this.ears = this.filter('lowpass', 20000, 0.5);
             const limit = ctx.createDynamicsCompressor();
             limit.threshold.value = -5; limit.knee.value = 6; limit.ratio.value = 14; limit.attack.value = 0.002; limit.release.value = 0.12;
-            const ceiling = ctx.createWaveShaper(), shape = new Float32Array(2049);
-            for (let i = 0; i < 2049; i++) shape[i] = Math.tanh((i / 1024 - 1) * 1.6) * 0.9; // nothing ever gets past this, to protect ears
-            ceiling.curve = shape;
+            const ceiling = ctx.createWaveShaper(), bend = new Float32Array(4097), shape = new Float32Array(2049);
+            // Nothing ever gets past 0.95, to protect ears. Up to 0.6 it changes nothing at all, or high notes turn scratchy. It covers -2 to 2
+            for (let i = 0; i < 4097; i++) { const x = i / 1024 - 2, a = Math.abs(x); bend[i] = a < 0.6 ? x : Math.sign(x) * (0.6 + 0.35 * Math.tanh((a - 0.6) / 0.35)); }
+            for (let i = 0; i < 2049; i++) shape[i] = Math.tanh((i / 1024 - 1) * 1.6) * 0.9; // for the siren, which should be dirty
+            ceiling.curve = bend; ceiling.oversample = '4x';
+            const half = this.gain(0.5, ceiling);
             this.out = this.gain(this.volume); this.mute = this.gain(1);
-            this.master.connect(this.ears); this.ears.connect(limit); const even = this.gain(0.8); limit.connect(even); even.connect(ceiling); ceiling.connect(this.mute); this.dry = this.gain(1, ceiling); // skips the muffling, never the ceiling
+            this.master.connect(this.ears); this.ears.connect(limit); const even = this.gain(0.95); limit.connect(even); even.connect(half); this.duck = this.gain(1, this.mute); ceiling.connect(this.duck); this.dry = this.gain(1, half); // skips the muffling, never the ceiling
             this.mute.connect(this.out); this.out.connect(ctx.destination);
             this.under = this.gain(1); this.under.connect(this.master); // ambience, music and breathing: this is what falls silent before a scare
             this.echo = this.gain(0.5); this.wet = ctx.createConvolver(); this.echo.connect(this.wet); this.wet.connect(this.master);
@@ -482,13 +497,13 @@ class AudioEngine {
         this.nextOne = rand(5, 13);
         const a = rand(0, PI2), d = rand(9, 24), out = this.at(pos.x + Math.cos(a) * d, pos.z + Math.sin(a) * d, rand(0.5, 3));
         const [name, vol] = pick(this.bedDef.far);
-        this.play(name, { out, vol: vol * 1.5, rate: rand(0.82, 1.1) });
+        this.play(name, { out, vol: vol * (this.theme ? 0.6 : 1.5), rate: rand(0.82, 1.1) });
     }
 
     // ----- Music. It listens to the game: dread (0 to 1) is how close something is, chase is when it has seen you -----
     // Nothing near: a funeral tune in pieces, with long silences. Something near: a clock, two notes, and strings that never stop climbing.
     boxOut() { if (!this.box) { this.box = this.gain(1, this.under); this.box.connect(this.gain(0.16, this.underEcho)); } return this.box; }
-    note(name, f, base, vol, delay = 0) { return this.play(name, { out: this.boxOut(), vol: vol * (this.theme ? 0.35 : 1), rate: f / base, delay }); }
+    note(name, f, base, vol, delay = 0) { return this.play(name, { out: this.boxOut(), vol, rate: f / base, delay }); }
     music(dt, key, dread = 0, chase = false) {
         if (!this.ctx) return;
         const on = this.musicOn, p = (semi, oct) => key * Math.pow(2, oct + semi / 12);
@@ -496,7 +511,7 @@ class AudioEngine {
         const climb = !on ? 0 : chase ? 0.13 : Math.max(0, dread - 0.2) * 0.17;
         if (climb && !this.rise) this.rise = this.play('rising', { out: this.boxOut(), vol: 0, loop: true });
         if (this.rise) { this.fade(this.rise.g, climb, 0.9); this.rise.s.playbackRate.setTargetAtTime(1 + dread * 0.12 + (chase ? 0.12 : 0), this.ctx.currentTime, 2); }
-        if (!on) return;
+        if (!on || this.theme) return; // two tunes at once only fight each other
         if (chase !== this.chased) {
             this.chased = chase; this.beat = -1;
             if (chase) { this.note('brass', p(0, 0), 55, 0.6); this.play('stab', { out: this.boxOut(), vol: 0.35 }); this.beatIn = 0.5; }
@@ -569,19 +584,26 @@ class AudioEngine {
         const packed = typeof THEME_MP3 === 'string'; // inside the page, or fetched by boot.js
         this.themeWait = read(packed ? unpack(THEME_MP3) : themeFile).then(b => { this.themeBuf = b; });
         this.caughtWait = read(packed ? unpack(CAUGHT_MP3) : caughtFile).then(b => { this.caughtBuf = b; });
+        read(packed ? unpack(SHOUT_MP3) : shoutFile).then(b => { this.shoutBuf = b; });
     }
-    // The voice clip for the scare that ends the game. It goes past the ringing ears, so the words stay clear
-    caught() {
-        if (!this.ctx || !this.caughtBuf) return;
+    // The voice clips: one for the scare that ends the game, one for the player's own fright. They go past the ringing ears and the limiter, so the words stay clear.
+    // The game steps back while one plays: 0.95 * 0.3 of game and 0.7 of voice stay under 1. Above 1 the speakers crackle
+    caught() { this.speak(this.caughtBuf); }
+    shout() { this.speak(this.shoutBuf); }
+    speak(clip) {
+        if (!this.ctx || !clip) return;
         this.hushCaught();
-        const s = this.ctx.createBufferSource(), g = this.gain(0.85, this.mute);
-        s.buffer = this.caughtBuf; s.connect(g); s.start();
+        const s = this.ctx.createBufferSource(), g = this.gain(0.9, this.mute), t = this.ctx.currentTime;
+        s.buffer = clip; s.connect(g); s.start();
+        this.duck.gain.cancelScheduledValues(t); this.duck.gain.setValueAtTime(0.3, t);
+        this.duck.gain.setTargetAtTime(1, t + clip.duration, 0.4);
         const me = this.voice = { s, g };
         s.onended = () => { if (this.voice === me) this.voice = null; };
     }
-    hushCaught() { if (!this.voice) return; this.fade(this.voice.g, 0, 0.05); this.voice.s.stop(this.ctx.currentTime + 0.3); this.voice = null; }
+    hushCaught() { if (!this.voice) return; this.fade(this.voice.g, 0, 0.05); this.voice.s.stop(this.ctx.currentTime + 0.3); this.voice = null; this.fade(this.duck, 1, 0.3); }
     startTheme(part) { // returns when its big hit will land
-        const [from, to, hit] = [[0, 48.8, 15.21], [51.3, 79.1, 51.66]][part], t = this.ctx.currentTime + 0.05, s = this.ctx.createBufferSource(), g = this.gain(0.75, this.boxOut());
+        const [from, to, hit] = [[0, 48.8, 15.21], [51.3, 79.1, 51.66]][part], t = this.ctx.currentTime + 0.05, s = this.ctx.createBufferSource(), g = this.gain(0.8, this.under); // straight through, without the room echo
+        if (this.box) { const b = this.box; this.fade(b, 0, 0.15); setTimeout(() => b.disconnect(), 1200); this.box = null; this.rise = null; } // last notes of the other tune
         s.buffer = this.themeBuf; s.connect(g); s.start(t, from, to - from);
         const me = this.theme = { s, g };
         s.onended = () => { if (this.theme === me) this.theme = null; };
@@ -1461,7 +1483,7 @@ function updateGrudge(dt) {
         body.peek = out * Math.sign(nx * Math.cos(yaw) - nz * Math.sin(yaw));
         body.animate(dt, 0, { jaw: G.seen > 0.6 ? 0.5 : 0.05 });
         if (G.t > 0.3 && onScreen(G.p, 0.1)) {
-            if (!G.seen) { audio.hush(1.6); audio.play('violins', { vol: 0.4 }); audio.play('idle_grudge', { out: audio.ctx && audio.at(G.p.x, G.p.z, 1.7), vol: 1.6 }).s.stop(audio.ctx.currentTime + 2.2); }
+            if (!G.seen) { fright(48, 1.1); audio.hush(1.6); audio.play('violins', { vol: 0.4 }); audio.play('idle_grudge', { out: audio.ctx && audio.at(G.p.x, G.p.z, 1.7), vol: 1.6 }).s.stop(audio.ctx.currentTime + 2.2); }
             G.seen += dt;
         }
         if (!G.seen && G.t > 6) { hideGrudge(rand(6, 14)); return; } // nobody looked. She tries again
@@ -1639,7 +1661,7 @@ function updateVermin(dt) {
         r.t -= dt; r.scared -= dt;
         if (r.scared <= 0 && (d < 3.4 || (P.light && d < 7 && facing(r.p) > 0.95 && Math.random() < dt * 1.5))) {
             r.scared = 2.2; r.goal = ratGoal(r, true); r.t = 0;
-            audio.play('squeak', { out: audio.at(r.p.x, r.p.z, 0.1), vol: 0.55, rate: rand(0.9, 1.2) });
+            audio.play('squeak', { out: audio.at(r.p.x, r.p.z, 0.1), vol: 0.42, rate: rand(0.9, 1.15) });
         }
         if (!r.goal && r.t < 0) r.goal = ratGoal(r, r.scared > 0);
         const top = r.goal ? r.scared > 0 ? 4.6 : 1.9 : 0;
@@ -2368,7 +2390,7 @@ let bestTime = parseInt(store.get('best_time', '0'), 10) || 0;
 let bestSector = parseInt(store.get('best_sector', '1'), 10) || 1;
 let bestRun = parseInt(store.get('best_run', '0'), 10) || 0;
 const freshPlayer = () => ({ state: 'up', yaw: 0, pitch: 0, stamina: 100, tired: false, sanity: 100, battery: 100, light: true, bob: 0, crouch: 0, hidden: null, noise: 0, moving: false, running: false,
-    air: 0, fall: 0, exposure: 0.5, flashFail: 0, cold: 0, shake: 0, lookX: 0, lookY: 0, noteOpen: false, holdTime: 0, holdTarget: null, heart: 0, glow: null, death: null, question: null });
+    air: 0, fall: 0, exposure: 0.5, flashFail: 0, cold: 0, shake: 0, lookX: 0, lookY: 0, noteOpen: false, holdTime: 0, holdTarget: null, heart: 0, bpm: 68, beat: 9, trace: new Float32Array(64), shouted: -99, glow: null, death: null, question: null });
 everyone.forEach(p => Object.assign(p, freshPlayer()));
 // ---------- Coins, secrets and the vending machine ----------
 const PRICE = { drink: 3, bar: 8 }, MAX_BARS = 2;
@@ -2681,6 +2703,14 @@ class Hunter {
 }
 
 // ---------- Jumpscares that are only in your head ----------
+// A ghost shows itself: the heart jumps. If it is pounding already, the player says so out loud, but seldom enough to stay funny
+function fright(jump, wait) {
+    const p = P;
+    p.bpm = Math.min(188, p.bpm + jump);
+    if (p.bpm < 118 || clock - p.shouted < 75) return;
+    p.shouted = clock;
+    after(wait, () => { if (p.state === 'up' && phase === 'play') audio.shout(); });
+}
 function vanish(hit) {
     if (!phantom) return;
     phantom.body.group.visible = false;
@@ -2739,7 +2769,7 @@ function bigScare(kind) {
         g.visible = true;
         body.pose(0, 0);
         phantom.mode = kind;
-        if (kind === 'rush') audio.scream(x, z, 1.1, body.kind);
+        if (kind === 'rush') { audio.scream(x, z, 1.1, body.kind); P.bpm = Math.min(188, P.bpm + 25); }
         else { audio.hush(2.6); audio.play('violins', { vol: 0.42 }); }
         return true;
     }
@@ -2752,7 +2782,7 @@ function updatePhantom(dt) {
     if (mode === 'stand') {
         body.animate(dt, 0, { jaw: 0.3 });
         if (d < 7 || phantom.t > 0.9) { // a glimpse, then darkness
-            blackout = Math.max(blackout, 0.5); audio.sting(); vanish(false); }
+            blackout = Math.max(blackout, 0.5); audio.sting(); vanish(false); fright(42, 0.3); }
     } else if (mode === 'rush') {
         const step = 13 * dt;
         p.x += (pos.x - p.x) / d * step; p.z += (pos.z - p.z) / d * step;
@@ -2781,6 +2811,7 @@ function slam() {
     phantom.body.group.position.y = 0;
     phantom.body.pose(0, 0);
     audio.jumpscare(phantom.body.kind, false);
+    fright(65, 0.6); // once it has gone again
 }
 
 function smallScare() {
@@ -3154,6 +3185,18 @@ function die(body, reason) {
         if (t > bestTime) { bestTime = t; store.set('best_time', t); }
     }
 }
+// What the last screen says. Some are only for the one that got you
+const EPITAPHS = ['GRAVE MISTAKE', 'YOU GOT GHOSTED', 'WATT A WAY TO GO', 'REST IN PIECES', 'LIGHTS OUT', 'DEAD BATTERY', 'TOMB IT MAY CONCERN', 'OVER YOUR DEAD BODY', 'SCREAM ON, SCREAM OFF', 'BOO HOO', 'YOU DIED. RE-VOLT?', 'DYING TO MEET YOU'];
+const OWN_EPITAPHS = {
+    grudge: ['SHE HELD A GRUDGE', 'PEEK-A-BOO, YOU LOSE', 'BENT OUT OF SHAPE'], silbon: ['HE BLEW IT. YOU TOO', 'BAGGED AND TAGGED'], kuchisake: ['PRETTY DEAD', 'CUT SHORT'],
+    mary: ['BLOODY HELL, MARY', 'BAD REFLECTION ON YOU'], smiling: ['DIED LAUGHING', 'GRIN AND BURY IT'], drowned: ['IN TOO DEEP', 'DEAD IN THE WATER'],
+    still: ['STILL DEAD', 'DEAD STILL'], listener: ['DEAD QUIET', 'NOW HEAR DIES'], stalker: ['DEAD END', 'STALK ABOUT BAD LUCK']
+};
+let lastEpitaph = '';
+function epitaph(kind) {
+    const own = OWN_EPITAPHS[kind];
+    return lastEpitaph = pick((own && Math.random() < 0.6 ? own : EPITAPHS).filter(t => t !== lastEpitaph));
+}
 // It grabs you, screams in your face, then bites
 function updateDeath(dt) {
     const s = P.death, b = s.body;
@@ -3187,7 +3230,7 @@ function updateDeath(dt) {
         if (standing().length) return;
         const rows = def().endless ? [['Sector', `${sector} / 999`], ['Best sector', bestSector], ['Fuses', count], ['Best fuses', bestFuses], ['Time', fmt(levelTime)], ['Best time', fmt(bestTime)]]
             : [['Level', def().final ? '!' : levelId], [def().final ? 'Distance' : def().goalName, def().final ? `${Math.round(clamp(-pos.z, 0, RUN_LENGTH))} m` : `${count} / ${def().goal[1]}`]];
-        after(1.3, () => endScreen('YOU DIED', s.reason, rows, '#ef4444', 'TRY AGAIN', levelId));
+        after(1.3, () => endScreen(epitaph(b.kind), s.reason, rows, '#ef4444', 'TRY AGAIN', levelId));
     }
 }
 let retryLevel = 0;
@@ -3210,7 +3253,7 @@ function endScreen(title, text, rows, color, button, next) {
         box.append(a, b);
         return box;
     }));
-    $('retry-btn').textContent = button;
+    $('retry-btn').lastChild.data = button; // the last thing in it is its word
     $('gameover-screen').classList.remove('hidden');
 }
 
@@ -3492,12 +3535,34 @@ function updateSound(dt) { // both players share the speakers, so it follows the
     audio.body(dt, { tired: P.tired, scared: close, hidden: P.hidden, sanity: P.sanity });
     audio.fade(audio.chaseGain, hunted ? 0.04 + close * 0.1 : 0, 0.4);
 }
+function drawHeart() {
+    const can = ui['heart-line'], box = ui['heart-box'], c = can.getContext('2d'), n = P.trace.length, w = can.width, h = can.height, hump = (at, wide, tall) => tall * Math.exp(-(((P.beat - at) / wide) ** 2)), fast = P.bpm > 118;
+    P.trace.copyWithin(0, 1);
+    P.trace[n - 1] = P.state !== 'up' ? 0 : hump(0.02, 0.014, -0.22) + hump(0.06, 0.018, 1) + hump(0.105, 0.018, -0.42) + hump(0.24, 0.04, 0.24);
+    c.clearRect(0, 0, w, h);
+    c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = fast ? '#ff3b26' : P.bpm > 92 ? '#ffb52e' : '#e8d5b5';
+    c.beginPath();
+    for (let i = 0; i < n; i++) c.lineTo(i / (n - 1) * (w - 8) + 2, h * (0.62 - P.trace[i] * 0.52));
+    c.stroke();
+    c.fillStyle = c.strokeStyle; c.beginPath(); c.arc(w - 6, h * (0.62 - P.trace[n - 1] * 0.52), 4.5, 0, Math.PI * 2); c.fill();
+    box.style.setProperty('--thump', Math.exp(-P.beat * 9).toFixed(2));
+    box.classList.toggle('near', P.bpm > 92 && !fast); box.classList.toggle('seen', fast);
+    ui['heart-bpm'].textContent = Math.round(P.bpm);
+}
 function updateAtmosphere(dt) {
     const nearD = Math.min(Infinity, ...hunters.filter(h => !h.busy).map(h => dist2(h.p, pos)));
     const danger = clamp(1 - (nearD - 2) / 20, 0, 1);
     ui['danger-vignette'].style.opacity = (danger * 0.75).toFixed(2);
-    P.heart -= dt;
-    if (danger > 0.1 && P.heart <= 0) { audio.heartbeat(0.12 + danger * 0.35); P.heart = 1.25 - danger * 0.8; }
+    // The heart: calm at 65, near 180 with something at your heels. It races at once and settles slowly
+    const up = P.state === 'up', want = !up ? 0 : Math.min(182, 64 + danger * 46 + (hunters.some(h => h.state === 'chase' && !h.busy) ? 44 : 0) + (escape ? 40 : 0) + (P.running ? 18 : 0) + (1 - P.sanity / 100) * 20 + (phantom?.mode || grudge?.mode === 'rush' ? 26 : 0));
+    P.bpm += (want - P.bpm) * Math.min(1, dt * (want > P.bpm ? 0.9 : up ? 0.16 : 3));
+    P.heart -= dt; P.beat += dt;
+    if (up && P.heart <= 0) {
+        P.heart = 60 / Math.max(50, P.bpm); P.beat = 0;
+        const loud = Math.max(danger, (P.bpm - 88) / 90);
+        if (loud > 0.05) audio.heartbeat(0.12 + Math.min(1, loud) * 0.35);
+    }
+    drawHeart();
     const mad = 1 - P.sanity / 100;
     fx.warp = mad * mad * 0.9;
     fx.desat = mad * 0.55;
@@ -3851,7 +3916,7 @@ $('gate-btn').onclick = () => {
     ($('continue-btn').style.display === 'none' ? $('play-btn') : $('continue-btn')).focus({ preventScroll: true, focusVisible: false });
 };
 
-let lastFrame = performance.now(), slowFrames = 0;
+let lastFrame = performance.now(), slowFrames = 0, gateFrames = 0;
 function frame(now) {
     requestAnimationFrame(frame);
     const ms = now - lastFrame;
@@ -3864,10 +3929,397 @@ function frame(now) {
     if (gameState === 'playing') { tick(dt); updateTouch(); }
     else if (gameState === 'title') updateTitle(dt);
     else if (gameState === 'over') audio.music(dt, 38.89);
+    if (!hall.on && ++gateFrames > 20) return; // behind the first page there is nothing to see yet
     draw(now / 1000);
 }
 showTitle();
 requestAnimationFrame(frame);
+
+// ---------- Buttons that are things ----------
+// NEW GAME is a clawed steel door with something behind it. ENDLESS MAZE is a window on a corridor that never stops. CONTINUE and RESUME are
+// your own heartbeat. TRY AGAIN has a hand on it already. QUIT is a board on two old nails. The torch button is the torch
+const quiet = () => calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const newCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+function paint(W, H, dot) { // dot(x, y, out) gives colour and cover for each point
+    const can = newCanvas(W, H), c = can.getContext('2d'), img = c.createImageData(can.width, can.height), out = [0, 0, 0, 1];
+    for (let j = 0, k = 0; j < can.height; j++) for (let i = 0; i < can.width; i++, k += 4) {
+        out[3] = 1; dot(i, j, out);
+        img.data[k] = out[0]; img.data[k + 1] = out[1]; img.data[k + 2] = out[2]; img.data[k + 3] = out[3] * 255;
+    }
+    c.putImageData(img, 0, 0);
+    return can;
+}
+const torn = (x, y, w, h, seed, deep = 5) => Math.min(y - handCloud(x * 0.07, seed) * deep, h - y - handCloud(x * 0.07, seed + 9) * deep, x - handCloud(y * 0.11, seed + 5) * deep * 1.6, w - x - handCloud(y * 0.11, seed + 7) * deep * 1.6); // how far inside a ragged edge
+const CLAWS = [[0.62, 0.8], [0.7, 1.05], [0.785, 1], [0.87, 0.7]];
+function steelDoor(w, h, q, clawed) {
+    const lean = -0.34, claw = (x, y) => { // below 0 is inside a gash
+        let d = 99;
+        if (clawed) CLAWS.forEach(([at, size], n) => {
+            const t = clamp((y / h - 0.5) / size + 0.5, 0, 1), mid = w * at + (y - h / 2) * lean + (handNoise(y * 0.16, n * 7) - 0.5) * 5;
+            d = Math.min(d, Math.abs(x - mid) - Math.sin(t * Math.PI) ** 0.7 * h * 0.135 * size + (handNoise(y * 0.5, n * 3 + 40) - 0.5) * 2 + (t <= 0 || t >= 1 ? 9 : 0));
+        });
+        return d;
+    };
+    const high = (x, y) => {
+        const c = claw(x, y), e = torn(x, y, w, h, 3);
+        let v = handCloud(x * 0.035, y * 0.05) * 9 + handCloud(x * 0.4, y * 0.4) * 0.9 + Math.min(e, 3) * 0.9 + (c < 5 ? (5 - c) ** 2 * 0.13 : 0);
+        for (const rx of [15, w - 15]) for (const ry of [14, h - 14]) { const r = Math.hypot(x - rx, y - ry); if (r < 5) v += Math.sqrt(25 - r * r) * 0.8; }
+        return v;
+    };
+    return paint(w * q, h * q, (i, j, o) => {
+        const x = i / q, y = j / q, e = torn(x, y, w, h, 3), c = claw(x, y);
+        o[3] = clamp(e * q, 0, 1) * clamp(c * q, 0, 1);
+        if (!o[3]) return;
+        const v = high(x, y), nx = v - high(x + 1, y), ny = v - high(x, y + 1), l = Math.sqrt(nx * nx + ny * ny + 1), light = clamp(0.62 - ny / l * 0.75 - nx / l * 0.3, 0.12, 1.5), n = handCloud(x * 0.028 + 30, y * 0.05) * 0.75 + handCloud(x * 0.16, y * 0.2 + 12) * 0.25, fine = handNoise(x * 1.1, y * 1.1);
+        const bare = smooth(0.62, 0.69, n + (6 - Math.min(6, e)) * 0.035 + (c < 6 ? (6 - c) * 0.06 : 0)), rust = smooth(0.42, 0.66, handCloud(x * 0.13, y * 0.13 + 60)), run = smooth(0.6, 0.8, handNoise(x * 0.3, y * 0.02 + 5)) * 0.35;
+        const shine = Math.max(0, -ny / l * 0.8 - nx / l * 0.3) ** 3 * 120 * bare;
+        o[0] = (lerp(150 + fine * 16, lerp(74, 104, rust) + fine * 22, bare)) * light * (1 - run) + shine; o[1] = (lerp(13 + fine * 6, lerp(68, 46, rust) + fine * 18, bare)) * light * (1 - run) + shine * 0.85; o[2] = (lerp(12 + fine * 5, lerp(66, 26, rust) + fine * 14, bare)) * light * (1 - run) + shine * 0.75;
+    });
+}
+function oldBoard(w, h, q) {
+    const grain = (x, y) => handCloud(x * 0.012, y * 0.32 + handNoise(x * 0.02, y * 0.05) * 2.4) * 5 + handNoise(x * 0.05, y * 1.4) * 1.1;
+    return paint(w * q, h * q, (i, j, o) => {
+        const x = i / q, y = j / q, end = Math.min(x, w - x) - handNoise(y * 0.5, x < w / 2 ? 1 : 8) * 9, e = Math.min(end, y - 1 - handNoise(x * 0.03, 2) * 4, h - 1 - y - handNoise(x * 0.03, 12) * 4);
+        o[3] = clamp(e * q, 0, 1); if (!o[3]) return;
+        const v = grain(x, y), up = v - grain(x, y + 1), split = smooth(0.7, 1.6, Math.abs(y - h * 0.5 - (handNoise(x * 0.04, 77) - 0.5) * 16) + smooth(0, 0.35, Math.abs(x / w - 0.5)) * -1 + 1.2 + (handNoise(x * 0.02, 31) - 0.4) * 2);
+        let light = clamp(0.62 + up * 0.32 + (v - 3) * 0.09, 0.1, 1.3) * lerp(0.35, 1, split) * smooth(-1, 5, e), r = 96, g = 66, b = 46;
+        for (const nx of [20, w - 20]) {
+            const d = Math.hypot(x - nx, y - h * 0.3);
+            if (Math.abs(x - nx) < 3 && y > h * 0.3) light *= lerp(0.55, 1, clamp((y - h * 0.3) / (h * 0.6), 0, 1)); // rust has run down from the nail
+            if (d < 6.5) light *= 0.45; if (d < 4.6) { light = 0.75 - (x - nx + (y - h * 0.3) * 1.4) * 0.11; r = 120; g = 92; b = 78; }
+        }
+        o[0] = r * light; o[1] = g * light; o[2] = b * light;
+    });
+}
+function eyeball(size) { // bloodshot, wet, and looking for you
+    return paint(size, size, (i, j, o) => {
+        const x = i / size * 2 - 1, y = j / size * 2 - 1, r = Math.hypot(x, y); o[3] = clamp((0.98 - r) * size / 2, 0, 1); if (!o[3]) return;
+        const z = Math.sqrt(1 - Math.min(1, r * r)), a = Math.atan2(y, x), vein = smooth(0.72, 0.8, 1 - Math.abs(handNoise(a * 5 + handNoise(r * 7, a * 2) * 1.6, r * 2.5) - 0.5) * 1.1) * smooth(0.36, 0.95, r), light = 0.25 + 0.75 * z;
+        let c = [226 - vein * 70 - r * r * 40, 205 - vein * 170 - r * r * 110, 178 - vein * 150 - r * r * 105];
+        if (r < 0.46) { const f = 0.55 + 0.6 * handNoise(a * 14, r * 3); c = [225 * f, 118 * f * (1.2 - r), 20 * f]; if (r > 0.4) c = c.map(v => v * (1 - (r - 0.4) * 14)); }
+        if (Math.hypot(x * 2.6, y * 0.8) < 0.3) c = [4, 0, 0];
+        const g = Math.exp(-((x + 0.2) ** 2 + (y + 0.26) ** 2) * 90) * 255;
+        o[0] = c[0] * light + g; o[1] = c[1] * light + g; o[2] = c[2] * light + g;
+    });
+}
+function torch(w, h, q, r0) { // a heavy old one: tail, grip, barrel, flared head
+    const mid = h / 2, neck = w - 74, R = x => x < 5 ? r0 * 0.9 + x * 0.6 : x < 20 ? r0 + 3 : x < neck ? r0 : x < neck + 34 ? r0 + smooth(neck, neck + 34, x) * (mid - r0 - 2) : x < w - 5 ? mid - 2 : mid - 5;
+    return paint(w * q, h * q, (i, j, o) => {
+        const x = i / q, y = j / q, r = R(x), n = (y - mid) / r; o[3] = clamp((r - Math.abs(y - mid)) * q, 0, 1); if (!o[3]) return;
+        const grip = (x > 24 && x < 0.2 * w) || (x > neck - 26 && x < neck - 4), a = Math.asin(clamp(n, -1, 1)), cut = grip ? Math.max(Math.sin((x + a * r) * 1.15), Math.sin((x - a * r) * 1.15)) * 0.34 : 0;
+        const ring = [21, 23, neck - 2, neck + 35, neck + 41, neck + 47].some(v => Math.abs(x - v) < 0.9) ? 0.35 : 1, wear = handCloud(x * 0.09, y * 0.2), scratch = smooth(0.86, 0.93, handNoise(x * 0.05 + y * 0.35, y * 1.5 - x * 0.12)) * 0.3;
+        const lamp = Math.exp(-(((n + 0.56) / 0.13) ** 2)), low = Math.exp(-(((n - 0.86) / 0.14) ** 2)), base = (0.2 + 0.24 * Math.sqrt(1 - Math.min(1, n * n)) + cut * 0.3 + scratch + (wear - 0.5) * 0.16) * ring, rust = smooth(0.56, 0.7, handCloud(x * 0.07 + 20, y * 0.11));
+        o[0] = 118 * base + lamp * (165 - cut * 200) * ring + low * 150 + rust * 40; o[1] = 108 * base + lamp * (140 - cut * 180) * ring + low * 16 + rust * 12; o[2] = 104 * base + lamp * (118 - cut * 150) * ring + low * 8;
+    });
+}
+// A corridor, worked out per point once: which wall, how far. Walking is then only a matter of adding
+function corridor(w, h) {
+    const W = Math.round(w * 0.8), H = Math.round(h * 0.8), can = newCanvas(W, H), c = can.getContext('2d'), img = c.createImageData(W, H), far = new Float32Array(W * H), kind = new Uint8Array(W * H), side = new Float32Array(W * H), edge = new Float32Array(W * H), vx = W * 0.74, vy = H * 0.5;
+    for (let j = 0, p = 0; j < H; j++) for (let i = 0; i < W; i++, p++) {
+        const dx = (i - vx) / H * 1.5 || 1e-4, dy = (j - vy) / H * 1.5 || 1e-4, a = 0.62 / Math.abs(dx), b = 0.5 / Math.abs(dy);
+        far[p] = Math.min(a, b); kind[p] = a < b ? (dx < 0 ? 0 : 1) : dy < 0 ? 2 : 3; side[p] = a < b ? dy * a : dx * b; edge[p] = clamp(torn(i / 0.8, j / 0.8, w, h, 14, 6), 0, 1);
+    }
+    let gone = 0, near = 15;
+    return { can, draw(dt, hot, t) {
+        gone += dt * (hot ? 4.2 : 0.75); near += ((hot ? 1.5 : 11 + Math.sin(t * 0.3) * 3) - near) * Math.min(1, dt * (hot ? 2.2 : 1.2));
+        const px = img.data, dead = hot && Math.random() < 0.12 ? 0.25 : 1;
+        for (let p = 0, k = 0; p < far.length; p++, k += 4) {
+            const f = far[p], z = f + gone, s = side[p], cell = Math.floor(z / 2.4), in2 = z / 2.4 - cell, broken = handHash(cell, 3), lamp = (broken > 0.72 ? 0.12 : broken > 0.5 ? (handNoise(t * 9, cell) > 0.45 ? 1 : 0.2) : 1) * dead;
+            let light = (0.22 + 0.95 * lamp * (1 - Math.abs(in2 - 0.5) * 1.3)) * Math.exp(-f * 0.13) * (f < 1.2 ? f / 1.2 : 1), r, g, b;
+            if (kind[p] < 2) {
+                const door = handHash(cell, kind[p] + 8) > 0.45 && in2 > 0.2 && in2 < 0.62, line = Math.sin(z * 26) * 0.06, damp = handCloud(z * 1.4, s * 4 + kind[p] * 9);
+                r = 214; g = 158; b = 58; light *= door ? 0.05 : 0.86 + line - smooth(0.5, 0.75, damp) * 0.45 - (s > 0.42 ? 0.5 : 0);
+            } else if (kind[p] === 2) { const panel = Math.abs(s) < 0.2 && in2 > 0.34 && in2 < 0.66; r = 190; g = 150; b = 78; if (panel) { r = 255; g = 236; b = 180; light = Math.max(light, lamp * 1.15 * Math.exp(-f * 0.07)); } else light *= 0.7; }
+            else { r = 134; g = 84; b = 34; light *= 0.6 + handNoise(z * 7, s * 12) * 0.35; }
+            light += (Math.random() - 0.5) * 0.07;
+            px[k] = r * light; px[k + 1] = g * light; px[k + 2] = b * light; px[k + 3] = 255 * edge[p];
+        }
+        c.putImageData(img, 0, 0);
+        const u = H / 1.5 / near, y = vy + 0.5 * u, tall = 0.93 * u, x = vx + Math.sin(t * (hot ? 17 : 0.8)) * u * 0.03; // whoever stands at the end of it
+        c.globalCompositeOperation = 'source-atop'; c.globalAlpha = clamp(1.25 - near * 0.045, 0, 1); c.fillStyle = '#060201'; c.beginPath();
+        c.ellipse(x, y - tall * 0.9, tall * 0.07, tall * 0.1, 0.12, 0, PI2); c.fill(); c.beginPath(); c.moveTo(x - tall * 0.03, y - tall * 0.85);
+        for (const [a, b] of [[-0.14, -0.76], [-0.19, -0.3], [-0.2, -0.12], [-0.15, -0.3], [-0.1, -0.62], [-0.09, 0], [-0.02, 0], [0, -0.4], [0.03, 0], [0.1, 0], [0.09, -0.62], [0.16, -0.3], [0.21, -0.1], [0.19, -0.32], [0.14, -0.76], [0.03, -0.85]]) c.lineTo(x + a * tall, y + b * tall);
+        c.fill();
+        if (near < 7) { c.fillStyle = '#ffe9b0'; for (const a of [-1, 1]) { c.beginPath(); c.arc(x + a * tall * 0.026, y - tall * 0.91, Math.max(0.5, tall * 0.009), 0, PI2); c.fill(); } }
+        c.globalAlpha = 1; const g = c.createLinearGradient(0, 0, W * 0.72, 0); g.addColorStop(0, '#0a0300a8'); g.addColorStop(0.6, '#0a030060'); g.addColorStop(1, '#0a030000'); c.fillStyle = g; c.fillRect(0, 0, W, H); // so the words can be read
+        c.globalCompositeOperation = 'source-over';
+    } };
+}
+function heartbeat(w, h, q) {
+    const can = newCanvas(w * q, h * q), c = can.getContext('2d'), n = Math.ceil(w / 1.5), line = new Float32Array(n), bump = (t, at, wide, tall) => tall * Math.exp(-(((t - at) / wide) ** 2));
+    const wave = t => bump(t, 0.12, 0.03, 0.1) + bump(t, 0.2, 0.011, -0.16) + bump(t, 0.225, 0.013, 1) + bump(t, 0.255, 0.012, -0.38) + bump(t, 0.42, 0.045, 0.2);
+    const glass = paint(w * q, h * q, (i, j, o) => {
+        const x = i / q, y = j / q, e = torn(x, y, w, h, 25), m = Math.min(Math.abs(x % 12 - 6), Math.abs(y % 12 - 6)), dirt = handCloud(x * 0.03, y * 0.05); o[3] = clamp(e * q, 0, 1);
+        const v = (m > 5.4 ? 1.8 : 1) * (0.6 + dirt * 0.8) * smooth(0, 14, e); o[0] = 46 * v; o[1] = 9 * v; o[2] = 8 * v;
+    });
+    const crack = [[0.93, 0.2, 0.7, 0.62, 0.52, 1], [0.93, 0.2, 0.86, 0.6, 0.9, 1], [0.93, 0.2, 0.99, 0.5, 1, 0.55], [0.93, 0.2, 0.84, 0.08, 0.7, 0], [0.7, 0.62, 0.74, 0.85, 0.72, 1]];
+    let phase = 0, head = 0, was = 0;
+    return { can, draw(dt, hot) {
+        const rate = hot ? 2.9 : 1.05;
+        for (let left = dt * (hot ? 300 : 150) / 1.5 + was; ; left--) { if (left < 1) { was = left; break; } phase += rate / (hot ? 200 : 100); head = (head + 1) % n; line[head] = wave(phase % 1) + (Math.random() - 0.5) * (hot ? 0.08 : 0.025); }
+        c.clearRect(0, 0, can.width, can.height); c.drawImage(glass, 0, 0); c.globalCompositeOperation = 'source-atop'; c.lineJoin = 'round';
+        const pulse = bump(phase % 1, 0.27, 0.1, 1), y = v => (0.62 - v * 0.47) * h * q;
+        const g = c.createRadialGradient(w * q * 0.5, h * q * 0.6, 0, w * q * 0.5, h * q * 0.6, w * q * 0.6); g.addColorStop(0, `rgba(255,32,14,${0.12 + pulse * 0.5})`); g.addColorStop(1, 'rgba(160,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, can.width, can.height);
+        for (const [thick, colour] of [[6, 'rgba(255,60,24,0.22)'], [2, '#ffb48a']]) {
+            c.lineWidth = thick * q; c.strokeStyle = colour; c.beginPath();
+            for (let k = 0, pen = false; k < n; k++) { const gap = (k - head + n) % n; if (gap < 14 && gap > 0) { pen = false; continue; } c[pen ? 'lineTo' : 'moveTo'](k * 1.5 * q, y(line[k])); pen = true; }
+            c.stroke();
+        }
+        c.fillStyle = '#fff3dc'; c.shadowColor = '#ff4a20'; c.shadowBlur = 12 * q; c.beginPath(); c.arc(head * 1.5 * q, y(line[head]), 2.8 * q, 0, PI2); c.fill(); c.shadowBlur = 0;
+        c.lineWidth = 0.8 * q; c.strokeStyle = 'rgba(255,220,200,0.34)'; for (const k of crack) { c.beginPath(); c.moveTo(k[0] * can.width, k[1] * can.height); c.lineTo(k[2] * can.width, k[3] * can.height); c.lineTo(k[4] * can.width, k[5] * can.height); c.stroke(); }
+        c.globalCompositeOperation = 'source-over';
+        return pulse;
+    } };
+}
+
+const things = [];
+function dress(id, kind) {
+    const b = $(id), fx = document.createElement('span'), it = { b, fx, kind, w: 0, h: 0, hot: false, still: false };
+    fx.className = 'fx'; fx.setAttribute('aria-hidden', 'true'); b.classList.add('thing', kind); b.prepend(fx); things.push(it);
+    b.addEventListener('pointerenter', () => { it.hot = true; }); b.addEventListener('pointerdown', () => { it.hot = true; });
+    for (const e of ['pointerleave', 'pointerup', 'pointercancel']) b.addEventListener(e, () => { it.hot = false; });
+    new ResizeObserver(() => { // made to measure, whenever it is shown at a new size
+        const w = b.offsetWidth, h = b.offsetHeight;
+        if (!w || (w === it.w && h === it.h)) return;
+        it.w = w; it.h = h; it.live = null; it.still = false;
+        const q = Math.min(devicePixelRatio || 1, 2);
+        if (kind === 'door' || kind === 'grave') {
+            fx.replaceChildren(steelDoor(w, h, q, kind === 'door'));
+            if (kind === 'door') {
+                const hole = document.createElement('span'), lid = document.createElement('i'); hole.className = 'hole'; it.eye = eyeball(Math.round(h * 1.25 * q)); it.eye.style.width = it.eye.style.height = h * 1.25 + 'px';
+                hole.append(it.eye, lid); fx.prepend(hole);
+            } else { const grab = document.createElement('span'); grab.className = 'grab'; drawHand(h * 0.98).then(hand => { hand.style.cssText = `width:${1.95 * h * 0.98}px;height:auto`; grab.replaceChildren(hand); }); fx.append(grab); }
+        } else if (kind === 'board') fx.replaceChildren(oldBoard(w, h, q));
+        else if (kind === 'torch') { const can = torch(w + 40, h + 30, q, h / 2), beam = document.createElement('i'), knob = document.createElement('i'); beam.className = 'beam'; knob.className = 'knob'; fx.replaceChildren(beam, can, knob); }
+        else { it.live = kind === 'maze' ? corridor(w, h) : heartbeat(w, h, q); fx.replaceChildren(it.live.can); }
+    }).observe(b);
+}
+dress('gate-btn', 'torch'); dress('play-btn', 'door'); dress('endless-btn', 'maze'); dress('continue-btn', 'pulse'); dress('resume-btn', 'pulse'); dress('retry-btn', 'grave'); dress('quit-btn', 'board'); dress('menu-btn', 'board');
+let lookX = 0, lookY = 0, lastThing = 0, stareAt = [0, 0], stareNext = 0;
+addEventListener('pointermove', e => { lookX = e.clientX; lookY = e.clientY; stareNext = performance.now() + 2500; });
+setInterval(() => { // 20 times a second, and only what can be seen
+    const now = performance.now(), dt = Math.min(0.1, (now - lastThing) / 1000); lastThing = now;
+    if (document.hidden || gameState === 'playing') return;
+    for (const it of things) {
+        if (!it.w || !it.b.offsetWidth || (!hall.on && it.kind !== 'torch')) continue;
+        if (it.live && !(it.still && quiet())) { const pulse = it.live.draw(quiet() ? 0.6 : dt, it.hot && !quiet(), now / 1000); it.still = true; if (pulse !== undefined) it.b.style.setProperty('--beat', quiet() ? 0 : pulse.toFixed(3)); }
+        if (it.eye && !quiet()) {
+            if (now > stareNext) { stareNext = now + rand(500, 2600); stareAt = [rand(-1, 1), rand(-0.6, 0.6)]; } // nobody moves: it looks around by itself
+            const r = it.b.getBoundingClientRect(), dx = lookX - r.left - r.width * 0.74, dy = lookY - r.top - r.height / 2, l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / 160);
+            if (stareNext - now > 2400) stareAt = [dx / l * k, dy / l * k];
+            it.eye.style.transform = `translate(${stareAt[0] * r.height * 0.3}px, ${stareAt[1] * r.height * 0.17}px)`;
+        }
+    }
+}, 50);
+
+// ---------- The hand on the glass ----------
+// Wait too long before switching the torch on, and a bloody hand slams against the screen, slides down, and leaves everything dripping.
+// All the blood is worked out once, as a map of how thick it lies and the moment each spot gets wet. Showing it is then cheap
+const handGate = $('gate'), HAND_AFTER = 2.5;
+const handHash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+function handNoise(x, y) {
+    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+    return lerp(lerp(handHash(i, j), handHash(i + 1, j), a), lerp(handHash(i, j + 1), handHash(i + 1, j + 1), a), b);
+}
+const handCloud = (x, y) => handNoise(x, y) * 0.55 + handNoise(x * 2.1 + 7, y * 2.1) * 0.3 + handNoise(x * 4.3, y * 4.3 + 3) * 0.15;
+// The hand, with the palm one unit wide. Long thin fingers: knuckle, middle joint, tip, and how thick
+const FINGERS = [[-0.35, -0.42, -0.47, -0.98, -0.53, -1.44, 0.108], [-0.12, -0.5, -0.15, -1.14, -0.13, -1.68, 0.112], [0.13, -0.48, 0.18, -1.08, 0.24, -1.56, 0.106], [0.35, -0.36, 0.47, -0.82, 0.58, -1.2, 0.09], [-0.33, 0.28, -0.72, -0.1, -0.94, -0.5, 0.122]];
+const HAND_TILT = 0.13;
+const handOut = { d: 0, fold: 0 };
+function handShape(x0, y0) { // how far outside the hand a point is (negative is inside), and how close to the fold of a joint
+    const c = Math.cos(HAND_TILT), s = Math.sin(HAND_TILT), x = x0 * c + y0 * s, y = y0 * c - x0 * s;
+    let d = Math.hypot(x / 0.47, (y + 0.08) / 0.5) * 0.47 - 0.47, fold = 0;
+    const join = (e, k) => { const h = clamp(0.5 + 0.5 * (e - d) / k, 0, 1); d = lerp(e, d, h) - k * h * (1 - h); };
+    join(Math.hypot((x + 0.17) / 0.29, (y - 0.32) / 0.36) * 0.29 - 0.29, 0.1); join(Math.hypot((x - 0.2) / 0.26, (y - 0.34) / 0.36) * 0.26 - 0.26, 0.1);
+    for (const f of FINGERS) for (let k = 0; k < 2; k++) {
+        const ax = f[k * 2], ay = f[k * 2 + 1], bx = f[k * 2 + 2] - ax, by = f[k * 2 + 3] - ay, len = Math.hypot(bx, by), on = ((x - ax) * bx + (y - ay) * by) / (len * len), t = clamp(on, 0, 1);
+        const away = Math.hypot(x - ax - bx * t, y - ay - by * t), r = f[6] * (k ? 0.97 - t * 0.13 : 1.06 - t * 0.16) + (k && t > 0.6 ? 0.012 : 0);
+        if (away < r + 0.02) fold = Math.max(fold, Math.exp(-(((k ? on : on - 1) * len / 0.02) ** 2)), k ? Math.exp(-(((on - 0.52) * len / 0.016) ** 2)) : 0);
+        join(away - r, 0.045);
+    }
+    handOut.d = d; handOut.fold = fold;
+    return d;
+}
+let handRest = 0;
+const breath = async () => { if (performance.now() - handRest > 20) { await new Promise(r => setTimeout(r)); handRest = performance.now(); } }; // lets the page move on while all this is worked out
+async function drawHand(u) { // pressed flat on glass: pale where it touches, blood in between, the arm lost in the dark behind it
+    const q = Math.min(devicePixelRatio || 1, 2, Math.sqrt(230000 / (1.95 * u * 4.1 * u))), W = Math.ceil(1.95 * u * q), H = Math.ceil(4.1 * u * q), can = document.createElement('canvas');
+    can.width = W; can.height = H;
+    const c = can.getContext('2d'), img = c.createImageData(W, H), px = img.data, high = new Float32Array(W * H), arm = new Float32Array(W * H), folds = new Float32Array(W * H), one = u * q;
+    for (let j = 0, p = 0; j < H; j++, await breath()) for (let i = 0; i < W; i++, p++) {
+        const x = i / one - 1.15, y = j / one - 1.85, d = handShape(x, y), t = clamp(-d / 0.085, 0, 1);
+        high[p] = Math.sqrt(1 - (1 - t) ** 2); folds[p] = handOut.fold;
+        if (y > 0.3) arm[p] = smooth(0, 0.09, 0.27 + Math.max(0, y - 0.9) * 0.05 - Math.abs(x + (y - 0.5) * 0.13)) * smooth(2.2, 0.75, y);
+    }
+    for (let j = 1; j < H - 1; j++, await breath()) for (let i = 1, p = j * W + 1; i < W - 1; i++, p++) {
+        const h = high[p], edge = Math.min(1, h * 1.6), a = Math.max(edge, arm[p]);
+        if (a <= 0) continue;
+        const x = i / one, y = j / one, stain = smooth(0.37, 0.52, handCloud(x * 5.5, y * 4) + (1 - h) * 0.25 + folds[p] * 0.2), skin = handCloud(x * 26, y * 26) - 0.5;
+        const wet = (handNoise(x * 34, y * 12) - 0.5) * 0.5 * stain, nx = (high[p - 1] - high[p + 1]) * 1.6 + wet, ny = (high[p - W] - high[p + W]) * 1.6 + wet, l = Math.sqrt(nx * nx + ny * ny + 1);
+        const light = (0.36 + 0.64 * h) * (0.8 - ny / l * 0.4) * (1 - folds[p] * 0.45) * (h > 0 ? 1 : 0.3), gleam = Math.max(0, (-nx * 0.3 - ny * 0.6 + 0.74) / l) ** 24 * (0.1 + stain * 0.6) * h, k = p * 4;
+        px[k] = lerp(168 + skin * 60, 98 + skin * 50, stain) * light + gleam * 230;
+        px[k + 1] = lerp(140 + skin * 60, 3, stain) * light + gleam * 190;
+        px[k + 2] = lerp(122 + skin * 55, 6, stain) * light + gleam * 175;
+        px[k + 3] = 255 * a;
+    }
+    c.putImageData(img, 0, 0);
+    can.style.cssText = `position:absolute;left:0;top:0;width:${W / q}px;height:${H / q}px;pointer-events:none;opacity:0;will-change:transform;filter:drop-shadow(0 0 ${u * 0.16}px #000)`;
+    return can;
+}
+async function makeHand(settled) {
+    const sw = handGate.clientWidth, sh = handGate.clientHeight, u = Math.min(sh * 0.68, sw * 0.95, 540) / 2.4, q = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(480000 / (sw * sh))), W = Math.ceil(sw * q), H = Math.ceil(sh * q), one = u * q;
+    const can = document.createElement('canvas'); can.width = W; can.height = H;
+    can.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+    const thick = new Float32Array(W * H), when = new Float32Array(W * H).fill(99), bright = new Float32Array(W * H);
+    const wetten = (p, h, t) => { if (h > thick[p]) thick[p] = h; if (t < when[p]) when[p] = t; };
+    const blob = (x, y, rx, ry, h, t) => { for (let j = Math.max(0, Math.floor(y - ry)); j <= Math.min(H - 1, y + ry); j++) for (let i = Math.max(0, Math.floor(x - rx)); i <= Math.min(W - 1, x + rx); i++) { const d = 1 - ((i - x) / rx) ** 2 - ((j - y) / ry) ** 2; if (d > 0) wetten(j * W + i, Math.sqrt(d) * h, t); } };
+    // Where it lands, and how it slides: it sticks, slips, sticks
+    const cx = W * (W > H ? 0.6 : 0.56), cy = H * 0.05 + 1.72 * one, way = H - cy + 1.95 * one, path = [0];
+    for (let i = 1; i <= 300; i++) path.push(path[i - 1] + 0.1 + 2.4 * handNoise(i * 0.045, 5.5) ** 3 + (i / 300) ** 3 * 0.8);
+    const HOLD = 0.5, SLIDE = 3, slid = t => { const k = clamp((t - HOLD) / SLIDE, 0, 1) * 300, i = Math.min(299, Math.floor(k)); return lerp(path[i], path[i + 1], k - i) / path[300] * way; };
+    const drift = s => Math.sin(s / one * 1.1) * 0.05 * one, reach = new Float32Array(Math.ceil(way) + 2);
+    for (let s = 0, t = 0; s < reach.length; s++) { while (t < HOLD + SLIDE && slid(t) < s) t += 0.01; reach[s] = t; }
+    const at = s => reach[clamp(Math.floor(s), 0, reach.length - 1)];
+    // The blood squeezed out around it
+    for (let j = Math.max(0, Math.floor(cy - 1.9 * one)); j < Math.min(H, cy + 0.9 * one); j++, await breath()) for (let i = Math.max(0, Math.floor(cx - 1.2 * one)); i < Math.min(W, cx + 0.9 * one); i++) {
+        const x = (i - cx) / one, y = (j - cy) / one, d = handShape(x, y), rim = 0.02 + 0.05 * handNoise(x * 9, y * 9);
+        if (d < rim) wetten(j * W + i, lerp(0.1 + 0.3 * handCloud(x * 8, y * 8), 0.55 * Math.sqrt(clamp((rim - d) / 0.05, 0, 1)), smooth(-0.09, -0.01, d)), 0);
+    }
+    for (let k = 0; k < 90; k++) { // and thrown out
+        const a = rand(0, PI2), far = (0.5 + Math.random() ** 1.7 * 1.9) * one, x = cx + Math.cos(a) * far, y = cy - 0.45 * one + Math.sin(a) * far, r = (0.006 + Math.random() ** 4 * 0.045) * one + 0.5;
+        const long = r * rand(1.2, 3.6), size = Math.ceil(long + r), ca = Math.cos(a), sa = Math.sin(a);
+        for (let j = Math.max(0, Math.floor(y - size)); j <= Math.min(H - 1, y + size); j++) for (let i = Math.max(0, Math.floor(x - size)); i <= Math.min(W - 1, x + size); i++) {
+            const v = (i - x) * ca + (j - y) * sa, d = 1 - (v / (v > 0 ? long : r)) ** 2 - (((j - y) * ca - (i - x) * sa) / (r * (v > 0 ? 1 - v / long * 0.6 : 1))) ** 2; // a drop with a tail, pointing away
+            if (d > 0) wetten(j * W + i, Math.sqrt(d) * (0.45 + r / one * 9), 0.02 + far / one * 0.03);
+        }
+    }
+    // The trail: a stripe for each finger, and a thin film from the palm
+    const tc = Math.cos(HAND_TILT), ts = Math.sin(HAND_TILT), stripes = FINGERS.map(f => ({ x: cx + (f[4] * tc - f[5] * ts) * one, y: cy + (f[5] * tc + f[4] * ts) * one, r: f[6] * one, w: 1 }));
+    stripes.push({ x: cx, y: cy - 0.3 * one, r: 0.45 * one, w: 0.42, film: true });
+    for (const [n, f] of stripes.entries()) {
+        for (let j = Math.max(0, Math.floor(f.y)); j < H; j++, await breath()) {
+            const s = j - f.y, mid = f.x + drift(s), far = s / (H - f.y), t = at(s - f.r * 2);
+            for (let i = Math.max(0, Math.floor(mid - f.r)); i <= Math.min(W - 1, mid + f.r); i++) {
+                const across = Math.abs(i - mid) / f.r, hair = handNoise(i / one * 42 + n * 31, s / one * 0.7), gap = handNoise(i / one * 15 + n * 17, s / one * 2.2), left = hair * 0.65 + gap * 0.5 - 0.12 - far * 0.38;
+                if (left > 0) wetten(j * W + i, Math.min(0.75, (0.14 + left * 0.7) * (0.6 + 0.6 * across ** 4)) * f.w * smooth(1.02, 0.9, across), t);
+            }
+        }
+    }
+    const drip = (x, y, len, r, t0, h = 0.5) => { // quick at first, then it hangs
+        const time = 0.9 + len / q / 45;
+        for (let s = 0; s <= len; s += 0.6) { const f = s / len; blob(x + Math.sin(s * 0.05 / q + x) * 0.6 * q, y + s, r * (1.05 - f * 0.5), r * 1.2, h * (0.9 - f * 0.25), t0 + time * f ** 1.7); }
+        for (let k = 0; k < 4; k++) blob(x + Math.sin(len * 0.05 / q + x) * 0.6 * q, y + len - k * r * 0.5, r * (1 - k * 0.12), r * (1.7 - k * 0.2), h * 1.35, t0 + time);
+        blob(x, y, r * 2.2, r * 1.6, h, t0);
+    };
+    // The words soak it up and drip. Each letter is drawn again where it stands
+    await settled; // the words fade in with a small movement first
+    const ink = document.createElement('canvas'); ink.width = W; ink.height = H;
+    const c = ink.getContext('2d', { willReadFrequently: true }), box = handGate.getBoundingClientRect(), letters = [];
+    const soon = x => 0.12 + Math.abs(x - cx) / W * 1.1;
+    for (const [node, soak] of [[handGate.querySelector('h2'), 0.9], [$('gate-btn'), 0.42], [handGate.querySelector('small'), 0.5]]) {
+        const style = getComputedStyle(node), size = parseFloat(style.fontSize) * q, text = [...node.childNodes].find(n => n.nodeType === 3), range = document.createRange();
+        c.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
+        for (let i = 0; i < text.length; i++) {
+            if (!text.data[i].trim()) continue;
+            range.setStart(text, i); range.setEnd(text, i + 1);
+            const r = range.getBoundingClientRect(), m = c.measureText('M'), up = m.fontBoundingBoxAscent ?? size * 0.8, down = m.fontBoundingBoxDescent ?? size * 0.2, x = (r.left - box.left) * q, y = (r.top - box.top) * q, high = r.height * q;
+            c.fillText(text.data[i], x, y + (high - up - down) / 2 + up);
+            letters.push({ x, y, w: r.width * q, h: high, soak, big: size > 24 * q });
+        }
+    }
+    const mask = c.getImageData(0, 0, W, H).data, inked = (i, j) => mask[(j * W + i) * 4 + 3];
+    for (const l of letters) {
+        await breath();
+        const x0 = Math.max(1, Math.floor(l.x)), x1 = Math.min(W - 2, Math.ceil(l.x + l.w)), y0 = Math.max(1, Math.floor(l.y)), y1 = Math.min(H - 2, Math.ceil(l.y + l.h)), t0 = soon(l.x);
+        for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+            const a = inked(i, j) / 255, n = handCloud(i / q * 0.09, j / q * 0.05);
+            if (a < 0.15 || n > l.soak * 0.62 + 0.12 * (j - y0) / l.h) continue;
+            const p = j * W + i, t = t0 + n * 1.3 + (j - y0) / l.h * 0.5;
+            if (t < when[p] || !bright[p]) { bright[p] = a; wetten(p, 0.2 + a * 0.35, t); }
+        }
+        for (let k = l.big ? rand(0, 2.3) : rand(0, 1.15); k > 1; k--) {
+            const x = Math.floor(rand(x0, x1));
+            let y = y1; while (y > y0 && inked(x, y) < 128) y--;
+            if (y > y0) drip(x, y - 1, (6 + Math.random() ** 2 * (l.big ? 58 : 22)) * q, (l.big ? rand(1.1, 2.3) : 0.9) * q, t0 + rand(0.7, 1.8));
+        }
+    }
+    const b = $('gate-btn').getBoundingClientRect(), bx = (b.left - box.left) * q, by = (b.top - box.top) * q, bw = b.width * q, bh = b.height * q;
+    for (let x = bx + 2 * q; x < bx + bw - 2 * q; x += 1.5) { // poured over the top edge of the button, gathered under the lower one
+        const n = handCloud(x / q * 0.045, 9), m = handCloud(x / q * 0.06, 21);
+        blob(x, by, 3 * q, (1.5 + n * n * 22) * q, 0.62, soon(x) + 0.35 + n * 0.3); if (m > 0.4) blob(x, by + bh, 3 * q, (m - 0.33) * 17 * q, 0.6, soon(x) + 1.3 + m * 0.4);
+    }
+    for (let x = bx + rand(6, 16) * q; x < bx + bw - 5 * q; x += rand(9, 40) * q) {
+        const long = Math.random() < 0.3; drip(x, by + 2 * q, (long ? rand(0.8, 1.7) * bh : rand(8, 24) * q), rand(1.2, 2.8) * q, soon(x) + rand(0.5, 1.2), 0.62);
+        if (Math.random() < 0.7) drip(x + rand(3, 9) * q, by + bh, (6 + Math.random() ** 1.6 * 80) * q, rand(1.2, 3) * q, soon(x) + rand(1.5, 2.6), 0.6);
+    }
+    // Light it
+    const ctx = can.getContext('2d'), img = ctx.createImageData(W, H), px = img.data, STEP = 30, order = Array.from({ length: 9 * STEP }, () => []), clear = new Uint8Array(W * H);
+    const soft = new Float32Array(W * H);
+    for (let j = 1; j < H - 1; j++) for (let i = 1, p = j * W + 1; i < W - 1; i++, p++) soft[p] = thick[p] * 0.44 + (thick[p - 1] + thick[p + 1] + thick[p - W] + thick[p + W]) * 0.14;
+    for (let j = 1; j < H - 1; j++, await breath()) for (let i = 1, p = j * W + 1; i < W - 1; i++, p++) {
+        const t = soft[p];
+        if (t < 0.05) continue;
+        let late = when[p]; if (late > 90) late = Math.min(when[p - 1], when[p + 1], when[p - W], when[p + W]);
+        const nx = (soft[p - 1] - soft[p + 1]) * 2.6, ny = (soft[p - W] - soft[p + W]) * 2.6, l = Math.sqrt(nx * nx + ny * ny + 1), deep = Math.min(1, t), lit = bright[p], k = p * 4;
+        const gleam = Math.max(0, (-nx * 0.25 - ny * 0.62 + 0.74) / l) ** 26 * 0.75 * Math.min(1, deep * 1.3), body = 0.82 - ny / l * 0.5;
+        px[k] = (lerp(118, 176, lit) - 62 * deep) * body + gleam * 230; px[k + 1] = (9 - 6 * deep) * body + gleam * 195; px[k + 2] = (11 - 5 * deep) * body + gleam * 180;
+        const word = 1 - 0.55 * smooth(bx + bw * 0.1, bx + bw * 0.24, i) * smooth(bx + bw, bx + bw * 0.84, i) * smooth(by, by + bh * 0.3, j) * smooth(by + bh, by + bh * 0.72, j); // the words on the button stay readable
+        clear[p] = Math.max(Math.min(1, (t - 0.05) * 3.4) * 245 * word, lit * 235);
+        order[clamp(Math.ceil(late * STEP), 0, order.length - 1)].push(p);
+    }
+    let done = 0;
+    return {
+        can, hand: await drawHand(u),
+        wet(t) { // true while there is more to come
+            const to = Math.min(order.length, Math.floor(t * STEP) + 1);
+            if (to > done) { for (; done < to; done++) for (const p of order[done]) px[p * 4 + 3] = clear[p]; ctx.putImageData(img, 0, 0); }
+            return done < order.length;
+        },
+        place(t) {
+            const s = slid(t), near = t < 0 ? 1 + (-t / 0.09) * 0.7 : 1 + 0.035 * Math.exp(-t * 14), shiver = t > HOLD && t < HOLD + SLIDE ? Math.sin(t * 61) * 0.4 : 0;
+            this.hand.style.opacity = t < 0 ? 1 + t / 0.09 : 1;
+            this.hand.style.transformOrigin = `${1.15 * u}px ${1.5 * u}px`;
+            this.hand.style.transform = `translate(${(cx + drift(s)) / q - 1.15 * u + shiver}px, ${(cy + s) / q - 1.85 * u}px) scale(${near})`;
+            return t < HOLD + SLIDE;
+        }
+    };
+}
+(() => {
+    let waited = 0, made = null, start = 0, size = '', busy = false;
+    const drop = () => { made?.can.remove(); made?.hand.remove(); made = null; };
+    const make = async () => { if (busy) return; busy = true; const at = innerWidth + 'x' + innerHeight, one = await makeHand(document.fonts.ready.then(() => new Promise(r => setTimeout(r, Math.max(0, 1700 - waited * 1000))))); busy = false; drop(); if (hall.on) return; made = one; size = at; handGate.append(made.can, made.hand); };
+    const slam = () => {
+        const mild = calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!mild) {
+            handGate.animate([[0, 0, 0], [-13, 9, -0.7], [11, -8, 0.6], [-8, 5, -0.4], [5, -3, 0.2], [0, 0, 0]].map(([x, y, r]) => ({ transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(${x ? 1.03 : 1})` })), { duration: 420, easing: 'ease-out' });
+            handGate.animate([{ filter: 'brightness(2.4) contrast(1.3)' }, { filter: 'brightness(0.35)', offset: 0.3 }, { filter: 'none' }], { duration: 650 });
+        }
+        if (!navigator.userActivation?.hasBeenActive) return; // browsers allow no sound or buzz before the first touch
+        navigator.vibrate?.([90, 40, 160]);
+        audio.init(); audio.play('slamHit', { vol: 1.3 }); audio.play('slamDoor', { vol: 0.8 }); audio.play('crunch', { vol: 0.7, delay: 0.05 }); audio.play('drag', { vol: 0.5, rate: 0.7, delay: 0.6 });
+    };
+    const show = now => {
+        if (hall.on || !made) return;
+        const t = (now - start) / 1000, moving = made.place(t);
+        if (t >= 0 && !made.hit) { made.hit = true; slam(); }
+        const more = t >= 0 ? made.wet(t) : true;
+        if (!moving) made.hand.style.opacity = 0;
+        if (moving || more) requestAnimationFrame(show);
+    };
+    const watch = setInterval(() => {
+        if (hall.on) { clearInterval(watch); return; }
+        const loader = document.getElementById('loader');
+        if (document.hidden || (loader && !loader.classList.contains('gone')) || start) return;
+        waited += 0.1;
+        if (waited > 0.3 && !busy && (!made || size !== innerWidth + 'x' + innerHeight)) make();
+        if (waited > HAND_AFTER && made && !busy) { start = performance.now() + 90; requestAnimationFrame(show); }
+    }, 100);
+    addEventListener('resize', () => { // the phone was turned: the words have moved, so the blood on them has too
+        if (hall.on || !start || performance.now() < start) return;
+        const at = start; drop(); start = 1;
+        clearTimeout(make.later); make.later = setTimeout(async () => { if (hall.on) return; await make(); if (!made) return; made.hit = true; start = at; requestAnimationFrame(show); }, 150);
+    });
+})();
 
 // ---------- Install as an app ----------
 // Works when the game is served from a web address (https). Opened as a plain file, it is simply not offered

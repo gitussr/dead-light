@@ -13,7 +13,7 @@ let bestTime = parseInt(store.get('best_time', '0'), 10) || 0;
 let bestSector = parseInt(store.get('best_sector', '1'), 10) || 1;
 let bestRun = parseInt(store.get('best_run', '0'), 10) || 0;
 const freshPlayer = () => ({ state: 'up', yaw: 0, pitch: 0, stamina: 100, tired: false, sanity: 100, battery: 100, light: true, bob: 0, crouch: 0, hidden: null, noise: 0, moving: false, running: false,
-    air: 0, fall: 0, exposure: 0.5, flashFail: 0, cold: 0, shake: 0, lookX: 0, lookY: 0, noteOpen: false, holdTime: 0, holdTarget: null, heart: 0, glow: null, death: null, question: null });
+    air: 0, fall: 0, exposure: 0.5, flashFail: 0, cold: 0, shake: 0, lookX: 0, lookY: 0, noteOpen: false, holdTime: 0, holdTarget: null, heart: 0, bpm: 68, beat: 9, trace: new Float32Array(64), shouted: -99, glow: null, death: null, question: null });
 everyone.forEach(p => Object.assign(p, freshPlayer()));
 // ---------- Coins, secrets and the vending machine ----------
 const PRICE = { drink: 3, bar: 8 }, MAX_BARS = 2;
@@ -326,6 +326,14 @@ class Hunter {
 }
 
 // ---------- Jumpscares that are only in your head ----------
+// A ghost shows itself: the heart jumps. If it is pounding already, the player says so out loud, but seldom enough to stay funny
+function fright(jump, wait) {
+    const p = P;
+    p.bpm = Math.min(188, p.bpm + jump);
+    if (p.bpm < 118 || clock - p.shouted < 75) return;
+    p.shouted = clock;
+    after(wait, () => { if (p.state === 'up' && phase === 'play') audio.shout(); });
+}
 function vanish(hit) {
     if (!phantom) return;
     phantom.body.group.visible = false;
@@ -384,7 +392,7 @@ function bigScare(kind) {
         g.visible = true;
         body.pose(0, 0);
         phantom.mode = kind;
-        if (kind === 'rush') audio.scream(x, z, 1.1, body.kind);
+        if (kind === 'rush') { audio.scream(x, z, 1.1, body.kind); P.bpm = Math.min(188, P.bpm + 25); }
         else { audio.hush(2.6); audio.play('violins', { vol: 0.42 }); }
         return true;
     }
@@ -397,7 +405,7 @@ function updatePhantom(dt) {
     if (mode === 'stand') {
         body.animate(dt, 0, { jaw: 0.3 });
         if (d < 7 || phantom.t > 0.9) { // a glimpse, then darkness
-            blackout = Math.max(blackout, 0.5); audio.sting(); vanish(false); }
+            blackout = Math.max(blackout, 0.5); audio.sting(); vanish(false); fright(42, 0.3); }
     } else if (mode === 'rush') {
         const step = 13 * dt;
         p.x += (pos.x - p.x) / d * step; p.z += (pos.z - p.z) / d * step;
@@ -426,6 +434,7 @@ function slam() {
     phantom.body.group.position.y = 0;
     phantom.body.pose(0, 0);
     audio.jumpscare(phantom.body.kind, false);
+    fright(65, 0.6); // once it has gone again
 }
 
 function smallScare() {
@@ -799,6 +808,18 @@ function die(body, reason) {
         if (t > bestTime) { bestTime = t; store.set('best_time', t); }
     }
 }
+// What the last screen says. Some are only for the one that got you
+const EPITAPHS = ['GRAVE MISTAKE', 'YOU GOT GHOSTED', 'WATT A WAY TO GO', 'REST IN PIECES', 'LIGHTS OUT', 'DEAD BATTERY', 'TOMB IT MAY CONCERN', 'OVER YOUR DEAD BODY', 'SCREAM ON, SCREAM OFF', 'BOO HOO', 'YOU DIED. RE-VOLT?', 'DYING TO MEET YOU'];
+const OWN_EPITAPHS = {
+    grudge: ['SHE HELD A GRUDGE', 'PEEK-A-BOO, YOU LOSE', 'BENT OUT OF SHAPE'], silbon: ['HE BLEW IT. YOU TOO', 'BAGGED AND TAGGED'], kuchisake: ['PRETTY DEAD', 'CUT SHORT'],
+    mary: ['BLOODY HELL, MARY', 'BAD REFLECTION ON YOU'], smiling: ['DIED LAUGHING', 'GRIN AND BURY IT'], drowned: ['IN TOO DEEP', 'DEAD IN THE WATER'],
+    still: ['STILL DEAD', 'DEAD STILL'], listener: ['DEAD QUIET', 'NOW HEAR DIES'], stalker: ['DEAD END', 'STALK ABOUT BAD LUCK']
+};
+let lastEpitaph = '';
+function epitaph(kind) {
+    const own = OWN_EPITAPHS[kind];
+    return lastEpitaph = pick((own && Math.random() < 0.6 ? own : EPITAPHS).filter(t => t !== lastEpitaph));
+}
 // It grabs you, screams in your face, then bites
 function updateDeath(dt) {
     const s = P.death, b = s.body;
@@ -832,7 +853,7 @@ function updateDeath(dt) {
         if (standing().length) return;
         const rows = def().endless ? [['Sector', `${sector} / 999`], ['Best sector', bestSector], ['Fuses', count], ['Best fuses', bestFuses], ['Time', fmt(levelTime)], ['Best time', fmt(bestTime)]]
             : [['Level', def().final ? '!' : levelId], [def().final ? 'Distance' : def().goalName, def().final ? `${Math.round(clamp(-pos.z, 0, RUN_LENGTH))} m` : `${count} / ${def().goal[1]}`]];
-        after(1.3, () => endScreen('YOU DIED', s.reason, rows, '#ef4444', 'TRY AGAIN', levelId));
+        after(1.3, () => endScreen(epitaph(b.kind), s.reason, rows, '#ef4444', 'TRY AGAIN', levelId));
     }
 }
 let retryLevel = 0;
@@ -855,7 +876,7 @@ function endScreen(title, text, rows, color, button, next) {
         box.append(a, b);
         return box;
     }));
-    $('retry-btn').textContent = button;
+    $('retry-btn').lastChild.data = button; // the last thing in it is its word
     $('gameover-screen').classList.remove('hidden');
 }
 
@@ -1137,12 +1158,34 @@ function updateSound(dt) { // both players share the speakers, so it follows the
     audio.body(dt, { tired: P.tired, scared: close, hidden: P.hidden, sanity: P.sanity });
     audio.fade(audio.chaseGain, hunted ? 0.04 + close * 0.1 : 0, 0.4);
 }
+function drawHeart() {
+    const can = ui['heart-line'], box = ui['heart-box'], c = can.getContext('2d'), n = P.trace.length, w = can.width, h = can.height, hump = (at, wide, tall) => tall * Math.exp(-(((P.beat - at) / wide) ** 2)), fast = P.bpm > 118;
+    P.trace.copyWithin(0, 1);
+    P.trace[n - 1] = P.state !== 'up' ? 0 : hump(0.02, 0.014, -0.22) + hump(0.06, 0.018, 1) + hump(0.105, 0.018, -0.42) + hump(0.24, 0.04, 0.24);
+    c.clearRect(0, 0, w, h);
+    c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = fast ? '#ff3b26' : P.bpm > 92 ? '#ffb52e' : '#e8d5b5';
+    c.beginPath();
+    for (let i = 0; i < n; i++) c.lineTo(i / (n - 1) * (w - 8) + 2, h * (0.62 - P.trace[i] * 0.52));
+    c.stroke();
+    c.fillStyle = c.strokeStyle; c.beginPath(); c.arc(w - 6, h * (0.62 - P.trace[n - 1] * 0.52), 4.5, 0, Math.PI * 2); c.fill();
+    box.style.setProperty('--thump', Math.exp(-P.beat * 9).toFixed(2));
+    box.classList.toggle('near', P.bpm > 92 && !fast); box.classList.toggle('seen', fast);
+    ui['heart-bpm'].textContent = Math.round(P.bpm);
+}
 function updateAtmosphere(dt) {
     const nearD = Math.min(Infinity, ...hunters.filter(h => !h.busy).map(h => dist2(h.p, pos)));
     const danger = clamp(1 - (nearD - 2) / 20, 0, 1);
     ui['danger-vignette'].style.opacity = (danger * 0.75).toFixed(2);
-    P.heart -= dt;
-    if (danger > 0.1 && P.heart <= 0) { audio.heartbeat(0.12 + danger * 0.35); P.heart = 1.25 - danger * 0.8; }
+    // The heart: calm at 65, near 180 with something at your heels. It races at once and settles slowly
+    const up = P.state === 'up', want = !up ? 0 : Math.min(182, 64 + danger * 46 + (hunters.some(h => h.state === 'chase' && !h.busy) ? 44 : 0) + (escape ? 40 : 0) + (P.running ? 18 : 0) + (1 - P.sanity / 100) * 20 + (phantom?.mode || grudge?.mode === 'rush' ? 26 : 0));
+    P.bpm += (want - P.bpm) * Math.min(1, dt * (want > P.bpm ? 0.9 : up ? 0.16 : 3));
+    P.heart -= dt; P.beat += dt;
+    if (up && P.heart <= 0) {
+        P.heart = 60 / Math.max(50, P.bpm); P.beat = 0;
+        const loud = Math.max(danger, (P.bpm - 88) / 90);
+        if (loud > 0.05) audio.heartbeat(0.12 + Math.min(1, loud) * 0.35);
+    }
+    drawHeart();
     const mad = 1 - P.sanity / 100;
     fx.warp = mad * mad * 0.9;
     fx.desat = mad * 0.55;
@@ -1496,7 +1539,7 @@ $('gate-btn').onclick = () => {
     ($('continue-btn').style.display === 'none' ? $('play-btn') : $('continue-btn')).focus({ preventScroll: true, focusVisible: false });
 };
 
-let lastFrame = performance.now(), slowFrames = 0;
+let lastFrame = performance.now(), slowFrames = 0, gateFrames = 0;
 function frame(now) {
     requestAnimationFrame(frame);
     const ms = now - lastFrame;
@@ -1509,6 +1552,7 @@ function frame(now) {
     if (gameState === 'playing') { tick(dt); updateTouch(); }
     else if (gameState === 'title') updateTitle(dt);
     else if (gameState === 'over') audio.music(dt, 38.89);
+    if (!hall.on && ++gateFrames > 20) return; // behind the first page there is nothing to see yet
     draw(now / 1000);
 }
 showTitle();

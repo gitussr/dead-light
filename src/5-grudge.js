@@ -111,7 +111,7 @@ function updateGrudge(dt) {
         body.peek = out * Math.sign(nx * Math.cos(yaw) - nz * Math.sin(yaw));
         body.animate(dt, 0, { jaw: G.seen > 0.6 ? 0.5 : 0.05 });
         if (G.t > 0.3 && onScreen(G.p, 0.1)) {
-            if (!G.seen) { audio.hush(1.6); audio.play('violins', { vol: 0.4 }); audio.play('idle_grudge', { out: audio.ctx && audio.at(G.p.x, G.p.z, 1.7), vol: 1.6 }).s.stop(audio.ctx.currentTime + 2.2); }
+            if (!G.seen) { fright(48, 1.1); audio.hush(1.6); audio.play('violins', { vol: 0.4 }); audio.play('idle_grudge', { out: audio.ctx && audio.at(G.p.x, G.p.z, 1.7), vol: 1.6 }).s.stop(audio.ctx.currentTime + 2.2); }
             G.seen += dt;
         }
         if (!G.seen && G.t > 6) { hideGrudge(rand(6, 14)); return; } // nobody looked. She tries again

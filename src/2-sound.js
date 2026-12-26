@@ -181,7 +181,19 @@ const BANK = {
     steam: () => air(2.6, [[0, 4200], [1, 1800]], 3200, [[0, 0], [0.04, 1], [0.6, 0.6], [1, 0]]),
     paper: () => { const a = track(0.45); for (let i = 0; i < a.length; i++) a[i] = noise() * (Math.random() < 0.02 ? 1 : 0.15) * Math.sin(Math.PI * i / a.length); return level(filtered(a, 4200, 3500)); },
     drip: () => layer(0.5, [bubbles(0.4, 1, 900, 1700)], [struck(0.12, [[rand(1500, 2400), 0.02, 1]], 0.0006, 0.1), 0, 0.3]),
-    squeak: () => layer(0.4, ...[0, 0.13].map(t => [throat(0.13, { f0: [[0, 1700], [0.35, 2900], [1, 2000]], forms: [[2700, 4300, 6100, 8200]], amp: [[0, 0], [0.15, 1], [1, 0]], breath: 0.12, rough: 0.25, roughHz: 130, jitter: 0.02 }), t, 1])),
+    squeak: () => { // short, harsh chirps and small claws. A clean gliding note sounds like a person whistling
+        const a = track(0.6), n = 3 + Math.floor(rand(0, 3));
+        for (let c = 0, at = 0.01; c < n; c++) {
+            const secs = rand(0.028, 0.06), b = track(secs), top = rand(3900, 5600); let ph = 0, ph2 = 0, wob = 0;
+            for (let i = 0; i < b.length; i++) {
+                const t = i / b.length; wob += (noise() - wob) * 0.05;
+                const f = top * (1 - 0.4 * t) * (1 + wob * 0.9); ph += f / SR; ph2 += f * 0.53 / SR;
+                b[i] = (Math.tanh(2.5 * Math.sin(PI2 * ph)) * 0.5 + Math.tanh(2 * Math.sin(PI2 * ph2)) * 0.4 + noise() * 0.5) * (0.55 + 0.45 * Math.sin(PI2 * 210 * i / SR)) * Math.min(1, t * 9) * Math.pow(1 - t, 1.3);
+            }
+            mixIn(a, b, at, rand(0.5, 1)); at += secs + rand(0.02, 0.07);
+        }
+        return layer(0.75, [level(filtered(a, 3900, 2600)), 0, 0.8], [crackle(0.7, 16, 1500, 4200, 0.0018), 0.02, 0.45]);
+    },
     dig: () => layer(0.9, [crackle(0.8, 34, 240, 1100, 0.008), 0, 1], [air(0.7, 700, 600, [[0, 0], [0.3, 1], [1, 0]]), 0, 0.3]),
     pickup: () => layer(1.2, [struck(1.1, [[523, 0.35, 1], [1571, 0.2, 0.4], [2860, 0.1, 0.25]], 0.002, 0.2)], [struck(1, [[622, 0.35, 1], [1870, 0.18, 0.4]], 0.002, 0.1), 0.09, 0.8]),
     charge: () => layer(0.5, [struck(0.2, [[210, 0.02, 1], [1480, 0.02, 0.5]], 0.003, 0.6)], [buzz(0.3, 0.4), 0.1, 0.35]),
@@ -275,11 +287,14 @@ class AudioEngine {
             this.ears = this.filter('lowpass', 20000, 0.5);
             const limit = ctx.createDynamicsCompressor();
             limit.threshold.value = -5; limit.knee.value = 6; limit.ratio.value = 14; limit.attack.value = 0.002; limit.release.value = 0.12;
-            const ceiling = ctx.createWaveShaper(), shape = new Float32Array(2049);
-            for (let i = 0; i < 2049; i++) shape[i] = Math.tanh((i / 1024 - 1) * 1.6) * 0.9; // nothing ever gets past this, to protect ears
-            ceiling.curve = shape;
+            const ceiling = ctx.createWaveShaper(), bend = new Float32Array(4097), shape = new Float32Array(2049);
+            // Nothing ever gets past 0.95, to protect ears. Up to 0.6 it changes nothing at all, or high notes turn scratchy. It covers -2 to 2
+            for (let i = 0; i < 4097; i++) { const x = i / 1024 - 2, a = Math.abs(x); bend[i] = a < 0.6 ? x : Math.sign(x) * (0.6 + 0.35 * Math.tanh((a - 0.6) / 0.35)); }
+            for (let i = 0; i < 2049; i++) shape[i] = Math.tanh((i / 1024 - 1) * 1.6) * 0.9; // for the siren, which should be dirty
+            ceiling.curve = bend; ceiling.oversample = '4x';
+            const half = this.gain(0.5, ceiling);
             this.out = this.gain(this.volume); this.mute = this.gain(1);
-            this.master.connect(this.ears); this.ears.connect(limit); const even = this.gain(0.8); limit.connect(even); even.connect(ceiling); ceiling.connect(this.mute); this.dry = this.gain(1, ceiling); // skips the muffling, never the ceiling
+            this.master.connect(this.ears); this.ears.connect(limit); const even = this.gain(0.95); limit.connect(even); even.connect(half); this.duck = this.gain(1, this.mute); ceiling.connect(this.duck); this.dry = this.gain(1, half); // skips the muffling, never the ceiling
             this.mute.connect(this.out); this.out.connect(ctx.destination);
             this.under = this.gain(1); this.under.connect(this.master); // ambience, music and breathing: this is what falls silent before a scare
             this.echo = this.gain(0.5); this.wet = ctx.createConvolver(); this.echo.connect(this.wet); this.wet.connect(this.master);
@@ -446,13 +461,13 @@ class AudioEngine {
         this.nextOne = rand(5, 13);
         const a = rand(0, PI2), d = rand(9, 24), out = this.at(pos.x + Math.cos(a) * d, pos.z + Math.sin(a) * d, rand(0.5, 3));
         const [name, vol] = pick(this.bedDef.far);
-        this.play(name, { out, vol: vol * 1.5, rate: rand(0.82, 1.1) });
+        this.play(name, { out, vol: vol * (this.theme ? 0.6 : 1.5), rate: rand(0.82, 1.1) });
     }
 
     // ----- Music. It listens to the game: dread (0 to 1) is how close something is, chase is when it has seen you -----
     // Nothing near: a funeral tune in pieces, with long silences. Something near: a clock, two notes, and strings that never stop climbing.
     boxOut() { if (!this.box) { this.box = this.gain(1, this.under); this.box.connect(this.gain(0.16, this.underEcho)); } return this.box; }
-    note(name, f, base, vol, delay = 0) { return this.play(name, { out: this.boxOut(), vol: vol * (this.theme ? 0.35 : 1), rate: f / base, delay }); }
+    note(name, f, base, vol, delay = 0) { return this.play(name, { out: this.boxOut(), vol, rate: f / base, delay }); }
     music(dt, key, dread = 0, chase = false) {
         if (!this.ctx) return;
         const on = this.musicOn, p = (semi, oct) => key * Math.pow(2, oct + semi / 12);
@@ -460,7 +475,7 @@ class AudioEngine {
         const climb = !on ? 0 : chase ? 0.13 : Math.max(0, dread - 0.2) * 0.17;
         if (climb && !this.rise) this.rise = this.play('rising', { out: this.boxOut(), vol: 0, loop: true });
         if (this.rise) { this.fade(this.rise.g, climb, 0.9); this.rise.s.playbackRate.setTargetAtTime(1 + dread * 0.12 + (chase ? 0.12 : 0), this.ctx.currentTime, 2); }
-        if (!on) return;
+        if (!on || this.theme) return; // two tunes at once only fight each other
         if (chase !== this.chased) {
             this.chased = chase; this.beat = -1;
             if (chase) { this.note('brass', p(0, 0), 55, 0.6); this.play('stab', { out: this.boxOut(), vol: 0.35 }); this.beatIn = 0.5; }
@@ -533,19 +548,26 @@ class AudioEngine {
         const packed = typeof THEME_MP3 === 'string'; // inside the page, or fetched by boot.js
         this.themeWait = read(packed ? unpack(THEME_MP3) : themeFile).then(b => { this.themeBuf = b; });
         this.caughtWait = read(packed ? unpack(CAUGHT_MP3) : caughtFile).then(b => { this.caughtBuf = b; });
+        read(packed ? unpack(SHOUT_MP3) : shoutFile).then(b => { this.shoutBuf = b; });
     }
-    // The voice clip for the scare that ends the game. It goes past the ringing ears, so the words stay clear
-    caught() {
-        if (!this.ctx || !this.caughtBuf) return;
+    // The voice clips: one for the scare that ends the game, one for the player's own fright. They go past the ringing ears and the limiter, so the words stay clear.
+    // The game steps back while one plays: 0.95 * 0.3 of game and 0.7 of voice stay under 1. Above 1 the speakers crackle
+    caught() { this.speak(this.caughtBuf); }
+    shout() { this.speak(this.shoutBuf); }
+    speak(clip) {
+        if (!this.ctx || !clip) return;
         this.hushCaught();
-        const s = this.ctx.createBufferSource(), g = this.gain(0.85, this.mute);
-        s.buffer = this.caughtBuf; s.connect(g); s.start();
+        const s = this.ctx.createBufferSource(), g = this.gain(0.9, this.mute), t = this.ctx.currentTime;
+        s.buffer = clip; s.connect(g); s.start();
+        this.duck.gain.cancelScheduledValues(t); this.duck.gain.setValueAtTime(0.3, t);
+        this.duck.gain.setTargetAtTime(1, t + clip.duration, 0.4);
         const me = this.voice = { s, g };
         s.onended = () => { if (this.voice === me) this.voice = null; };
     }
-    hushCaught() { if (!this.voice) return; this.fade(this.voice.g, 0, 0.05); this.voice.s.stop(this.ctx.currentTime + 0.3); this.voice = null; }
+    hushCaught() { if (!this.voice) return; this.fade(this.voice.g, 0, 0.05); this.voice.s.stop(this.ctx.currentTime + 0.3); this.voice = null; this.fade(this.duck, 1, 0.3); }
     startTheme(part) { // returns when its big hit will land
-        const [from, to, hit] = [[0, 48.8, 15.21], [51.3, 79.1, 51.66]][part], t = this.ctx.currentTime + 0.05, s = this.ctx.createBufferSource(), g = this.gain(0.75, this.boxOut());
+        const [from, to, hit] = [[0, 48.8, 15.21], [51.3, 79.1, 51.66]][part], t = this.ctx.currentTime + 0.05, s = this.ctx.createBufferSource(), g = this.gain(0.8, this.under); // straight through, without the room echo
+        if (this.box) { const b = this.box; this.fade(b, 0, 0.15); setTimeout(() => b.disconnect(), 1200); this.box = null; this.rise = null; } // last notes of the other tune
         s.buffer = this.themeBuf; s.connect(g); s.start(t, from, to - from);
         const me = this.theme = { s, g };
         s.onended = () => { if (this.theme === me) this.theme = null; };

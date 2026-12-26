@@ -131,7 +131,7 @@ function updateVermin(dt) {
         r.t -= dt; r.scared -= dt;
         if (r.scared <= 0 && (d < 3.4 || (P.light && d < 7 && facing(r.p) > 0.95 && Math.random() < dt * 1.5))) {
             r.scared = 2.2; r.goal = ratGoal(r, true); r.t = 0;
-            audio.play('squeak', { out: audio.at(r.p.x, r.p.z, 0.1), vol: 0.55, rate: rand(0.9, 1.2) });
+            audio.play('squeak', { out: audio.at(r.p.x, r.p.z, 0.1), vol: 0.42, rate: rand(0.9, 1.15) });
         }
         if (!r.goal && r.t < 0) r.goal = ratGoal(r, r.scared > 0);
         const top = r.goal ? r.scared > 0 ? 4.6 : 1.9 : 0;
