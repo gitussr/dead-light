@@ -1529,16 +1529,8 @@ function showTitle() {
     $('continue-btn').style.display = unlocked ? '' : 'none';
     $('continue-level').textContent = `${LEVELS[unlocked].floor}: ${LEVELS[unlocked].name}`;
     $('play-btn').classList.toggle('main', !unlocked); // the big choice is whatever comes next for you
-    const locked = LEVELS.length - unlocked - 1;
-    $('levels').hidden = !unlocked;
-    $('levels').open = false;
-    $('locked-count').textContent = locked ? `· ${locked} locked` : '';
-    $('level-select').replaceChildren(...LEVELS.slice(0, unlocked + 1).map((l, i) => {
-        const b = document.createElement('button');
-        b.textContent = `${l.floor}: ${l.name}`;
-        b.onclick = () => start(i, true);
-        return b;
-    }));
+    $('floors-count').textContent = `${unlocked + 1} open · ${LEVELS.length - unlocked - 1} locked`;
+    $('floors-screen').classList.add('hidden');
     $('title-stats').textContent = [bestFuses && `Best sector: ${bestSector} (${bestFuses} fuses, ${fmt(bestTime)})`, bestRun && `Best full run: ${fmt(bestRun)}`, bestScore && `Best score: ${bestScore}`, `Coins: ${bag.coins}`, `Secrets: ${relicCount()} / ${RELICS.length}`].filter(Boolean).join('   |   ');
     buildLevel('title');
     everyone.forEach(p => { p.fx.fade = 0; });

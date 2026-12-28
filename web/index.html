@@ -17,7 +17,7 @@
     <meta property="og:image:alt" content="DEAD LIGHT: a hanging light bulb with a screaming face inside it">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="apple-mobile-web-app-title" content="DEAD LIGHT">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb seven haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.8.0", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb seven haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.9.0", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
     <meta name="author" content="Chiranjit Karmakar">
     <meta name="copyright" content="© 2026 Chiranjit Karmakar">
     <meta name="theme-color" content="#150203">
@@ -307,7 +307,7 @@
         #toast .letter { animation-duration: 0.55s; } /* these are gone again within a second */
         #title-screen.lit #title-buttons .btn { animation: ghost 0.9s ease-out backwards 0.7s; }
         #title-screen.lit #title-buttons .btn + .btn { animation-delay: 0.85s; } #title-screen.lit #title-buttons .btn + .btn + .btn { animation-delay: 1s; }
-        #title-screen.lit :is(#install-btn, .menu-tools, #title-stats, #levels, .made-by) { animation: ghost 0.9s ease-out backwards 1.15s; }
+        #title-screen.lit :is(#install-btn, .menu-tools, #title-stats, #floors-btn, .made-by) { animation: ghost 0.9s ease-out backwards 1.15s; }
         #pause-screen > :not(.title), #gameover-screen > :not(.title) { animation: ghost 0.7s ease-out backwards 0.35s; }
         #gameover-screen > .btn-row { animation-delay: 0.8s; }
         #gate small { animation: ghost 1.6s ease-out backwards 1.5s; }
@@ -373,15 +373,25 @@
         .options, .controls-bar { padding: 0 12px 10px; }
         .controls-bar { display: flex; flex-wrap: wrap; gap: 6px; }
         .key-chip { padding: 6px; font-size: 14px; color: #f0dccd; border: 1px solid #ffffff30; }
-        #levels { margin-top: 6px; background: #140505db; }
-        #levels[hidden] { display: none; }
-        #level-select { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 6px; }
-        #level-select button {
-            min-height: 44px; padding: 4px; background: #2b0f0a; border: 1px solid #a2553f;
-            font: 20px/1.1 'Metal Mania', monospace; letter-spacing: 1px; color: #ffe8d2;
+        #floors-btn, #floors-back { min-height: 44px; padding: 6px 14px; font: 600 15px/1.2 Barlow, sans-serif; color: #ffe2cc; background: #140505db; border: 1px solid #a2553f; cursor: pointer; }
+        #floors-btn { width: 100%; margin-top: 6px; } #floors-count { margin-left: 6px; font-weight: 500; color: #dcbfae; }
+        :is(#floors-btn, #floors-back):is(:hover, :focus-visible) { background: #5a1a10; border-color: #ffc145; color: #fff; }
+        /* Every floor, with an open or a closed padlock */
+        #floors-screen { background: radial-gradient(ellipse at 50% 0, #2c0806, #0a0203 70%); }
+        .floors-head { width: min(100%, 1000px); display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        #floors-title { font: 400 38px/1 'Metal Mania', monospace; letter-spacing: 1.5px; color: #ff6a4c; }
+        #level-select { width: min(100%, 1000px); display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+        #level-select button { display: flex; align-items: center; gap: 14px; min-height: 104px; padding: 10px 14px; text-align: left; background: #2b0f0a; border: 1px solid #a2553f; color: #ffe8d2; cursor: pointer; }
+        #level-select svg { flex: none; width: 34px; height: 41px; overflow: visible; color: #ffc145; }
+        #level-select :is(small, b, em) { display: block; } #level-select small { font: 600 13px/1.3 Barlow, sans-serif; color: #dcbfae; }
+        #level-select b { font: 400 25px/1.05 'Metal Mania', monospace; letter-spacing: 1px; } #level-select em { margin-top: 3px; font: 500 13px/1.25 Barlow, sans-serif; color: #e6c8b4; }
+        #level-select .locked { background: #0e0605; border-color: #4a2a22; color: #a08d80; cursor: not-allowed; } #level-select .locked :is(svg, small, em) { color: #9a8274; }
+        #level-select .open:is(:hover, :focus-visible) { background: #5a1a10; border-color: #ffc145; } #level-select .open:active { background: #1a0705; }
+        @media (max-width: 540px) { #level-select { gap: 6px; } #level-select button { min-height: 62px; padding: 5px 12px; } #level-select svg { width: 26px; height: 31px; } #level-select b { font-size: 21px; } #level-select em { margin-top: 0; } .floors-head { margin-bottom: 8px; } #floors-title { font-size: 30px; } }
+        @media (orientation: landscape) and (max-height: 500px) {
+            #floors-btn { min-height: 40px; } .floors-head { margin-bottom: 6px; } #floors-title { font-size: 28px; }
+            #level-select { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; } #level-select button { min-height: 78px; gap: 9px; padding: 5px 9px; } #level-select svg { width: 24px; height: 29px; } #level-select b { font-size: 19px; } #level-select em { font-size: 12px; margin-top: 1px; }
         }
-        #level-select button:hover { background: #5a1a10; border-color: #ffc145; }
-        #level-select button:active { background: #1a0705; }
         #title-stats {
             grid-area: stats; line-height: 1.45; font-size: 13px; color: #dcbfae; text-shadow: 0 1px 3px black;
         }
@@ -435,7 +445,7 @@
         @media (orientation: landscape) and (max-height: 345px) {
             #go-text { white-space: normal; } .overlay { padding-block: calc(8px + var(--safe-t)) calc(8px + var(--safe-b)); }
             #title-buttons .btn { min-height: 46px; padding-block: 2px; font-size: 21px; } #install-btn { min-height: 46px; } #install-btn svg { width: 25px; height: 42px; } #install-btn b { font-size: 18px; }
-            .btn small, #install-btn small { font-size: 12px; margin-top: 0; } #levels { margin-top: 4px; } #levels summary { min-height: 40px; padding-block: 9px 7px; }
+            .btn small, #install-btn small { font-size: 12px; margin-top: 0; } #floors-btn { margin-top: 4px; }
         }
         @media (orientation: landscape) and (min-height: 501px) and (max-height: 860px) { /* a laptop: the logo gives way first */
             #title-screen { padding-block: 14px; } .menu-layout { gap: 8px; } #title-text { min-height: 0; } #title-buttons { gap: 8px; } #title-buttons .btn { min-height: 64px; padding-block: 6px; }
@@ -820,10 +830,7 @@
                     </svg>
                     <span><b id="install-title">LET IT INTO YOUR PHONE</b><small id="install-sub">Install the game. Plays offline, full screen</small></span>
                 </button>
-                <details id="levels" hidden>
-                    <summary>CHOOSE FLOOR <span id="locked-count"></span></summary>
-                    <div id="level-select"></div>
-                </details>
+                <button id="floors-btn">ALL FLOORS <span id="floors-count"></span></button>
             </div>
             <div class="menu-tools">
                 <details id="options">
@@ -869,8 +876,13 @@
                 </details>
             </div>
             <div id="title-stats"></div>
-            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.8.0</a></p>
+            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.9.0</a></p>
         </div>
+    </div>
+
+    <div id="floors-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="floors-title">
+        <div class="floors-head"><h2 id="floors-title">ALL FLOORS</h2><button id="floors-back">BACK</button></div>
+        <div id="level-select"></div>
     </div>
 
     <div id="pause-screen" class="overlay hidden">
@@ -896,7 +908,7 @@
     <script>
 // The web version comes in parts, so the player sees the loader at once and how far along it is.
 // A download that goes quiet for a while is dropped and asked for again
-const SIZES = {'three.js': 603445, 'game.js': 561018, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
+const SIZES = {'three.js': 603445, 'game.js': 562868, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.earlyInstall = e; }); // the browser may offer this before the game is here to listen
 let themeFile = null, caughtFile = null, shoutFile = null; // the title music and the voice clips, which nobody has to wait for
 // Blood creeping along as the game loads. It is a map of how thick the blood lies: thick is nearly black, thin is red,
