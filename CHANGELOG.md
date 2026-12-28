@@ -4,6 +4,12 @@ The newest one is on top. `build.sh` reads its number from here and puts it on t
 
 For every change that goes online, add a new part on top: the last number goes up for a fix, the middle one for something new, the first one for a very big change.
 
+## v1.11.0 (2026-12-28)
+
+- The logo has a black and blood-red outline. On a phone held upright it is large and in the middle, the install phone sits above the buttons, and FLOORS, OPTIONS and HOW TO PLAY are smaller and on top
+- ENDLESS MAZE looks like a button: a brass frame, and yellow wallpaper behind the words
+- OPTIONS is a fuse box now: a volume slider with lamps and a face that opens its mouth, and levers for steady light, music, old TV lines and two players. The game remembers music and lines
+
 ## v1.10.0 (2026-12-28)
 
 - A calmer title screen. On a phone held upright: a smaller logo, the install phone at the top right, the corridor in the middle, and the buttons under the thumb

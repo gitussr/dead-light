@@ -361,7 +361,7 @@ class Workshop {
 }
 
 class AudioEngine {
-    constructor() { this.ctx = null; this.musicOn = this.wasOn = true; this.chased = false; this.volume = clamp(parseFloat(store.get('volume', '0.8')) || 0, 0, 1); this.bank = {}; this.asked = {}; this.waiting = {}; this.voices = new Map(); this.nextOne = 6; this.breathIn = 0;
+    constructor() { this.ctx = null; this.musicOn = this.wasOn = store.get('music', '1') !== '0'; this.chased = false; this.volume = clamp(parseFloat(store.get('volume', '0.8')) || 0, 0, 1); this.bank = {}; this.asked = {}; this.waiting = {}; this.voices = new Map(); this.nextOne = 6; this.breathIn = 0;
         this.small = matchMedia('(pointer: coarse)').matches; // a phone: lighter work, and fewer things at once
         this.rate = this.small ? 32000 : 44100; this.most = this.small ? 20 : 48; this.live = new Set(); this.afterlife = []; this.wokenAt = -1e9;
         this.shop = new Workshop(Math.min(2, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)));

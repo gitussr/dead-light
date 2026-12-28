@@ -1404,8 +1404,8 @@ document.addEventListener('mousemove', e => { if (!touchMode) look(e.movementX, 
 addEventListener('keydown', e => { if (!e.repeat) press(e); });
 function press(e) { // a real key, or a touch button standing in for one
     keys[e.code] = true;
-    if (e.code === 'KeyM') { audio.musicOn = !audio.musicOn; showToast(audio.musicOn ? 'MUSIC ON' : 'MUSIC OFF'); }
-    if (e.code === 'KeyV') $('scanlines').classList.toggle('off');
+    if (e.code === 'KeyM') { setMusic(!audio.musicOn); showToast(audio.musicOn ? 'MUSIC ON' : 'MUSIC OFF'); }
+    if (e.code === 'KeyV') setLines($('scanlines').classList.contains('off'));
     if (noteRead && ['KeyE', 'Enter', 'Space'].includes(e.code)) { e.preventDefault?.(); readOn(); return; }
     if (gameState !== 'playing' || phase !== 'play') return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'Slash', 'Enter'].includes(e.code)) e.preventDefault?.();
@@ -1547,7 +1547,7 @@ $('menu-btn').onclick = showTitle;
 $('two-box').onchange = e => { $('p2-keys').style.display = e.target.checked ? '' : 'none'; };
 document.querySelectorAll('.volume input').forEach((v, i, all) => {
     v.value = audio.volume * 100;
-    v.oninput = () => { audio.setVolume(v.value / 100); all.forEach(o => { o.value = v.value; }); };
+    v.oninput = () => { audio.setVolume(v.value / 100); all.forEach(o => { o.value = v.value; }); showVolume(); };
 });
 document.addEventListener('pointerover', e => { const b = e.target.closest?.('.btn, #level-select button:enabled'); if (b && !b.contains(e.relatedTarget)) audio.play('bones', { vol: 0.22, rate: 0.7, out: audio.dry }); });
 $('calm-box').checked = calm; document.body.classList.toggle('calm', calm);

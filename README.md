@@ -18,7 +18,7 @@ A first-person horror game that runs in the browser. Open `index.html` and play.
 - Except her: now and then a white face looks round a corner. Usually she runs. If she comes for you, only a locker keeps her off
 - Search drawers for coins and a small key; a locked box on every floor but the last hides a secret
 - Vending machines sell cold drinks (run without tiring) and protein bars (come back once after being caught)
-- One or two players (split screen, on one keyboard: Options, then "2 players")
+- One or two players (split screen, on one keyboard: Options, then "Two players")
 - FLOORS on the title screen shows which floors are open and which are still locked
 - The title screen plays parts of a recorded track (`src/theme.mp3`). Now and then, the scare that ends the game plays a voice clip (`src/caught.mp3`); the other times it is one of ten generated endings. Every other sound and piece of music is generated in code, in the background (web workers), so building them never freezes the game. Phones get lighter sound settings and a smaller copy of the track (`src/theme-small.mp3`)
 

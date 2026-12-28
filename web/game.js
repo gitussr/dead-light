@@ -397,7 +397,7 @@ class Workshop {
 }
 
 class AudioEngine {
-    constructor() { this.ctx = null; this.musicOn = this.wasOn = true; this.chased = false; this.volume = clamp(parseFloat(store.get('volume', '0.8')) || 0, 0, 1); this.bank = {}; this.asked = {}; this.waiting = {}; this.voices = new Map(); this.nextOne = 6; this.breathIn = 0;
+    constructor() { this.ctx = null; this.musicOn = this.wasOn = store.get('music', '1') !== '0'; this.chased = false; this.volume = clamp(parseFloat(store.get('volume', '0.8')) || 0, 0, 1); this.bank = {}; this.asked = {}; this.waiting = {}; this.voices = new Map(); this.nextOne = 6; this.breathIn = 0;
         this.small = matchMedia('(pointer: coarse)').matches; // a phone: lighter work, and fewer things at once
         this.rate = this.small ? 32000 : 44100; this.most = this.small ? 20 : 48; this.live = new Set(); this.afterlife = []; this.wokenAt = -1e9;
         this.shop = new Workshop(Math.min(2, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)));
@@ -6346,8 +6346,8 @@ document.addEventListener('mousemove', e => { if (!touchMode) look(e.movementX, 
 addEventListener('keydown', e => { if (!e.repeat) press(e); });
 function press(e) { // a real key, or a touch button standing in for one
     keys[e.code] = true;
-    if (e.code === 'KeyM') { audio.musicOn = !audio.musicOn; showToast(audio.musicOn ? 'MUSIC ON' : 'MUSIC OFF'); }
-    if (e.code === 'KeyV') $('scanlines').classList.toggle('off');
+    if (e.code === 'KeyM') { setMusic(!audio.musicOn); showToast(audio.musicOn ? 'MUSIC ON' : 'MUSIC OFF'); }
+    if (e.code === 'KeyV') setLines($('scanlines').classList.contains('off'));
     if (noteRead && ['KeyE', 'Enter', 'Space'].includes(e.code)) { e.preventDefault?.(); readOn(); return; }
     if (gameState !== 'playing' || phase !== 'play') return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'Slash', 'Enter'].includes(e.code)) e.preventDefault?.();
@@ -6489,7 +6489,7 @@ $('menu-btn').onclick = showTitle;
 $('two-box').onchange = e => { $('p2-keys').style.display = e.target.checked ? '' : 'none'; };
 document.querySelectorAll('.volume input').forEach((v, i, all) => {
     v.value = audio.volume * 100;
-    v.oninput = () => { audio.setVolume(v.value / 100); all.forEach(o => { o.value = v.value; }); };
+    v.oninput = () => { audio.setVolume(v.value / 100); all.forEach(o => { o.value = v.value; }); showVolume(); };
 });
 document.addEventListener('pointerover', e => { const b = e.target.closest?.('.btn, #level-select button:enabled'); if (b && !b.contains(e.relatedTarget)) audio.play('bones', { vol: 0.22, rate: 0.7, out: audio.dry }); });
 $('calm-box').checked = calm; document.body.classList.toggle('calm', calm);
@@ -6698,10 +6698,12 @@ function torch(w, h, q, r0) { // a heavy old one: tail, grip, barrel, flared hea
 }
 // A corridor, worked out per point once: which wall, how far. Walking is then only a matter of adding
 function corridor(w, h) {
-    const W = Math.round(w * 0.8), H = Math.round(h * 0.8), can = newCanvas(W, H), c = can.getContext('2d'), img = c.createImageData(W, H), far = new Float32Array(W * H), kind = new Uint8Array(W * H), side = new Float32Array(W * H), edge = new Float32Array(W * H), vx = W * 0.74, vy = H * 0.5;
+    const W = Math.round(w * 0.8), H = Math.round(h * 0.8), can = newCanvas(W, H), c = can.getContext('2d'), img = c.createImageData(W, H), far = new Float32Array(W * H), kind = new Uint8Array(W * H), side = new Float32Array(W * H), edge = new Float32Array(W * H), rim = new Float32Array(W * H), paper = new Float32Array(W * H), vx = W * 0.74, vy = H * 0.5;
     for (let j = 0, p = 0; j < H; j++) for (let i = 0; i < W; i++, p++) {
         const dx = (i - vx) / H * 1.5 || 1e-4, dy = (j - vy) / H * 1.5 || 1e-4, a = 0.62 / Math.abs(dx), b = 0.5 / Math.abs(dy);
-        far[p] = Math.min(a, b); kind[p] = a < b ? (dx < 0 ? 0 : 1) : dy < 0 ? 2 : 3; side[p] = a < b ? dy * a : dx * b; edge[p] = clamp(torn(i / 0.8, j / 0.8, w, h, 14, 6), 0, 1);
+        far[p] = Math.min(a, b); kind[p] = a < b ? (dx < 0 ? 0 : 1) : dy < 0 ? 2 : 3; side[p] = a < b ? dy * a : dx * b; const e = torn(i / 0.8, j / 0.8, w, h, 14, 6); edge[p] = clamp(e, 0, 1);
+        rim[p] = e < 4.5 ? (j < H / 2 ? 0.95 : 0.6) * (0.7 + handNoise(i * 0.5, j * 0.5) * 0.5) : e < 6.5 ? 0.02 : 0; // a worn brass frame, lit from above, and the gap behind it: this is a thing you can press
+        paper[p] = (1 - smooth(0.3, 0.62, i / W)) * (0.4 + (i / 0.8 % 13 < 6 ? 0.07 : 0) - handCloud(i * 0.05, j * 0.07) * 0.2); // the yellow wallpaper behind the words
     }
     let gone = 0, near = 15;
     return { can, draw(dt, hot, t) {
@@ -6716,6 +6718,7 @@ function corridor(w, h) {
             } else if (kind[p] === 2) { const panel = Math.abs(s) < 0.2 && in2 > 0.34 && in2 < 0.66; r = 190; g = 150; b = 78; if (panel) { r = 255; g = 236; b = 180; light = Math.max(light, lamp * 1.15 * Math.exp(-f * 0.07)); } else light *= 0.7; }
             else { r = 134; g = 84; b = 34; light *= 0.6 + handNoise(z * 7, s * 12) * 0.35; }
             light += (Math.random() - 0.5) * 0.07;
+            if (rim[p]) { r = 226; g = 166; b = 70; light = rim[p] * (hot ? 1.15 : 1); } else if (paper[p] > light) { r = 214; g = 150; b = 48; light = paper[p]; }
             px[k] = r * light; px[k + 1] = g * light; px[k + 2] = b * light; px[k + 3] = 255 * edge[p];
         }
         c.putImageData(img, 0, 0);
@@ -6725,7 +6728,7 @@ function corridor(w, h) {
         for (const [a, b] of [[-0.14, -0.76], [-0.19, -0.3], [-0.2, -0.12], [-0.15, -0.3], [-0.1, -0.62], [-0.09, 0], [-0.02, 0], [0, -0.4], [0.03, 0], [0.1, 0], [0.09, -0.62], [0.16, -0.3], [0.21, -0.1], [0.19, -0.32], [0.14, -0.76], [0.03, -0.85]]) c.lineTo(x + a * tall, y + b * tall);
         c.fill();
         if (near < 7) { c.fillStyle = '#ffe9b0'; for (const a of [-1, 1]) { c.beginPath(); c.arc(x + a * tall * 0.026, y - tall * 0.91, Math.max(0.5, tall * 0.009), 0, PI2); c.fill(); } }
-        c.globalAlpha = 1; const g = c.createLinearGradient(0, 0, W * 0.72, 0); g.addColorStop(0, '#0a0300a8'); g.addColorStop(0.6, '#0a030060'); g.addColorStop(1, '#0a030000'); c.fillStyle = g; c.fillRect(0, 0, W, H); // so the words can be read
+        c.globalAlpha = 1; const g = c.createLinearGradient(0, 0, W * 0.72, 0); g.addColorStop(0, '#0a030055'); g.addColorStop(0.6, '#0a030044'); g.addColorStop(1, '#0a030000'); c.fillStyle = g; c.fillRect(6, 6, W - 12, H - 12); // so the words can be read
         c.globalCompositeOperation = 'source-over';
     } };
 }
@@ -6901,6 +6904,20 @@ document.querySelectorAll('[data-page]').forEach(b => {
 });
 document.querySelectorAll('.page-back').forEach(b => { b.onclick = closePage; });
 addEventListener('keydown', e => { if (e.code === 'Escape') closePage(); });
+// ---------- The fuse box: the options ----------
+function setMusic(on) { audio.musicOn = on; store.set('music', on ? '1' : '0'); $('music-box').checked = on; }
+function setLines(on) { $('scanlines').classList.toggle('off', !on); store.set('lines', on ? '1' : '0'); $('lines-box').checked = on; }
+function showVolume() { // a row of lamps, and a face that opens its mouth
+    const v = Math.round(audio.volume * 100), box = document.querySelector('.fuse.volume');
+    box.style.setProperty('--v', v / 100); $('vol-num').textContent = v;
+    $('vol-word').textContent = v === 0 ? 'You will not hear them coming' : v < 35 ? 'A whisper' : v < 75 ? 'They are in the next room' : 'They are right behind you';
+    box.querySelectorAll('.lamps i').forEach((lamp, i, all) => lamp.classList.toggle('on', v > i / all.length * 100));
+}
+$('music-box').onchange = e => setMusic(e.target.checked);
+$('lines-box').onchange = e => setLines(e.target.checked);
+document.querySelectorAll('.lever').forEach(l => l.addEventListener('change', () => audio.play('locker', { vol: 0.35, rate: 1.6 })));
+document.querySelector('.fuse.volume input').addEventListener('change', () => audio.play('bones', { vol: 0.5, rate: 0.7 })); // so you hear how loud it is
+setMusic(audio.musicOn); setLines(store.get('lines', '1') !== '0'); showVolume();
 
 // ---------- The hand on the glass ----------
 // Wait too long before switching the torch on, and a bloody hand slams against the screen, slides down, and leaves everything dripping.

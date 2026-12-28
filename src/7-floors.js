@@ -22,3 +22,17 @@ document.querySelectorAll('[data-page]').forEach(b => {
 });
 document.querySelectorAll('.page-back').forEach(b => { b.onclick = closePage; });
 addEventListener('keydown', e => { if (e.code === 'Escape') closePage(); });
+// ---------- The fuse box: the options ----------
+function setMusic(on) { audio.musicOn = on; store.set('music', on ? '1' : '0'); $('music-box').checked = on; }
+function setLines(on) { $('scanlines').classList.toggle('off', !on); store.set('lines', on ? '1' : '0'); $('lines-box').checked = on; }
+function showVolume() { // a row of lamps, and a face that opens its mouth
+    const v = Math.round(audio.volume * 100), box = document.querySelector('.fuse.volume');
+    box.style.setProperty('--v', v / 100); $('vol-num').textContent = v;
+    $('vol-word').textContent = v === 0 ? 'You will not hear them coming' : v < 35 ? 'A whisper' : v < 75 ? 'They are in the next room' : 'They are right behind you';
+    box.querySelectorAll('.lamps i').forEach((lamp, i, all) => lamp.classList.toggle('on', v > i / all.length * 100));
+}
+$('music-box').onchange = e => setMusic(e.target.checked);
+$('lines-box').onchange = e => setLines(e.target.checked);
+document.querySelectorAll('.lever').forEach(l => l.addEventListener('change', () => audio.play('locker', { vol: 0.35, rate: 1.6 })));
+document.querySelector('.fuse.volume input').addEventListener('change', () => audio.play('bones', { vol: 0.5, rate: 0.7 })); // so you hear how loud it is
+setMusic(audio.musicOn); setLines(store.get('lines', '1') !== '0'); showVolume();

@@ -372,7 +372,27 @@
         .page > * { flex: none; width: min(100%, 1000px); }
         .page-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
         .page h2 { font: 400 38px/1 'Metal Mania', monospace; letter-spacing: 1.5px; color: #ff6a4c; }
-        .options { text-align: left; }
+        /* The options are a fuse box on the wall: a steel plate, a lamp and a lever for each thing */
+        .fusebox { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 10px; padding: 26px 22px; text-align: left; border: 2px solid #15100e; border-radius: 6px;
+            background: radial-gradient(circle at 12px 12px, #b59a86 0 2px, #1a1210 2.5px 5px, transparent 5.5px), radial-gradient(circle at calc(100% - 12px) 12px, #b59a86 0 2px, #1a1210 2.5px 5px, transparent 5.5px), radial-gradient(circle at 12px calc(100% - 12px), #b59a86 0 2px, #1a1210 2.5px 5px, transparent 5.5px), radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #b59a86 0 2px, #1a1210 2.5px 5px, transparent 5.5px),
+                radial-gradient(ellipse 50% 34% at 88% 100%, #7a2d10b0, transparent), radial-gradient(ellipse 34% 26% at 4% 30%, #6a2a12a0, transparent), linear-gradient(160deg, #4b433d, #2d2624 55%, #1f1917); box-shadow: inset 0 1px 0 #8d7c6e, inset 0 0 40px #0009, 0 14px 40px #000; }
+        .fuse { display: grid; grid-template-columns: 54px 1fr auto; align-items: center; gap: 4px 16px; min-height: 104px; padding: 10px 16px; cursor: pointer; background: linear-gradient(#120c0b, #1c1412); border-radius: 4px; box-shadow: inset 0 3px 10px #000, 0 1px 0 #6f6055; }
+        .fuse > svg { width: 54px; height: 54px; overflow: visible; } .fuse .lit { opacity: 0; transition: opacity 0.15s; } .fuse:has(:checked) .lit { opacity: 1; }
+        .fuse b { display: block; font: 400 24px/1.05 'Metal Mania', monospace; letter-spacing: 1px; color: #ffe2c0; } .fuse small { display: block; margin-top: 4px; font-size: 14px; line-height: 1.3; color: #d3b8a4; }
+        .lever { appearance: none; -webkit-appearance: none; position: relative; width: 44px; height: 76px; margin: 0; border-radius: 5px; background: radial-gradient(circle at 50% 9px, #4a0d08 0 4px, #0000 5px), linear-gradient(90deg, #0000 42%, #000 42% 58%, #0000 58%) 0 18px / 100% 50px no-repeat, linear-gradient(#57493f, #372d28); box-shadow: inset 0 1px 0 #9a8674, 0 3px 6px #000; transition: background-color 0.1s; }
+        .lever::after { content: ''; position: absolute; left: 7px; right: 7px; top: 46px; height: 21px; border-radius: 4px; background: linear-gradient(#7c1a10, #c23420 45%, #5a0f08); box-shadow: 0 2px 0 #2c0603, 0 4px 6px #000; transition: top 0.13s cubic-bezier(.5,0,.3,1.6); }
+        .lever:checked { background: radial-gradient(circle at 50% 9px, #fff0b8 0 2px, #ffb02e 4px, #ff8a1a66 7px, #0000 13px), linear-gradient(90deg, #0000 42%, #000 42% 58%, #0000 58%) 0 18px / 100% 50px no-repeat, linear-gradient(#57493f, #372d28); } .lever:checked::after { top: 20px; }
+        .lever:focus-visible, .fuse.volume input:focus-visible { outline: 2px solid #ffc145; outline-offset: 3px; }
+        .fuse.volume { grid-column: 1 / -1; grid-template-columns: 54px 1fr; } #vol-num { margin-left: 8px; color: #ffb02e; }
+        .shout { transform-box: fill-box; transform-origin: 50% 40%; transform: scale(calc(0.5 + var(--v, 0.8) * 0.75), calc(0.1 + var(--v, 0.8) * 1.15)); transition: transform 0.1s; }
+        .lamps { grid-column: 1 / -1; display: flex; gap: 4px; margin-top: 8px; } .lamps i { flex: 1; height: 16px; border-radius: 2px; background: #2c1a12; box-shadow: inset 0 0 3px #000; } .lamps .on { background: linear-gradient(#ffdf96, #ff9a2e); box-shadow: 0 0 8px #ff8a1a88; } .lamps .on:nth-child(n+13) { background: linear-gradient(#ff8a6a, #d3200f); box-shadow: 0 0 8px #ff2a1888; }
+        .fuse.volume input { appearance: none; -webkit-appearance: none; grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; background: linear-gradient(#000, #2a1d18) center / 100% 8px no-repeat; }
+        .fuse.volume input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 40px; border: 0; border-radius: 4px; background: linear-gradient(90deg, #0000 45%, #ffdf96 45% 55%, #0000 55%), linear-gradient(#a08c7a, #4b3d34); box-shadow: inset 0 1px 0 #dcc8b4, 0 4px 8px #000; }
+        .fuse.volume input::-moz-range-thumb { width: 26px; height: 40px; border: 0; border-radius: 4px; background: linear-gradient(90deg, #0000 45%, #ffdf96 45% 55%, #0000 55%), linear-gradient(#a08c7a, #4b3d34); box-shadow: inset 0 1px 0 #dcc8b4, 0 4px 8px #000; }
+        @media (max-width: 540px) { .fusebox { padding: 24px 12px; } .fuse { padding: 8px 12px; gap: 4px 12px; } }
+        @media (max-width: 350px) { .fusebox { gap: 7px; padding: 20px 8px; } .fuse { min-height: 88px; padding: 4px 9px; gap: 2px 9px; } .fuse:not(.volume) { grid-template-columns: 40px 1fr auto; } .fuse > svg { width: 40px; height: 40px; } .fuse b { font-size: 20px; } .fuse small { margin-top: 2px; font-size: 13px; line-height: 1.2; } }
+        @media (orientation: landscape) and (max-height: 500px) { .fusebox { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 7px; padding: 20px 18px; } .fuse { min-height: 84px; padding: 4px 12px; } .fuse b { font-size: 20px; } .fuse small { margin-top: 2px; font-size: 12px; } .fuse > svg { width: 40px; height: 40px; } .fuse:not(.volume) { grid-template-columns: 40px 1fr auto; } .fuse.volume { grid-template-columns: 40px 160px 1fr; } .fuse.volume input { grid-column: 3; grid-row: 1; } .lamps { margin: 0 0 4px; } .lamps i { height: 9px; } }
+        @media (prefers-reduced-motion: reduce) { .lever::after, .shout { transition: none; } }
         .keys { display: grid; grid-template-columns: max-content 1fr; gap: 8px 22px; text-align: left; font-size: 16px; line-height: 1.35; } .keys dt { font-weight: 600; color: #ffc98a; } .keys dd { margin: 0; color: #f0dccd; }
         #p2-keys h3 { margin: 18px 0 8px; text-align: left; font: 400 24px/1 'Metal Mania', monospace; letter-spacing: 1px; color: #e6cdb0; }
         /* Every floor, with an open or a closed padlock */
@@ -446,17 +466,17 @@
             .logo-art { max-height: clamp(110px, 100vh - 460px, 36vh); } .made-by { margin: 2px 0 0; }
         }
 
-        /* A phone held upright: small logo top left, the install phone top right, the corridor between, and everything to press under the thumb */
+        /* A phone held upright: the small words on top, the logo large in the middle, the corridor under it, and the buttons under the thumb */
         @media (orientation: portrait) {
             #title-screen { align-items: center; background: linear-gradient(#150203e6, #15020340 34%, #15020340 46%, #0c0203f2 88%); }
-            .menu-layout { width: min(100%, 520px); min-height: 100%; column-gap: 16px; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr auto auto; grid-template-areas: "logo install" "story install" "gap gap" "actions actions" "tools tools" "stats stats"; }
+            .menu-layout { width: min(100%, 520px); min-height: 100%; grid-template-areas: "tools" "logo" "story" "gap" "install" "actions" "stats"; grid-template-rows: auto auto auto 1fr auto auto auto; }
             .menu-actions { display: contents; } #title-buttons { grid-area: actions; }
-            .logo-art { display: block; width: auto; height: clamp(96px, 17vh, 170px); max-width: 100%; }
-            #title-text { min-height: 2.8em; max-width: 24em; }
-            #install-btn { grid-area: install; align-self: start; width: 128px; min-height: 0; margin: 0; padding: 0; flex-direction: column; gap: 6px; text-align: center; background: none; text-shadow: 0 1px 4px #000; }
+            .logo-art { display: block; width: auto; height: clamp(96px, min(27vh, 100vh - 456px), 320px); height: clamp(96px, min(27dvh, 100dvh - 456px), 320px); max-width: 84%; margin: 0 auto 4px; }
+            #title-text { min-height: 0; margin-inline: auto; text-align: center; }
+            #install-btn { grid-area: install; justify-self: center; width: auto; min-height: 56px; margin: 0; padding: 0 6px; gap: 12px; background: none; text-shadow: 0 1px 4px #000, 0 0 10px #000; }
             #install-btn:is(:hover, :focus-visible, .coming) { background: none; }
-            #install-btn svg { width: 44px; height: 74px; } #install-btn b { font-size: 18px; letter-spacing: 1px; } #install-btn small { margin-top: 3px; font-size: 12px; line-height: 1.25; }
-            .menu-tools { flex-wrap: nowrap; justify-content: space-between; gap: 10px; margin-top: 4px; } .made-by { margin: 0; text-align: center; }
+            #install-btn svg { width: 30px; height: 50px; } #install-btn b { font-size: 20px; letter-spacing: 1px; } #install-btn small { margin-top: 1px; font-size: 13px; }
+            .menu-tools { flex-wrap: nowrap; justify-content: space-between; gap: 10px; margin-top: -6px; } .menu-tools button { font-size: 17px; letter-spacing: .5px; } .made-by { margin: 0; text-align: center; }
         }
 
         /* Buttons that are things. The pictures are made in 7-buttons.js */
@@ -810,6 +830,11 @@
                       <feTurbulence type="fractalNoise" baseFrequency=".09 .014" numOctaves="5" seed="8"/><feColorMatrix values="0 0 0 0 .07 0 0 0 0 .025 0 0 0 0 .02 0 0 1.5 0 -.62" result="grime"/><feComposite in="grime" in2="u" operator="in" result="g"/><feMerge><feMergeNode in="u"/><feMergeNode in="g"/></feMerge>
                     </filter>
                   </defs>
+                  <!-- The outline: blood outside, black inside, so the letters stand out from the corridor -->
+                  <g id="lg-line" fill="none" stroke-linejoin="round">
+                    <g stroke="#c01a10" stroke-width="21"><g clip-path="url(#lg-up)"><use href="#lg-dead"/><use href="#lg-light"/></g><g transform="translate(-13 11)" clip-path="url(#lg-down)"><use href="#lg-dead"/><use href="#lg-light"/></g></g>
+                    <g stroke="#090102" stroke-width="14"><g clip-path="url(#lg-up)"><use href="#lg-dead"/><use href="#lg-light"/></g><g transform="translate(-13 11)" clip-path="url(#lg-down)"><use href="#lg-dead"/><use href="#lg-light"/></g></g>
+                  </g>
                   <g filter="url(#lg-rot)" fill="url(#lg-bone)">
                     <g clip-path="url(#lg-up)"><use href="#lg-dead"/><use class="logo-light" href="#lg-light"/></g>
                     <g transform="translate(-13 11)"><g clip-path="url(#lg-down)"><use href="#lg-dead"/><use class="logo-light" href="#lg-light"/><g fill="url(#lg-seep)"><use href="#lg-dead"/><use href="#lg-light"/></g></g></g>
@@ -854,10 +879,33 @@
     </div>
     <div id="options-screen" class="overlay page hidden" role="dialog" aria-modal="true" aria-label="Options">
         <div class="page-head"><h2>OPTIONS</h2><button class="page-back">BACK</button></div>
-        <div class="options">
-            <label class="calm-row volume">Volume <input type="range" min="0" max="100" aria-label="Volume"></label>
-            <label class="calm-row"><input type="checkbox" id="calm-box">Reduce flashing</label>
-            <label class="calm-row key-only"><input type="checkbox" id="two-box">2 players · Split screen</label>
+        <div class="fusebox">
+            <label class="fuse volume">
+                <svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 3c15 0 20 13 18 29-2 15-10 25-18 25S14 47 12 32C10 16 15 3 30 3z" fill="#a08d7c"/><ellipse cx="22" cy="24" rx="5" ry="5.500" fill="#120304"/><ellipse cx="38" cy="24" rx="5" ry="5.500" fill="#120304"/><circle cx="22" cy="24" r="1.600" fill="#ffd9b8"/><circle cx="38" cy="24" r="1.600" fill="#ffd9b8"/><ellipse class="shout" cx="30" cy="42" rx="8" ry="11" fill="#120304"/></svg>
+                <span><b>VOLUME <output id="vol-num"></output></b><small id="vol-word"></small></span>
+                <span class="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <input type="range" min="0" max="100" aria-label="Volume">
+            </label>
+            <label class="fuse">
+                <svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 0v9" stroke="#8b7a6c" stroke-width="2"/><path d="M24 9h12v9H24z" fill="#5a4c42"/><g class="lit"><circle cx="30" cy="33" r="21" fill="#ffb84a" opacity=".22"/><path d="M25 18h10c0 5 8 9 8 17a13 13 0 0 1-26 0c0-8 8-12 8-17z" fill="#ffd58a"/></g><path d="M25 18h10c0 5 8 9 8 17a13 13 0 0 1-26 0c0-8 8-12 8-17z" fill="none" stroke="#e6cdb0" stroke-width="1.500"/><path d="M26 34l2-5 2 5 2-5 2 5" fill="none" stroke="#7d2408" stroke-width="1.600"/></svg>
+                <span><b>STEADY LIGHT</b><small>Less flashing and shaking</small></span>
+                <input type="checkbox" class="lever" id="calm-box">
+            </label>
+            <label class="fuse">
+                <svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 26h44v26H8z" fill="#4a2417" stroke="#a2553f" stroke-width="1.500"/><path d="M8 26L14 8h44l-6 18z" fill="#2c120c" stroke="#a2553f" stroke-width="1.500"/><path d="M52 40h6v-6" fill="none" stroke="#c9b08a" stroke-width="2.500" stroke-linecap="round"/><g class="lit"><g fill="#e8dcc6"><circle cx="31" cy="9" r="3.500"/><path d="M31 12l-6 12h12zM28 14l-8-4M34 14l8-5" stroke="#e8dcc6" stroke-width="1.600"/></g></g><path d="M14 45h30M14 39h30" stroke="#c9b08a" stroke-width="1.500" stroke-dasharray="1 4"/></svg>
+                <span><b>MUSIC</b><small>Off leaves only the sounds of the building</small></span>
+                <input type="checkbox" class="lever" id="music-box">
+            </label>
+            <label class="fuse">
+                <svg viewBox="0 0 60 60" aria-hidden="true"><path d="M20 2l10 10L42 1" fill="none" stroke="#8b7a6c" stroke-width="2"/><rect x="4" y="12" width="52" height="40" rx="5" fill="#33231c" stroke="#8b6a55" stroke-width="1.500"/><rect x="9" y="17" width="34" height="30" rx="5" fill="#12100f"/><path d="M26 23c6 0 8 5 7 11-1 5-4 9-7 9s-6-4-7-9c-1-6 1-11 7-11z" fill="#9fb3a4"/><path d="M22 31h2M28 31h2M24 38h4" stroke="#0b0d0c" stroke-width="3" stroke-linecap="round"/><g class="lit"><path d="M9 21h34M9 25h34M9 29h34M9 33h34M9 37h34M9 41h34" stroke="#000" stroke-width="1.800" opacity=".75"/></g><circle cx="49.500" cy="23" r="2.500" fill="#c9b08a"/><circle cx="49.500" cy="32" r="2.500" fill="#c9b08a"/></svg>
+                <span><b>OLD TV LINES</b><small>Thin dark lines over the picture</small></span>
+                <input type="checkbox" class="lever" id="lines-box">
+            </label>
+            <label class="fuse key-only">
+                <svg viewBox="0 0 60 60" aria-hidden="true"><g fill="#e6cdb0"><circle cx="20" cy="16" r="7"/><path d="M8 54c0-18 4-28 12-28s12 10 12 28z"/></g><g class="lit" fill="#b3140f"><circle cx="42" cy="13" r="7"/><path d="M31 54c0-20 3-31 11-31s12 11 12 31z"/></g></svg>
+                <span><b>TWO PLAYERS</b><small>One keyboard, split screen</small></span>
+                <input type="checkbox" class="lever" id="two-box">
+            </label>
         </div>
     </div>
     <div id="how-screen" class="overlay page hidden" role="dialog" aria-modal="true" aria-label="How to play">
