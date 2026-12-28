@@ -34,7 +34,8 @@
         }
         .scanlines.off { opacity: 0; }
         .vignette { z-index: 6; background: radial-gradient(ellipse at center, transparent 42%, rgba(0,0,0,0.85) 100%); }
-        .danger-vignette { z-index: 6; opacity: 0; background: radial-gradient(ellipse at center, transparent 35%, rgba(185,28,28,0.6) 100%); }
+        .claws { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; } .claws canvas { position: absolute; }
+        .danger-vignette { z-index: 6; opacity: 0; background: radial-gradient(ellipse at center, transparent 35%, rgba(120,10,10,0.5) 100%); }
 
         /* View from inside a locker */
         .slats {
@@ -298,11 +299,8 @@
         }
         .logo-art { width: 100%; max-height: 36vh; overflow: visible; font-family: 'Metal Mania', monospace; }
         .logo-light { animation: dying 6.5s steps(1) infinite; }
-        .logo-pupils { opacity: 0; animation: stare 5s ease-in-out infinite; }
-        #title-screen.dark .logo-pupils { opacity: .8; }
-        @keyframes stare { 0%, 40%, 100% { transform: none; } 46%, 70% { transform: translateX(4px); } 76%, 90% { transform: translate(-3px, 2px); } }
-        @keyframes dying { 0%, 62%, 66%, 71%, 100% { opacity: 1; } 60%, 64% { opacity: .2; } 68% { opacity: .45; } }
-        #title-screen.dark .logo-dead, #title-screen.dark .logo-light { opacity: .14; animation: none; } /* in the dark only the eyes are left */
+        @keyframes dying { 0%, 62%, 66%, 71%, 100% { opacity: 1; } 60%, 64% { opacity: .16; } 68% { opacity: .5; } }
+        #title-screen.dark .logo-art { opacity: .12; } /* the power is out */
         #title-text {
             grid-area: story; min-height: 2.8em; font-size: 16px; line-height: 1.4; color: #f0d9c4; margin: 0;
             text-wrap: balance; text-shadow: 0 1px 4px #000;
@@ -444,6 +442,8 @@
         #gate h2 { font: 400 clamp(32px, 6vw, 64px)/1.1 'Metal Mania', monospace; letter-spacing: 3px; color: #f6e7cf; text-shadow: 0 0 34px rgba(255,90,24,0.45); animation: ghost 1.4s ease-out backwards 0.1s; }
         #gate-btn { min-height: 78px; margin: 18px 34px 18px 0; padding: 12px 62px 12px 92px; cursor: pointer; touch-action: manipulation; border: 0; background: none; font: 400 clamp(26px, 4vw, 36px)/1.05 'Metal Mania', monospace; letter-spacing: 2px; animation: ghost 1s ease-out backwards 0.5s; }
         #gate small { font-size: 15px; }
+        .adults { display: flex; align-items: center; gap: 14px; max-width: 470px; margin: 0 0 14px; text-align: left; font: 500 15px/1.45 Barlow, sans-serif; color: #ecdcc4; animation: ghost 1.6s ease-out backwards 1.1s; }
+        .adults b { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border: 3px solid #ff3b26; border-radius: 50%; color: #ff6a52; font: 600 19px/1 Barlow, sans-serif; }
         /* Touch input stays above the view and below menus. */
         .touch .key-only, body:not(.touch) .touch-only { display: none !important; }
         #touch { display: none; touch-action: none; -webkit-touch-callout: none; }
@@ -616,6 +616,7 @@
     <div class="view" id="view0">
     <div class="slats" data-ui="slats"></div>
     <div class="danger-vignette" data-ui="danger-vignette"></div>
+    <div class="claws" data-ui="claws" aria-hidden="true"></div>
     <div class="crosshair" data-ui="crosshair"></div>
     <div class="messages">
         <div class="prompt" data-ui="prompt"><span class="prompt-text" data-ui="prompt-text"></span><div class="hold-track" data-ui="hold-track"><div class="hold-fill" data-ui="hold-fill"></div></div></div>
@@ -691,6 +692,7 @@
     <div id="gate">
         <h2>The lights have gone out</h2>
         <button id="gate-btn">TURN ON FLASHLIGHT</button>
+        <p class="adults"><b>18+</b><span>For adults only. Rotting bodies, gore, vermin, loud scares and flickering light. Turn it on only if you are 18 or older.</span></p>
         <small>Use headphones for the best experience.</small>
     </div>
 
@@ -708,49 +710,30 @@
     <div id="title-screen" class="overlay">
         <div class="menu-layout">
             <h1 class="title logo" aria-label="DEAD LIGHT">
-                <!-- Old, worn letters, lit only by the bulb that is the I in LIGHT. Its glow happens to look like a face. (Letter shapes: Old Standard, OFL) -->
-                <svg class="logo-art" viewBox="0 0 560 400" preserveAspectRatio="xMinYMid" aria-hidden="true">
+                <!-- Worn letters, cut through once from side to side. The lower part has slipped and is wet along the cut. LIGHT fails now and then. (Letter shapes: Anton, OFL) -->
+                <svg class="logo-art" viewBox="0 0 552 404" preserveAspectRatio="xMinYMid" aria-hidden="true">
                   <defs>
-                    <radialGradient id="lg-lit" gradientUnits="userSpaceOnUse" cx="163" cy="326" r="430"><stop offset="0" stop-color="#fff0cf"/><stop offset=".17" stop-color="#e6bf8c"/><stop offset=".42" stop-color="#a87c5c"/><stop offset=".72" stop-color="#925a48"/><stop offset="1" stop-color="#7d352b"/></radialGradient>
-                    <radialGradient id="lg-halo"><stop offset="0" stop-color="#ffc070" stop-opacity=".5"/><stop offset=".3" stop-color="#e07a28" stop-opacity=".17"/><stop offset="1" stop-color="#a03a10" stop-opacity="0"/></radialGradient>
-                    <radialGradient id="lg-glass" cx=".5" cy=".6" r=".62"><stop offset="0" stop-color="#ffdf9e"/><stop offset=".34" stop-color="#d98f3e"/><stop offset=".72" stop-color="#6b3212"/><stop offset="1" stop-color="#1d0b05"/></radialGradient>
-                    <linearGradient id="lg-cap"><stop offset="0" stop-color="#0b0605"/><stop offset=".32" stop-color="#7d6450"/><stop offset=".5" stop-color="#2e2018"/><stop offset="1" stop-color="#060303"/></linearGradient>
-                    <linearGradient id="lg-smoke" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070302" stop-opacity=".95"/><stop offset=".55" stop-color="#070302" stop-opacity="0"/></linearGradient>
-                    <clipPath id="lg-in"><path d="M150 272C150 288 126 300 126 334a37 39 0 0 0 74 0C200 300 176 288 176 272Z"/></clipPath>
-                    <filter id="lg-soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.5"/></filter>
-                    <filter id="lg-rot" x="-4%" y="-6%" width="108%" height="116%" color-interpolation-filters="sRGB">
-                      <feTurbulence type="fractalNoise" baseFrequency=".11 .08" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="t"/>
-                      <feTurbulence type="fractalNoise" baseFrequency=".16 .011" numOctaves="4" seed="21"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 0 0 0 6.25" result="scratch"/><feComposite in="t" in2="scratch" operator="in" result="u"/>
-                      <feTurbulence type="fractalNoise" baseFrequency=".028 .04" numOctaves="4" seed="3"/><feColorMatrix values="0 0 0 0 .05 0 0 0 0 .015 0 0 0 0 .01 0 0 4 0 -2.25" result="grime"/><feComposite in="grime" in2="u" operator="in" result="g"/><feMerge><feMergeNode in="u"/><feMergeNode in="g"/></feMerge>
+                    <linearGradient id="lg-bone" gradientUnits="userSpaceOnUse" x1="120" y1="0" x2="60" y2="404"><stop offset="0" stop-color="#d9cdb6"/><stop offset=".45" stop-color="#a99a83"/><stop offset=".78" stop-color="#75604f"/><stop offset="1" stop-color="#3f2a22"/></linearGradient>
+                    <linearGradient id="lg-seep" gradientUnits="userSpaceOnUse" x1="285" y1="190" x2="305" y2="268"><stop offset="0" stop-color="#7d0a08"/><stop offset=".3" stop-color="#560606" stop-opacity=".9"/><stop offset="1" stop-color="#2a0303" stop-opacity="0"/></linearGradient>
+                    <clipPath id="lg-up"><path d="M-60 -60L620 -60L620 120L587 120L571 121L550 125L526 133L507 142L490 147L464 147L444 158L424 157L407 166L380 172L366 180L340 185L321 187L298 195L280 204L258 203L240 213L216 220L201 226L175 233L157 236L134 237L112 244L93 247L76 254L50 260L34 270L11 272L-9 275L-30 283L-60 290Z"/></clipPath><clipPath id="lg-down"><path d="M620 460L620 120L587 120L571 121L550 125L526 133L507 142L490 147L464 147L444 158L424 157L407 166L380 172L366 180L340 185L321 187L298 195L280 204L258 203L240 213L216 220L201 226L175 233L157 236L134 237L112 244L93 247L76 254L50 260L34 270L11 272L-9 275L-30 283L-60 290L-60 460Z"/></clipPath>
+                    <path id="lg-dead" d="M74.9 211L6 211L6 6L76.6 6Q104.3 6 118.3 18.3Q132.3 30.6 132.3 54.2L132.3 54.2L132.3 150.2Q132.3 179.3 119.6 195.2Q106.8 211 74.9 211L74.9 211ZM57.6 41.9L57.6 174.8L66.5 174.8Q80.7 174.8 80.7 163.8L80.7 163.8L80.7 58.1Q80.7 47.8 77.3 44.8Q73.8 41.9 63.3 41.9L63.3 41.9L57.6 41.9ZM253.4 211L147.3 211L147.3 6L250 6L250 45.6L199.6 45.6L199.6 85.6L248 85.6L248 124.1L199.6 124.1L199.6 171L253.4 171L253.4 211ZM318.3 211L268.4 211L293.2 6L380.3 6L404.7 211L356.1 211L352.4 177.9L321.5 177.9L318.3 211ZM334.9 40.9L325.2 145.2L348.5 145.2L337.3 40.9L334.9 40.9ZM488.5 211L419.7 211L419.7 6L490.3 6Q518 6 532 18.3Q546 30.6 546 54.2L546 54.2L546 150.2Q546 179.3 533.2 195.2Q520.5 211 488.5 211L488.5 211ZM471.3 41.9L471.3 174.8L480.2 174.8Q494.4 174.8 494.4 163.8L494.4 163.8L494.4 58.1Q494.4 47.8 490.9 44.8Q487.5 41.9 477 41.9L477 41.9L471.3 41.9Z"/><path id="lg-light" d="M102.2 394L6 394L6 227L53.4 227L53.4 365.5L102.2 365.5L102.2 394ZM163 394L117.2 394L117.2 227L163 227L163 394ZM228.8 395.5L228.8 395.5Q178 395.5 178 344.3L178 344.3L178 272.3Q178 225.5 236.2 225.5L236.2 225.5Q260.2 225.5 273 232.3Q285.8 239.1 290.7 252Q295.5 265 295.5 283.7L295.5 283.7L249.2 283.7L249.2 268.9Q249.2 263.5 247.1 259.9Q245 256.2 238.4 256.2L238.4 256.2Q230.2 256.2 227.6 260.1Q224.9 264 224.9 268.7L224.9 268.7L224.9 349.6Q224.9 356.3 227.4 360.6Q229.9 364.8 237.2 364.8L237.2 364.8Q244.7 364.8 247.2 360.6Q249.7 356.3 249.7 349.4L249.7 349.4L249.7 325.6L237.1 325.6L237.1 296.7L295 296.7L295 394L276 394L267.9 380Q255.5 395.5 228.8 395.5ZM357.7 394L310.5 394L310.5 227L357.7 227L357.7 286.7L380.1 286.7L380.1 227L427.2 227L427.2 394L380.1 394L380.1 318.3L357.7 318.3L357.7 394ZM517.8 394L470.4 394L470.4 259.1L442.2 259.1L442.2 227L546 227L546 259.1L517.8 259.1L517.8 394Z"/>
+                    <filter id="lg-rot" x="-4%" y="-6%" width="108%" height="112%" color-interpolation-filters="sRGB">
+                      <feTurbulence type="fractalNoise" baseFrequency=".13 .09" numOctaves="4" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G" result="t"/>
+                      <feTurbulence type="fractalNoise" baseFrequency=".22 .012" numOctaves="5" seed="12"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -10 0 0 0 6.9" result="flake"/><feComposite in="t" in2="flake" operator="in" result="u"/>
+                      <feTurbulence type="fractalNoise" baseFrequency=".09 .014" numOctaves="5" seed="8"/><feColorMatrix values="0 0 0 0 .07 0 0 0 0 .025 0 0 0 0 .02 0 0 1.5 0 -.62" result="grime"/><feComposite in="grime" in2="u" operator="in" result="g"/><feMerge><feMergeNode in="u"/><feMergeNode in="g"/></feMerge>
                     </filter>
                   </defs>
-                  <path d="M163 -40V241" stroke="#050202" stroke-width="3.4"/><path d="M162.4 -40V241" stroke="#6b4a38" stroke-opacity=".6" stroke-width=".8"/>
-                  <g class="logo-dead" filter="url(#lg-rot)" fill="url(#lg-lit)" stroke="url(#lg-lit)" stroke-width="2">
-                    <path d="M8 190L8 182.1L21.1 182.1Q26.1 182.1 26.1 175.4L26.1 175.4L26.1 28.6Q26.1 25.1 24.9 23.5Q23.7 21.9 21.1 21.9L21.1 21.9L8 21.9L8 14L74.8 14Q90 14 102.6 25Q115.2 36 122.6 55.7Q130 75.3 130 100.5L130 100.5Q130 125.7 122.6 146.2Q115.2 166.8 102.5 178.4Q89.8 190 74.8 190L74.8 190L8 190ZM47.8 182.1L74.1 182.1Q86.9 182.1 95.1 170.3Q103.3 158.6 107 140.2Q110.6 121.8 110.6 100.5L110.6 100.5Q110.6 67.4 101.8 44.7Q92.9 21.9 74.1 21.9L74.1 21.9L47.8 21.9Q45.3 21.9 44.1 23.5Q42.9 25.1 42.9 28.6L42.9 28.6L42.9 175.4Q42.9 182.1 47.8 182.1L47.8 182.1ZM142 194L142 185.7L155.1 185.7Q160.1 185.7 160.1 178.8L160.1 178.8L160.1 25.2Q160.1 21.6 158.9 19.9Q157.7 18.3 155.1 18.3L155.1 18.3L142 18.3L142 10L243.8 10L244.5 74.6L240 74.6Q240 69.4 238.4 57Q236.9 44.6 232.3 34.8L232.3 34.8Q224.7 18.3 210.8 18.3L210.8 18.3L181.8 18.3Q179.2 18.3 178 19.9Q176.8 21.6 176.8 25.2L176.8 25.2L176.8 94.8L190.9 94.8Q200.2 94.8 204.3 81.3Q208.4 67.9 208.4 52.6L208.4 52.6L213.2 52.6L213.2 145.2L208.4 145.2Q208.4 129.9 204.3 116.5Q200.2 103 190.9 103L190.9 103L176.8 103L176.8 178.8Q176.8 185.7 181.8 185.7L181.8 185.7L211 185.7Q216.3 185.7 221.7 182.4Q227.2 179 231 172L231 172Q234.7 164.8 237.1 153.9Q239.4 143.1 240.3 134.2Q241.3 125.3 241.4 122.7L241.4 122.7L246 122.7L243.8 194L142 194ZM250 192L250 183.7L257 183.7Q268.2 183.7 273.3 164.9L273.3 164.9L314.1 8L318.8 8L360 172.4Q361.9 178.8 364.6 181.3Q367.2 183.7 371.4 183.7L371.4 183.7L382 183.7L382 192L323.2 192L323.2 183.7L335.7 183.7Q338.6 183.7 340.5 181.8Q342.4 179.9 342.4 177.3L342.4 177.3Q342.4 173.9 341.6 171.6L341.6 171.6L332.7 137.2L288.3 137.2L283.8 154.5Q281.1 164.9 281.1 169.5L281.1 169.5Q281.1 175.2 283.2 179.5Q285.3 183.7 290.4 183.7L290.4 183.7L302 183.7L302 192L250 192ZM310.9 50.1L290.4 128.9L330.6 128.9L310.9 50.1ZM392 194L392 185.9L405.4 185.9Q410.4 185.9 410.4 179.1L410.4 179.1L410.4 28.9Q410.4 25.4 409.2 23.7Q408 22.1 405.4 22.1L405.4 22.1L392 22.1L392 14L459.9 14Q475.3 14 488.2 25.3Q501 36.5 508.5 56.6Q516 76.7 516 102.5L516 102.5Q516 128.3 508.5 149.3Q501 170.2 488.1 182.1Q475.2 194 459.9 194L459.9 194L392 194ZM432.5 185.9L459.2 185.9Q472.2 185.9 480.5 173.9Q488.9 161.9 492.6 143.1Q496.3 124.2 496.3 102.5L496.3 102.5Q496.3 68.6 487.3 45.3Q478.3 22.1 459.2 22.1L459.2 22.1L432.5 22.1Q429.9 22.1 428.7 23.7Q427.5 25.4 427.5 28.9L427.5 28.9L427.5 179.1Q427.5 185.9 432.5 185.9L432.5 185.9Z"/>
-                    <path d="M22 382L22 374.4L34.8 374.4Q39.6 374.4 39.6 367.9L39.6 367.9L39.6 226.1Q39.6 222.7 38.5 221.2Q37.3 219.6 34.8 219.6L34.8 219.6L22 219.6L22 212L76.5 212L76.5 219.6L60.8 219.6Q58.3 219.6 57.2 221.2Q56 222.7 56 226.1L56 226.1L56 367.9Q56 374.4 60.8 374.4L60.8 374.4L78.8 374.4Q88.3 374.4 95.8 368.6Q103.3 362.9 107 351.9L107 351.9Q109.8 343.8 111.7 334.6Q113.6 325.4 114.5 319Q115.4 312.5 115.5 310.8L115.5 310.8L120 310.8L118.4 382L22 382ZM262.6 386Q247 386 235.6 374Q224.1 362 218.1 341.4Q212 320.8 212 295.6L212 295.6Q212 271.5 218.1 251.5Q224.3 231.6 235.7 219.8Q247 208 262.2 208L262.2 208Q270.2 208 277.2 212.8Q284.3 217.5 288.8 223L288.8 223Q293.1 228.2 294.6 228.2L294.6 228.2Q296 228.2 296.6 227Q297.3 225.8 298 223.2L298 223.2L301.4 209.9L305.9 209.9L306.7 283.7L301.6 283.7Q297.6 261.1 291.3 245.7Q285 230.4 277.5 223Q270 215.6 262.6 215.6L262.6 215.6Q250.1 215.6 243.3 225.5Q236.4 235.4 233.8 253Q231.1 270.6 231.1 297L231.1 297Q231.1 323.4 233.8 341Q236.4 358.6 243.3 368.5Q250.1 378.4 262.6 378.4L262.6 378.4Q269.3 378.4 275.4 372.1Q281.5 365.8 285.4 356Q289.3 346.3 289.3 336.7L289.3 336.7L289.3 315.3Q289.3 312 288.1 310.4Q287 308.9 284.4 308.9L284.4 308.9L264.4 308.9L264.4 301.3L324 301.3L324 308.9L310.8 308.9Q308.3 308.9 307.1 310.4Q305.9 312 305.9 315.3L305.9 315.3L305.9 384.8L300.2 384.8L300.2 363.2Q300.2 359.1 299.4 357.1Q298.7 355.1 297.1 355.1L297.1 355.1Q295.1 355.1 293.7 357Q292.2 358.9 290.8 362.2L290.8 362.2Q286.6 371 279 378.5Q271.4 386 262.6 386L262.6 386ZM334 384L334 376.3L345.8 376.3Q350.2 376.3 350.2 369.7L350.2 369.7L350.2 226.3Q350.2 219.7 345.8 219.7L345.8 219.7L334 219.7L334 212L381.5 212L381.5 219.7L369.7 219.7Q365.3 219.7 365.3 226.3L365.3 226.3L365.3 289.8L414.7 289.8L414.7 226.3Q414.7 219.7 410.3 219.7L410.3 219.7L398.5 219.7L398.5 212L446 212L446 219.7L434.2 219.7Q429.8 219.7 429.8 226.3L429.8 226.3L429.8 369.7Q429.8 376.3 434.2 376.3L434.2 376.3L446 376.3L446 384L398.5 384L398.5 376.3L410.3 376.3Q414.7 376.3 414.7 369.7L414.7 369.7L414.7 297.5L365.3 297.5L365.3 369.7Q365.3 376.3 369.7 376.3L369.7 376.3L381.5 376.3L381.5 384L334 384ZM471.6 386L471.6 378.1L486.6 378.1Q490.8 378.1 490.8 371.4L490.8 371.4L490.8 223.8Q490.8 220.4 489.9 218.8Q489 217.2 486.6 217.2L486.6 217.2L481 217.2Q471.2 217.2 464 233L464 233Q459.5 243.1 457.9 258.3Q456.4 273.5 456.4 280.7L456.4 280.7L452 280.7L453.2 210L542.8 210L544 280.7L539.6 280.7Q539.6 273.5 538.1 258.3Q536.5 243.1 532 233L532 233Q524.8 217.2 515 217.2L515 217.2L509.4 217.2Q507 217.2 506.1 218.8Q505.2 220.4 505.2 223.8L505.2 223.8L505.2 371.4Q505.2 378.1 509.4 378.1L509.4 378.1L524.4 378.1L524.4 386L471.6 386Z"/>
+                  <g filter="url(#lg-rot)" fill="url(#lg-bone)">
+                    <g clip-path="url(#lg-up)"><use href="#lg-dead"/><use class="logo-light" href="#lg-light"/></g>
+                    <g transform="translate(-13 11)"><g clip-path="url(#lg-down)"><use href="#lg-dead"/><use class="logo-light" href="#lg-light"/><g fill="url(#lg-seep)"><use href="#lg-dead"/><use href="#lg-light"/></g></g></g>
                   </g>
-                  <g>
-                      <path d="M150 272C150 288 126 300 126 334a37 39 0 0 0 74 0C200 300 176 288 176 272Z" fill="#0d0504e6"/>
-                      <g class="logo-light"><circle class="logo-halo" cx="163" cy="330" r="165" fill="url(#lg-halo)"/><path d="M150 272C150 288 126 300 126 334a37 39 0 0 0 74 0C200 300 176 288 176 272Z" fill="url(#lg-glass)"/></g>
-                      <g clip-path="url(#lg-in)">
-                        <g filter="url(#lg-soft)" fill="#0c0302"><path d="M126 300h17c-6 14-5 30 0 42 3 12 8 22 16 32h-33ZM200 300h-16c6 14 5 30-1 42-3 12-7 22-15 32h32Z" opacity=".8"/><path d="M147 322c4-3 10-1 12 4s-1 9-5 9-8-3-8-7 0-5 1-6ZM180 320c-4-3-10 0-11 5s1 9 5 9 8-4 8-8-1-5-2-6Z" opacity=".95"/><path d="M164 346c4 0 6 6 5.5 13s-3 11-6 11-5.5-5-5-12 2-12 5.5-12Z" opacity=".9"/><path d="M161 341l2.5-4 2.5 4Z" opacity=".5"/></g>
-                        <path d="M150 272C150 288 126 300 126 334a37 39 0 0 0 74 0C200 300 176 288 176 272Z" fill="url(#lg-smoke)"/>
-                      </g>
-                      <path d="M158 274l-9 29M168 274l9 28" fill="none" stroke="#2a140a" stroke-width="1"/>
-                      <path class="logo-light" d="M149 303c3 6 5 7 7 5s3 6 6 5 3-6 6-4 6-1 9-7" fill="none" stroke="#fff3d2" stroke-width="1.7"/>
-                      <path d="M150 272C150 288 126 300 126 334a37 39 0 0 0 74 0C200 300 176 288 176 272Z" fill="none" stroke="#c98a52" stroke-opacity=".42" stroke-width="1.1"/>
-                      <path d="M134 338c-2-15 4-27 12-37" fill="none" stroke="#fff0da" stroke-opacity=".4" stroke-width="2.4" stroke-linecap="round"/>
-                      <path d="M196 318l-13 8 3 9-12 9M183 326l-9-5M186 335l10 4M174 344l1 11" fill="none" stroke="#080302" stroke-width=".8"/>
-                      <path d="M149 240h28l3 6-2 27q-15 6-30 0l-2-27z" fill="url(#lg-cap)"/><path d="M147 251q16 5 32 0M147 259q16 5 32 0M148 267q15 5 30 0" fill="none" stroke="#000" stroke-opacity=".7" stroke-width="2"/>
-                  </g>
-                  <g class="logo-pupils" fill="#e9dccb"><circle cx="152" cy="325" r="1.5"/><circle cx="176" cy="324" r="1.5"/></g>
                 </svg>
             </h1>
             <div class="subtitle" id="title-text">You fell out of the world. The only way out is on the roof.</div>
             <div class="menu-actions">
                 <div class="btn-row" id="title-buttons">
                     <button id="continue-btn" class="btn main">CONTINUE<small id="continue-level"></small></button>
-                    <button id="play-btn" class="btn">NEW GAME<small>From underground to the roof top</small></button>
+                    <button id="play-btn" class="btn">NEW GAME<small>Seven floors, from underground to the roof top</small></button>
                     <button id="endless-btn" class="btn">ENDLESS MAZE<small>New layout every time</small></button>
                 </div>
                 <details id="levels" hidden>

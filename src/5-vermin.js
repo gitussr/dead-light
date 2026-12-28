@@ -63,8 +63,8 @@ function addFilth(w, width, depth, start) {
         for (const [x, z, r] of [[0.7, -2.6, 1], [-0.7, -5.8, 0.8], [1, -8, 0.9], [-0.2, -11, 1.2]]) layPuddle(w, x, z, r);
         return;
     }
-    if (d.final) for (let z = 1.5; z > -RUN_LENGTH + 10; z -= 18) { const s = pick([-1, 1]); dirtyPipe(w, { x: s * 3.6, z, nx: -s, nz: 0 }); }
-    else for (let i = 0; i < 16; i++) { const f = w.takeFace(); if (f) dirtyPipe(w, f); }
+    if (d.hospital) { soil(w, somewhere, start); for (let i = 0; i < 6; i++) { const f = w.takeFace(); if (f) dirtyPipe(w, f); } for (let i = 0; i < 8; i++) { const p = somewhere(0.4); if (p) addLeak(w, p.x, w.ceiling - 0.03, p.z, rand(0.4, 0.7)); } return; }
+    if (!d.final) { carnage(w, somewhere, start); for (let i = 0; i < 16; i++) { const f = w.takeFace(); if (f) dirtyPipe(w, f); } }
     if (w.ceiling) for (let i = 0; i < 14; i++) { const p = somewhere(0.4); if (p) addLeak(w, p.x, w.ceiling - 0.03, p.z, rand(0.5, 1)); } // through the roof
     if (wet) return;
     for (let i = 0; i < Math.min(90, width * depth / 50); i++) { const p = somewhere(0.5); if (p) layPuddle(w, p.x, p.z, rand(0.4, 1.4)); }
@@ -89,16 +89,70 @@ function moleHill(w, x, z) {
     g.position.set(x, -0.4, z); w.add(g);
     w.moles.push({ g, x, z, up: 0, want: 0, t: rand(1, 6), seed: rand(0, 50) });
 }
-function makeRat(w) {
-    const g = new THREE.Group(), add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
-    add(new THREE.SphereGeometry(0.075, 14, 10).scale(0.9, 0.88, 1.75), MAT.fur, 0, 0.085, -0.02);
-    add(new THREE.SphereGeometry(0.047, 12, 10).scale(0.9, 0.9, 1.45), MAT.fur, 0, 0.1, 0.135);
-    add(new THREE.SphereGeometry(0.011, 6, 6), MAT.skin, 0, 0.095, 0.205);
-    for (const s of [-1, 1]) { add(new THREE.SphereGeometry(0.025, 10, 8).scale(1, 1, 0.35), MAT.skin, s * 0.036, 0.145, 0.1); add(new THREE.SphereGeometry(0.0075, 6, 6), MAT.eyeshine, s * 0.028, 0.115, 0.172); }
-    const legs = [[-1, 0.07], [1, 0.07], [-1, -0.09], [1, -0.09]].map(([s, z]) => add(new THREE.BoxGeometry(0.016, 0.06, 0.03).translate(0, -0.025, 0.006), MAT.skin, s * 0.05, 0.055, z));
-    const tail = add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0, 0], [0.02, -0.035, -0.09], [-0.03, -0.05, -0.18], [0.03, -0.05, -0.28]].map(p => new THREE.Vector3(...p))), 14, 0.0075, 6), MAT.skin, 0, 0.075, -0.13);
-    g.scale.setScalar(rand(1.05, 1.5)); w.add(g);
-    w.rats.push({ g, legs, tail, p: g.position, goal: null, speed: 0, t: rand(0, 3), stuck: 0, yaw: rand(0, 6), scared: 0, seed: rand(0, 50) });
+// One rat, sculpted like the creatures are: lean, hunched, greasy, with sores. Sculpted once, twice if some of them are bloody
+const RATS = {};
+function ratField(x, y, z) {
+    const ax = Math.abs(x);
+    let d = ell(ax, y, z, 0, 0.051, -0.066, 0.031, 0.036, 0.056);
+    d = smin(d, ell(ax, y, z, 0, 0.047, 0.012, 0.0245, 0.028, 0.055), 0.03);
+    d = smin(d, limb(ax, y, z, 0, 0.054, 0.045, 0, 0.06, 0.088, 0.019, 0.0155), 0.018);
+    d = smin(d, ell(ax, y, z, 0, 0.061, 0.103, 0.0148, 0.0145, 0.026), 0.012);
+    d = smin(d, limb(ax, y, z, 0, 0.0585, 0.118, 0, 0.0515, 0.153, 0.0098, 0.0042), 0.01); // the snout
+    d = smin(d, ell(ax, y, z, 0.026, 0.034, -0.066, 0.013, 0.023, 0.03), 0.009); // haunches
+    d = smin(d, ell(ax, y, z, 0.02, 0.036, 0.04, 0.009, 0.017, 0.015), 0.008);
+    d += 0.0016 * Math.exp(-Math.pow((y - 0.05) * 60, 2)) * Math.sin(z * 520) * smooth(-0.03, 0, z) * smooth(0.05, 0.02, z); // you can count its ribs
+    return d + (noise3(x * 210, y * 210, z * 60) - 0.5) * 0.0032 * (1 - smooth(0.09, 0.12, z));
+}
+function ratParts(bloody) {
+    if (RATS[bloody]) return RATS[bloody];
+    const P = [], N = [], C = [], T = [], sk = sculpt(ratField, [-0.05, 0.003, -0.135], [0.05, 0.1, 0.165], 0.005), e = 0.002, base = [];
+    const tone = (x, y, z) => {
+        const n = noise3(x * 60 + 5, y * 60, z * 40), sore = smooth(0.66, 0.74, noise3(x * 38, y * 38 + 9, z * 30 + 4)) * (1 - smooth(0.08, 0.1, z)), nose = smooth(0.128, 0.15, z), low = smooth(0.045, 0.02, y);
+        let c = [0.062, 0.05, 0.042].map(v => v * (0.45 + 1.1 * n) * (1 - low * 0.35));
+        c = c.map((v, i) => v + ([0.2, 0.07, 0.058][i] * (0.6 + 0.6 * n) - v) * Math.max(sore * 0.85, nose * 0.6)); // bald, scabbed skin
+        const wet = bloody ? smooth(0.1, 0.13, z + (n - 0.5) * 0.05) * 0.9 : 0;
+        return c.map((v, i) => v + ([0.09, 0.006, 0.005][i] - v) * wet);
+    };
+    for (let i = 0; i < sk.pos.length; i += 3) {
+        const [x, y, z] = [sk.pos[i], sk.pos[i + 1], sk.pos[i + 2]];
+        let n = [ratField(x + e, y, z) - ratField(x - e, y, z), ratField(x, y + e, z) - ratField(x, y - e, z), ratField(x, y, z + e) - ratField(x, y, z - e)]; const l = Math.hypot(...n) || 1; n = n.map(v => v / l);
+        P.push(x, y, z); N.push(...n); C.push(...tone(x, y, z)); base.push([x, y, z, ...n]);
+    }
+    T.push(...sk.tris);
+    for (let i = 0; i < 950; i++) { // wet hair stuck together in points, all lying backwards
+        const [x, y, z, nx, ny, nz] = pick(base); if (z > 0.115 || y < 0.022 || noise3(x * 38, y * 38 + 9, z * 30 + 4) > 0.68) continue;
+        const len = rand(0.006, 0.0155) * (z > 0.08 ? 0.5 : 1), b = P.length / 3, wide = rand(0.0009, 0.0021), up = rand(0.12, 0.42), c = tone(x, y, z).map(v => v * rand(0.5, 1.7));
+        P.push(x - wide * ny, y + wide * nx, z, x + wide * ny, y - wide * nx, z, x + nx * len * up + rand(-0.002, 0.002), y + ny * len * up - 0.0015, z + nz * len * up - len);
+        for (let k = 0; k < 3; k++) { N.push(nx, ny, nz); C.push(...c.map(v => k === 2 ? v * 1.35 : v * 0.7)); } T.push(b, b + 1, b + 2);
+    }
+    const lay = (geo, color) => { const b = P.length / 3, p = geo.attributes.position, n = geo.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(...color); } for (const i of geo.index.array) T.push(b + i); };
+    for (const s of [-1, 1]) {
+        const ear = new THREE.SphereGeometry(0.0105, 12, 8, 0, Math.PI).scale(1, 1.15, 0.3); lay(ear.rotateX(-0.3).rotateY(s * 0.85).translate(s * 0.0145, 0.077, 0.09), [0.13, 0.062, 0.052]);
+        for (let i = 0; i < 5; i++) lay(new THREE.CylinderGeometry(0.00025, 0.0001, 0.034, 3).rotateZ(s * (1.1 + i * 0.2)).rotateY(s * -0.4).translate(s * 0.017, 0.05 + i * 0.0025, 0.139 - i * 0.002), [0.25, 0.23, 0.2]); // whiskers
+        lay(new THREE.BoxGeometry(0.0021, 0.0075, 0.0014).translate(s * 0.0013, 0.0445, 0.152), [0.42, 0.26, 0.07]); // teeth
+    }
+    const make = (p, n, c, t) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(t); return g; };
+    const line = new THREE.CatmullRomCurve3([[0, 0, 0], [0.008, -0.022, -0.05], [-0.014, -0.04, -0.11], [0.016, -0.041, -0.17], [-0.004, -0.041, -0.215]].map(p => new THREE.Vector3(...p))), tail = new THREE.TubeGeometry(line, 40, 0.0046, 7), tp = tail.attributes.position, q = new THREE.Vector3();
+    for (let i = 0; i < tp.count; i++) { const t = Math.floor(i / 8) / 40, k = (1 - 0.8 * t) * (1 + 0.07 * (Math.floor(i / 8) % 2)); line.getPointAt(t, q); tp.setXYZ(i, q.x + (tp.getX(i) - q.x) * k, q.y + (tp.getY(i) - q.y) * k, q.z + (tp.getZ(i) - q.z) * k); } // it thins out, in rings
+    tail.computeVertexNormals();
+    RAT_MAT.hide = RAT_MAT.hide || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.44, side: THREE.DoubleSide });
+    const leg = long => { // with a foot and three claws, as one piece
+        const p = [], n = [], t = [], parts = [new THREE.CylinderGeometry(0.0042, 0.0026, 0.03, 6).translate(0, -0.013, 0).applyMatrix4(new THREE.Matrix4().makeRotationX(-0.3)), new THREE.BoxGeometry(0.0065, 0.003, long).translate(0, -0.026, long * 0.4), ...[-1, 0, 1].map(k => new THREE.ConeGeometry(0.0012, 0.01, 4).rotateX(Math.PI / 2 + 0.15).rotateY(k * 0.35).translate(k * 0.003, -0.0262, long * 0.9 + 0.004))];
+        for (const g of parts) { const b = p.length / 3; p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); for (const i of g.index.array) t.push(b + i); }
+        return make(p, n, p.map(() => 1), t);
+    };
+    return RATS[bloody] = { body: make(P, N, C, T), tail, hind: leg(0.028), fore: leg(0.015) };
+}
+const RAT_MAT = { bare: new THREE.MeshStandardMaterial({ color: 0x6a443d, roughness: 0.55 }), eye: new THREE.MeshStandardMaterial({ color: 0x050303, roughness: 0.08, emissive: 0x3a0a04 }) };
+function makeRat(w, home = null) { // home: a rat that has found something to eat, and where it sits
+    const g = new THREE.Group(), add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; }, parts = ratParts(home ? 1 : 0);
+    add(parts.body, RAT_MAT.hide, 0, 0, 0);
+    for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.0033, 8, 6), RAT_MAT.eye, s * 0.0112, 0.0665, 0.1165);
+    const legs = [[-1, 0.045], [1, 0.045], [-1, -0.075], [1, -0.075]].map(([s, z]) => add(z < 0 ? parts.hind : parts.fore, RAT_MAT.bare, s * 0.022, 0.028, z));
+    const tail = add(parts.tail, RAT_MAT.bare, 0, 0.048, -0.112);
+    g.scale.setScalar(home ? home.size : rand(0.95, 1.25)); w.add(g);
+    if (home) { g.position.set(home.x, home.y, home.z); g.rotation.y = home.yaw; }
+    w.rats.push({ g, legs, tail, p: g.position, goal: null, speed: 0, t: rand(0, 3), stuck: 0, yaw: home ? home.yaw : rand(0, 6), scared: 0, seed: rand(0, 50), home, eating: Boolean(home), drop: 0, nerve: rand(0.9, 2.1) });
 }
 
 // ----- Living -----
@@ -125,9 +179,18 @@ function updateVermin(dt) {
     if (!world.rats) return;
     for (const r of world.rats) {
         const d = dist2(r.p, pos);
-        if (d > 24 && levelId !== 'title') placeRat(r, 8, 18);
-        r.g.visible = d < 24 && flood < 0.1;
+        if (r.home) { if (!r.eating && d > 11) { r.eating = true; r.p.set(r.home.x, r.home.y, r.home.z); r.yaw = r.home.yaw; r.goal = null; r.speed = 0; } } // back to the table
+        else if (d > 24 && levelId !== 'title') placeRat(r, 8, 18);
+        r.g.visible = d < (r.home ? 15 : 24) && flood < 0.1;
         if (!r.g.visible) continue;
+        if (r.eating) {
+            const tug = Math.max(0, Math.sin(clock * 1.3 + r.seed)), bite = Math.sin(clock * 17 + r.seed) * 0.05;
+            r.g.rotation.set(0.16 + bite - tug * 0.16, r.yaw + Math.sin(clock * 0.9 + r.seed) * 0.12 + tug * Math.sin(clock * 23) * 0.05, Math.sin(clock * 3.1 + r.seed) * 0.04); r.tail.rotation.y = Math.sin(clock * 2.4 + r.seed) * 0.5;
+            if (d < 7 && Math.random() < dt * 0.22) audio.play('gnaw', { out: audio.at(r.p.x, r.p.z, r.home.y), vol: 0.5, rate: rand(0.9, 1.3) });
+            if (d > r.nerve) continue; // they let you come very close
+            r.eating = false; r.drop = r.p.y; r.scared = 3.2; world.push(r.p, 0.12); r.goal = ratGoal(r, true); r.t = 0;
+            audio.play('squeak', { out: audio.at(r.p.x, r.p.z, 0.3), vol: 0.7, rate: rand(0.7, 0.95) });
+        }
         r.t -= dt; r.scared -= dt;
         if (r.scared <= 0 && (d < 3.4 || (P.light && d < 7 && facing(r.p) > 0.95 && Math.random() < dt * 1.5))) {
             r.scared = 2.2; r.goal = ratGoal(r, true); r.t = 0;
@@ -146,10 +209,11 @@ function updateVermin(dt) {
         }
         const run = Math.min(1, r.speed / 1.5), beat = clock * (16 + r.speed * 6) + r.seed;
         r.g.rotation.set(run ? 0 : -0.02, r.yaw, 0);
-        r.p.y = Math.abs(Math.sin(beat)) * 0.014 * run;
+        r.drop = Math.max(0, r.drop - dt * 3.5);
+        r.p.y = r.drop + Math.abs(Math.sin(beat)) * 0.014 * run;
         r.legs.forEach((l, i) => { l.rotation.x = Math.sin(beat + (i % 3 ? 0 : Math.PI)) * 0.85 * run; });
         r.tail.rotation.y = Math.sin(clock * (2 + r.speed * 3) + r.seed) * 0.35;
-        r.g.children[1].position.y = 0.1 + (1 - run) * Math.sin(clock * 11 + r.seed) * 0.004; // sniffing
+        r.g.children[0].scale.y = 1 + (1 - run) * Math.sin(clock * 9 + r.seed) * 0.02; // breathing fast
     }
     for (const m of world.moles) {
         const d = dist2(m, pos);
@@ -176,4 +240,4 @@ function updateVermin(dt) {
     }
 }
 const drops = Array.from({ length: 24 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 6), new THREE.MeshStandardMaterial({ color: 0xb0a47c, emissive: 0x2a2618, roughness: 0.1 })); m.visible = false; scene.add(m); return m; });
-const inPuddle = () => world.puddles.some(q => Math.hypot(q.x - pos.x, q.z - pos.z) < q.r);
+const inPuddle = () => { const q = world.puddles.find(q => Math.hypot(q.x - pos.x, q.z - pos.z) < q.r); return q && (q.goo ? 'goo' : 'water'); };

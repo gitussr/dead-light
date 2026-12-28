@@ -56,6 +56,7 @@ function draw(time) {
     team.forEach((p, i) => {
         usePlayer(p);
         aimLamps();
+        if (world?.follows) world.follows.position.set(pos.x, 0, pos.z);
         dustLight.from.value.copy(flashlight.position); dustLight.dir.value.copy(flashlight.target.position).sub(flashlight.position).normalize();
         dustLight.power.value = Math.min(1, flashlight.intensity / 2.6);
         for (const q of team) q.body.visible = q !== p; // you never see your own body

@@ -229,6 +229,19 @@ function synth(SR) {
         },
         knocks: () => { const a = track(2.6), f = rand(0.9, 1.1); for (const [at, g] of [[0, 1], [0.42, 0.8], [0.84, 0.9]]) mixIn(a, struck(1.3, [[163 * f, 0.22, 1], [371 * f, 0.18, 0.7], [655 * f, 0.12, 0.4], [1240 * f, 0.05, 0.2]], 0.004, 0.5), at, g); return level(a); }, // three times, on a pipe
         rubble: () => layer(1.8, [crackle(1.7, 22, 420, 1900, 0.004), 0, 0.8], [air(1.5, [[0, 1900], [1, 700]], 1300, [[0, 0], [0.08, 0.7], [1, 0]]), 0, 0.3], [boom(0.25, 120, 60), 0.02, 0.5]), // the ceiling lets go of a little of itself
+        // --- the hospital and the roof ---
+        flies: () => { // six of them, close to your ear and away again
+            const a = track(4);
+            for (let v = 0; v < 6; v++) { let ph = Math.random(), wob = 0, near = Math.random(); const base = rand(150, 235), drift = rand(0.5, 1.6), off = rand(0, 7); for (let i = 0; i < a.length; i++) { const t = i / SR; wob += (noise() - wob) * 0.0015; near = Math.pow(0.5 + 0.5 * Math.sin(t * drift * 2.3 + off), 3); ph += base * (1 + wob * 2.2 + near * 0.09) / SR; if (ph > 1) ph -= 1; a[i] += ((1 - 2 * ph) * 0.7 + Math.sin(PI2 * ph * 2) * 0.5) * (0.12 + near); } }
+            for (let i = 0; i < a.length; i++) a[i] *= Math.min(1, i / (0.6 * SR), (a.length - i) / (0.9 * SR));
+            return layer(4, [level(filtered(a.slice(), 420, 380)), 0, 1], [level(filtered(a, 1900, 1500)), 0, 0.5]);
+        },
+        stepGoo: () => layer(0.55, [bubbles(0.4, 22, 150, 620), 0, 0.9], [boom(0.12, 105, 50), 0, 0.6], [air(0.16, [[0, 420], [1, 1500]], 600, [[0, 0], [0.7, 1], [1, 0]]), 0.16, 0.6], [bubbles(0.2, 9, 500, 1500), 0.24, 0.5]), // it does not want to let go of your shoe
+        gnaw: () => layer(1.5, [crackle(1.3, 20, 900, 3200, 0.003), 0, 0.7], [bubbles(1.3, 24, 200, 700), 0.05, 0.6]),
+        trolley: () => { const a = track(3.6); for (let i = 0; i < 6; i++) mixIn(a, creak(0.34, [[0, 190], [0.5, 330], [1, 210]], [1240, 2130, 3300], 240), 0.1 + i * 0.55, 0.5 + 0.5 * Math.sin((i + 1) / 7 * Math.PI)); return layer(3.6, [a, 0, 0.6], [crackle(3.4, 40, 300, 1100, 0.004), 0, 0.35]); }, // one bad wheel, a long way off
+        monitor: () => { const a = track(5); for (let i = 0; i < a.length; i++) { const t = i / SR, on = t < 2.6 ? (t % 0.65 < 0.11 ? 1 : 0) : Math.min(1, (5 - t) * 2); a[i] = Math.sin(PI2 * 940 * t) * on; } return level(lowpassed(a, 2400)); }, // and then it does not stop
+        thunder: () => { const a = track(6); let y = 0; for (let i = 0; i < a.length; i++) { const t = i / SR; y += (noise() - y) * 0.03; a[i] = y * (Math.exp(-t * 0.75) * (0.6 + 0.4 * Math.sin(t * 7 + Math.sin(t * 3) * 2)) + 0.9 * Math.exp(-Math.pow((t - 1.1) * 2.2, 2))); } return layer(6, [level(a), 0, 1], [boom(1.6, 78, 26), 0.02, 0.8], [air(0.5, [[0, 3200], [1, 500]], 2600, [[0, 1], [0.3, 0.5], [1, 0]]), 0, 0.3]); },
+        halyard: () => { const a = track(2.6); for (let i = 0; i < 5; i++) mixIn(a, struck(0.9, [[1180, 0.12, 1], [2470, 0.09, 0.6], [4020, 0.05, 0.3]], 0.0015, 0.3), rand(0, 1.6), rand(0.3, 1)); return level(a); }, // a wire beating on a mast
         gust: () => air(4.5, [[0, 260], [0.4, 640], [0.6, 480], [1, 240]], 190, [[0, 0], [0.4, 1], [1, 0]]),
         drum: () => layer(0.9, [boom(0.75, 125, 44)], [struck(0.4, [[88, 0.16, 1], [143, 0.1, 0.6]], 0.008, 0.7), 0, 0.6]),
         // --- the orchestra. Pitches: choir 220, cello 110, piano 110, brass 55, box 440 ---
@@ -267,7 +280,7 @@ function synth(SR) {
     const ROOMS = {
         bunker: { secs: 3.4, dull: 2100, slaps: [0.019, 0.037, 0.061], flutter: 0.083, ring: [58, 87, 131], wet: 0.8 }, concrete: { secs: 2.6, dull: 2600, slaps: [0.09, 0.17, 0.29], wet: 0.5 }, carpet: { secs: 0.7, dull: 1300, slaps: [0.012, 0.021], wet: 0.4 },
         metal: { secs: 3.6, dull: 3400, slaps: [0.021, 0.034, 0.055, 0.089], wet: 0.75, ring: [173, 291, 466] }, water: { secs: 4.8, dull: 5200, slaps: [0.03, 0.06, 0.11], wet: 0.8 },
-        shop: { secs: 3, dull: 3000, slaps: [0.05, 0.12], wet: 0.5 }, ward: { secs: 2.4, dull: 3800, slaps: [0.018, 0.036, 0.054], wet: 0.6 }
+        shop: { secs: 3, dull: 3000, slaps: [0.05, 0.12], wet: 0.5 }, ward: { secs: 2.4, dull: 3800, slaps: [0.018, 0.036, 0.054], wet: 0.6 }, open: { secs: 1.5, dull: 1300, slaps: [0.21, 0.37], wet: 0.35 }
     };
     function roomEcho(r) {
         return [0, 1].map(() => {
@@ -299,9 +312,9 @@ function synth(SR) {
 }
 const SOUND_NAMES = synth(8000).names;
 const PI2 = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, noise = () => Math.random() * 2 - 1; // synth() has its own
-const VARIANTS = { stepConcrete: 5, stepCarpet: 5, stepMetal: 5, stepWater: 5, claw: 3, slamDoor: 3, bones: 4, drag: 4, drip: 4, knocks: 2, rubble: 2, squeak: 3, dig: 2, can: 3, lampPop: 2, crunch: 2, stab: 2, spiccato: 3, tick: 3 };
+const VARIANTS = { stepConcrete: 5, stepCarpet: 5, stepMetal: 5, stepWater: 5, claw: 3, slamDoor: 3, bones: 4, drag: 4, drip: 4, stepGoo: 4, gnaw: 2, halyard: 2, knocks: 2, rubble: 2, squeak: 3, dig: 2, can: 3, lampPop: 2, crunch: 2, stab: 2, spiccato: 3, tick: 3 };
 const ROOM_SEND = { bunker: 1.9 }; // how much more of every sound goes into the echo here
-const ROOM_WET = { bunker: 0.8, concrete: 0.5, carpet: 0.4, metal: 0.75, water: 0.8, shop: 0.5, ward: 0.6 };
+const ROOM_WET = { bunker: 0.8, concrete: 0.5, carpet: 0.4, metal: 0.75, water: 0.8, shop: 0.5, ward: 0.6, open: 0.35 };
 
 // ---------- The workshop: builds sounds in the background, the most wanted first ----------
 class Workshop {
@@ -515,6 +528,7 @@ class AudioEngine {
         const sub = this.osc('sine', 36.5), sub2 = this.osc('sine', 38.2), sg = this.gain(0.9, g); sub.connect(sg); sub2.connect(sg); nodes.push(sub, sub2); // too low to notice, not too low to feel
         const wf = this.filter('bandpass', bed.airFreq || 300, 0.8); wf.connect(this.gain(bed.air || 0.4, g));
         nodes.push(this.play('wind', { out: wf, loop: true }).s);
+        if (bed.rain) { const r = this.filter('highpass', 2600, 0.3), soft = this.filter('lowpass', 7500, 0.3); r.connect(soft); soft.connect(this.gain(bed.rain, g)); nodes.push(this.play('wind', { out: r, loop: true, rate: 0.83 }).s); }
         this.loops = nodes; this.bedDef = bed;
         this.fade(g, bed.vol * 0.26, 1.2);
         this.nextOne = rand(4, 9);
@@ -736,7 +750,7 @@ class AudioEngine {
     }
     click() { this.play('charge', { vol: 0.16, rate: 1.7, wet: 0.1 }); }
     step(surface, loud, out = null, delay = 0, heavy = false) {
-        const name = { concrete: 'stepConcrete', carpet: 'stepCarpet', metal: 'stepMetal', water: 'stepWater' }[surface];
+        const name = { concrete: 'stepConcrete', carpet: 'stepCarpet', metal: 'stepMetal', water: 'stepWater', goo: 'stepGoo' }[surface];
         this.play(name, { out, vol: loud * 0.42, rate: rand(0.93, 1.07) * (heavy ? 0.72 : 1), delay, wet: 0.3 });
         if (heavy) this.play('claw', { out, vol: loud * 0.16, rate: rand(0.8, 1.2), delay: delay + 0.03 });
     }

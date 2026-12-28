@@ -71,7 +71,9 @@ const KINDS = {
     mary:      { skin: [0.55, 0.53, 0.51], gore: 1, eye: 1.15, glint: 0xffffff, mouth: [0.032, 0.036], curve: -3, hair: 170, gown: [0.5, 0.46, 0.42], bloody: true, rough: 0.45 },
     smiling:   { skin: [0.66, 0.60, 0.53], gore: 0.05, eye: 1.2, ball: true, mouth: [0.078, 0.027], curve: 11, hair: 120, gown: [0.07, 0.09, 0.075], rough: 0.5 },
     drowned:  { skin: [0.30, 0.38, 0.375], gore: 0.15, eye: 1.1, mouth: [0.036, 0.034], curve: -4, hair: 150, cloth: 0x5d6b68, glint: 0xdff5f0, rough: 0.42 },
-    grudge:   { skin: [0.66, 0.67, 0.66], gore: 0.03, eye: 1.3, dark: true, mouth: [0.034, 0.034], curve: -3, hair: 260, gown: [0.34, 0.335, 0.32], rough: 0.6, pale: true, crawls: true }
+    grudge:   { skin: [0.66, 0.67, 0.66], gore: 0.03, eye: 1.3, dark: true, mouth: [0.034, 0.034], curve: -3, hair: 260, gown: [0.34, 0.335, 0.32], rough: 0.6, pale: true, crawls: true },
+    corpse:   { skin: [0.42, 0.42, 0.33], gore: 0.8, eye: 1.25, mouth: [0.042, 0.042], curve: -2, hair: 60, cloth: 0x6d7566, rough: 0.42, eaten: true }, // does not get up
+    headless: { skin: [0.5, 0.49, 0.44], gore: 0.7, eye: 1, mouth: [0.04, 0.03], curve: 0, hair: 0, gown: [0.42, 0.42, 0.38], bloody: true, rough: 0.5, headless: true } // neither does she
 };
 const JOINTS = { // rest pose, in metres
     hips: [0, 1.12, 0], spine: [0, 1.25, -0.01], head: [0, 2.08, 0.05], jaw: [0, 2.10, 0.04],
@@ -115,6 +117,14 @@ function bodyField(x, y, z) {
     d = smin(d, leg, 0.035);
     return d + (noise3(x * 26, y * 14, z * 26) - 0.5) * 0.009 + (noise3(x * 50, y * 9, z * 50) - 0.5) * 0.008;
 }
+// What the rats have left: the belly is open, one shin is bare bone, and there are bites out of the neck and thigh
+function wounds(x, y, z) {
+    const rag = (noise3(x * 30 + 4, y * 30, z * 30) - 0.5) * 0.035;
+    return Math.min(ell(x, y, z, 0.005, 1.41, 0.1, 0.12, 0.2, 0.115), ell(x, y, z, 0.055, 1.62, 0.115, 0.1, 0.15, 0.075), ell(x, y, z, 0.05, 1.95, 0.05, 0.045, 0.06, 0.045), ell(x, y, z, -0.12, 0.86, 0.07, 0.055, 0.13, 0.055), ell(x, y, z, 0.31, 1.58, 0.045, 0.04, 0.09, 0.035), ell(x, y, z, -0.14, 0.2, 0, 0.13, 0.27, 0.32)) + rag;
+}
+const severed = (x, y, z) => 1.955 - y + (noise3(x * 26 + 2, 1, z * 26) - 0.5) * 0.07; // below nought where her head should be
+const headlessField = (x, y, z) => smax(bodyField(x, y, z), -severed(x, y, z), 0.008);
+const eatenField = (x, y, z) => smax(bodyField(x, y, z), -wounds(x, y, z), 0.012);
 function handField(x, y, z) {
     let d = ell(x, y, z, 0, -0.06, 0, 0.036, 0.06, 0.017);
     d = smin(d, limb(x, y, z, 0, 0.03, 0, 0, -0.03, 0, 0.02, 0.02), 0.02);
@@ -186,13 +196,19 @@ function creatureParts(kind) {
         const blotch = 0.62 + 0.6 * noise3(p[0] * 13 + 7, p[1] * 11, p[2] * 13), pore = 0.86 + 0.28 * noise3(p[0] * 120, p[1] * 120, p[2] * 120);
         const vein = 1 - smooth(0, 0.035, Math.abs(noise3(p[0] * 17, p[1] * 13 + 40, p[2] * 17) - 0.5));
         let c = k.skin.map((v, i) => v * ao * blotch * pore * (1 - vein * (k.cracks ? 0.8 : [0.42, 0.4, 0.22][i])));
+        const open = k.headless ? severed : wounds;
+        if (k.eaten || k.headless) { // green, then purple, then black, and raw where it is open
+            const go = smooth(0.4, 0.7, noise3(p[0] * 7 + 3, p[1] * 5, p[2] * 7)), old = smooth(0.52, 0.72, noise3(p[0] * 9, p[1] * 8 + 11, p[2] * 9)), raw = 1 - smooth(0.004, 0.03, open(...p)), edge = (1 - smooth(0.02, 0.07, open(...p))) * 0.7;
+            c = c.map((v, i) => { v += ([0.11, 0.15, 0.06][i] * ao - v) * go * 0.75; v += ([0.085, 0.035, 0.06][i] * ao - v) * old * 0.8; v += ([0.09, 0.02, 0.015][i] * ao - v) * edge; return v + ([0.25, 0.025, 0.02][i] * (0.35 + 0.65 * ao) * (0.6 + 0.8 * noise3(p[0] * 60, p[1] * 25, p[2] * 60)) - v) * raw; });
+        }
         const g = clamp(blood * k.gore * smooth(0.3, 0.62, noise3(p[0] * 24, p[1] * 9, p[2] * 24 + 9)) * 1.5, 0, 1);
         const wet = [0.2 * ao, 0.012, 0.01];
         return c.map((v, i) => v + (wet[i] - v) * g);
     };
 
     // Body
-    add(sculptOnce('body', bodyField, [-0.5, -0.03, -0.24], [0.5, 2.17, 0.3], 0.021), bodyField, 0.021, (x, y, z) => [x, y, z], false,
+    const field = k.headless ? headlessField : k.eaten ? eatenField : bodyField;
+    add(sculptOnce(k.headless ? 'headless' : k.eaten ? 'eaten' : 'body', field, [-0.5, -0.03, -0.24], [0.5, 2.17, 0.3], 0.021), field, 0.021, (x, y, z) => [x, y, z], false,
         (x, y, z) => SEGMENTS.filter(([b]) => !(x > 0.02 && b.endsWith('L')) && !(x < -0.02 && b.endsWith('R')))
             .map(([b, end, r]) => { const j = JOINTS[b]; return [b, 1 / Math.pow(Math.max(0.004, limb(x, y, z, ...j, ...end, r, r)) + 0.012, 3)]; })
             .sort((a, b) => b[1] - a[1]).slice(0, 4),
@@ -207,6 +223,7 @@ function creatureParts(kind) {
     }
 
     // Head
+    if (!k.headless) {
     const H = JOINTS.head, hf = makeHeadField(k);
     const jawWeight = (x, y, z) => smooth(0.008, -0.008, y - (hf.my + k.curve * x * x)) * smooth(-0.005, 0.045, z);
     add(sculpt(hf.field, [-0.13, -0.15, -0.14], [0.13, 0.28, 0.16], 0.006), hf.field, 0.006, (x, y, z) => [x + H[0], y + H[1], z + H[2]], false,
@@ -232,6 +249,7 @@ function creatureParts(kind) {
         }
         const f = [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4]];
         f.forEach(([p, q, r]) => up < 0 ? T.push(b + p, b + q, b + r) : T.push(b + p, b + r, b + q));
+    }
     }
 
     const geo = new THREE.BufferGeometry();

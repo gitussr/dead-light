@@ -15,12 +15,16 @@ class World {
         this.pickups = [];
         this.mirrors = [];
         this.leaks = []; this.puddles = []; this.rats = []; this.moles = [];
+        this.rot = []; this.swings = []; this.bodies = [];
     }
 
-    // Static geometry is merged into one mesh per material
+    // Static geometry is merged into one mesh per material. A crowded floor sets "chunk", in metres: then it is one mesh per material
+    // and square of floor, so that what is behind you need not be drawn
     merge(geo, mat) {
-        if (!this.batches.has(mat)) this.batches.set(mat, { p: [], n: [], u: [], i: [] });
-        const b = this.batches.get(mat), base = b.p.length / 3, a = geo.attributes;
+        let key = mat;
+        if (this.chunk) { const p = geo.attributes.position.array, q = p.length - 3; key = `${mat.uuid} ${Math.floor((p[0] + p[q]) / 2 / this.chunk)} ${Math.floor((p[2] + p[q + 2]) / 2 / this.chunk)}`; }
+        if (!this.batches.has(key)) this.batches.set(key, { mat, p: [], n: [], u: [], i: [] });
+        const b = this.batches.get(key), base = b.p.length / 3, a = geo.attributes;
         for (const v of a.position.array) b.p.push(v);
         for (const v of a.normal.array) b.n.push(v);
         for (const v of a.uv.array) b.u.push(v);
@@ -38,7 +42,7 @@ class World {
     }
     pipe(ax, ay, az, bx, by, bz, r, mat = MAT.pipe) {
         const a = new THREE.Vector3(ax, ay, az), dir = new THREE.Vector3(bx, by, bz).sub(a), len = dir.length();
-        const geo = new THREE.CylinderGeometry(r, r, len, 8);
+        const geo = new THREE.CylinderGeometry(r, r, len, r < 0.025 ? 5 : 8);
         geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize())));
         geo.translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
         this.merge(geo, mat);
@@ -87,7 +91,8 @@ class World {
     }
 
     finish(w, d) { // w, d = size of the walking grid in metres, centred on (cx, cz)
-        for (const [mat, b] of this.batches) {
+        for (const b of this.batches.values()) {
+            const mat = b.mat;
             const g = new THREE.BufferGeometry();
             g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
             g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
@@ -299,17 +304,26 @@ class World {
         m.rotation.z = rand(-0.12, 0.12);
         this.usables.push({ x: f.x, z: f.z, hold: 0, text: () => 'READ', use: () => readNote(text) });
     }
-    scrawl(f, text) {
-        const tex = canvasTexture(1024, 256, g => {
-            g.font = 'bold 118px "Courier New", monospace'; g.textAlign = 'center'; g.fillStyle = 'rgba(95,6,6,0.95)';
-            [...text].forEach((ch, i) => {
-                const x = 512 + (i - (text.length - 1) / 2) * Math.min(66, 960 / text.length), y = 130 + rand(-10, 10);
-                g.save(); g.translate(x, y); g.rotate(rand(-0.12, 0.12)); g.fillText(ch, 0, 0); g.restore();
-                if (ch !== ' ' && Math.random() < 0.55) g.fillRect(x + rand(-14, 14), y - 10, rand(2, 6), rand(25, 110));
+    // Written in a hurry, by people who had stopped being good at it: letters the wrong way round, wrong sizes, wrong heights
+    scrawl(f, text, inks = ['96,6,6', '70,4,4', '112,12,8']) {
+        const words = text.split(' '), lines = ['']; // two lines if it is long
+        for (const word of words) { if (lines[lines.length - 1] && (lines[lines.length - 1] + ' ' + word).length > 15) lines.push(word); else lines[lines.length - 1] += (lines[lines.length - 1] ? ' ' : '') + word; }
+        const H = 70 + lines.length * 180, turns = 'SNREZKJLCPBDFG23457?', tex = canvasTexture(1024, H, g => {
+            g.textAlign = 'center'; g.textBaseline = 'middle';
+            lines.forEach((line, r) => {
+                const gap = Math.min(78, 930 / line.length); let due = 2; // the third letter that can be turned is, if none was before it
+                [...line].forEach((ch, i) => {
+                    if (ch === ' ') return;
+                    const x = 512 + (i - (line.length - 1) / 2) * gap + rand(-5, 5), y = 95 + r * 172 + rand(-13, 13) + (i - line.length / 2) * 1.6, can = turns.includes(ch), flip = can && (due <= 0 || Math.random() < 0.34); if (can) due = flip ? 3 : due - 1;
+                    g.save(); g.translate(x, y); g.rotate(rand(-0.16, 0.16)); g.scale((flip ? -1 : 1) * rand(0.88, 1.12), (ch === 'A' || ch === 'V' ? Math.random() < 0.12 ? -1 : 1 : 1) * rand(0.9, 1.25));
+                    g.font = `bold ${Math.min(136, gap * 1.8)}px "Courier New", monospace`;
+                    for (let k = 0; k < 4; k++) { g.fillStyle = `rgba(${pick(inks)},${k ? 0.5 : 0.95})`; g.fillText(ch, k ? rand(-5, 5) : 0, k ? rand(-5, 5) : 0); } // gone over with a finger
+                    g.restore();
+                    if (Math.random() < 0.6) { const l = rand(25, 100), w = rand(2, 7), dx = x + rand(-16, 16), s = g.createLinearGradient(0, y, 0, y + l); s.addColorStop(0, `rgba(${inks[0]},0.95)`); s.addColorStop(1, `rgba(${inks[1]},0.35)`); g.fillStyle = s; g.fillRect(dx, y, w, l); g.beginPath(); g.arc(dx + w / 2, y + l, w * 0.75, 0, 7); g.fill(); }
+                });
             });
         });
-        const g = this.onFace(f, 0.015);
-        const m = this.piece(g, new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.4, depthWrite: false }), 0, 1.75, 0);
+        const g = this.onFace(f, 0.015), m = this.piece(g, new THREE.PlaneGeometry(2.9, 2.9 * H / 1024), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.4, depthWrite: false, emissive: 0x160101 }), 0, 1.7, 0);
         m.castShadow = false;
     }
     exit(f) {
@@ -343,7 +357,7 @@ class World {
     pickup(type, x, z) {
         const g = new THREE.Group(), glow = (c, e) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: e, roughness: 0.3 });
         const put = (geo, mat, y = 0) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; g.add(m); return m; };
-        const color = { fuse: 0x22d3ee, battery: 0xfacc15, water: 0xf5e6c4, key: 0xffd070 }[type];
+        const color = { fuse: 0x22d3ee, battery: 0xfacc15, water: 0xf5e6c4, key: 0xffd070, tag: 0xff8a6a }[type];
         if (type === 'fuse') { // a rusty cylinder with sharp ends, and something still burning inside
             put(new THREE.CylinderGeometry(0.075, 0.075, 0.24, 16), glow(color, 1.1));
             for (const s of [-1, 1]) {
@@ -358,12 +372,16 @@ class World {
         if (type === 'battery') { put(new THREE.CylinderGeometry(0.1, 0.1, 0.34, 12), glow(color, 0.7)); put(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 8), MAT.steel, 0.2); }
         if (type === 'water') { put(new THREE.CylinderGeometry(0.09, 0.1, 0.3, 12), glow(color, 0.45)); put(new THREE.CylinderGeometry(0.035, 0.05, 0.12, 8), glow(0xffffff, 0.4), 0.2); }
         if (type === 'key') { put(new THREE.TorusGeometry(0.1, 0.025, 8, 16), glow(color, 1), 0.12); put(new THREE.BoxGeometry(0.04, 0.3, 0.03), glow(color, 1), -0.12); put(new THREE.BoxGeometry(0.12, 0.04, 0.03), glow(color, 1), -0.24); }
+        if (type === 'tag') { // off somebody's toe
+            const paper = new THREE.MeshStandardMaterial({ map: TAG_TEX, emissive: 0xffffff, emissiveMap: TAG_TEX, emissiveIntensity: 0.55, side: THREE.DoubleSide });
+            const card = put(new THREE.PlaneGeometry(0.2, 0.34), paper, -0.03); card.rotation.z = 0.18; const loop = put(new THREE.TorusGeometry(0.055, 0.005, 6, 18), MAT.dark, 0.2); loop.position.x = -0.04;
+        }
         const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO_TEX, color, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
         halo.scale.set(1.5, 1.5, 1);
         g.add(halo);
         g.position.set(x, 1, z);
         this.add(g);
-        const item = { type, mesh: g, x, z, goal: type === 'fuse' || type === 'key' };
+        const item = { type, mesh: g, x, z, goal: ['fuse', 'key', 'tag'].includes(type) };
         this.pickups.push(item);
         return item;
     }
@@ -388,6 +406,10 @@ const HALO_TEX = canvasTexture(128, 128, g => { const s = g.createRadialGradient
 const EXIT_TEX = canvasTexture(256, 96, g => { g.fillStyle = '#2a0303'; g.fillRect(0, 0, 256, 96); g.font = 'bold 74px Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ff4030'; g.fillText('EXIT', 128, 74); });
 const NOTE_TEX = canvasTexture(128, 170, g => { g.fillStyle = '#cfc6a4'; g.fillRect(0, 0, 128, 170); g.fillStyle = '#3a3220'; for (let y = 18; y < 155; y += 12) g.fillRect(12, y, rand(50, 104), 3); });
 
+const TAG_TEX = canvasTexture(128, 218, (g, w, h) => {
+    g.fillStyle = '#c9b88c'; g.fillRect(0, 0, w, h); grime(g, w, h, 900); g.fillStyle = '#120d08'; g.beginPath(); g.arc(w / 2, 18, 8, 0, 7); g.fill();
+    g.fillStyle = '#3a2a18'; g.font = 'bold 21px "Courier New", monospace'; g.fillText('NAME', 12, 56); g.fillText('CAUSE', 12, 116); g.fillRect(12, 84, 100, 2); g.fillRect(12, 146, 100, 2); g.fillStyle = '#6a0c08'; g.font = 'bold 30px "Courier New", monospace'; g.fillText('YOU', 24, 81); g.beginPath(); g.ellipse(88, 178, 20, 25, 0.4, 0, 7); g.fill();
+});
 const MIRROR = new THREE.MeshStandardMaterial({ roughness: 0.12, metalness: 0.55, map: canvasTexture(128, 256, g => {
     const s = g.createLinearGradient(0, 0, 128, 256); s.addColorStop(0, '#5f7078'); s.addColorStop(0.5, '#1b2226'); s.addColorStop(1, '#3d4a50'); g.fillStyle = s; g.fillRect(0, 0, 128, 256);
     g.fillStyle = 'rgba(120,8,8,0.8)'; g.beginPath(); g.ellipse(70, 110, 13, 15, 0, 0, 7); g.fill(); // a hand print from the other side
@@ -457,30 +479,32 @@ function waterPlane(w, width, depth, color, opacity, y) {
 }
 const farFrom = (p, d) => f => dist2(f, p) > d;
 
-const COMPOUND_SPOTS = [[-32, -32], [32, -30], [-30, 26], [30, 26], [0, -19], [-14, 14], [14, -4], [-22, -16], [22, 12], [-6, -34], [10, -34], [-34, 4], [34, 0], [0, 18], [-18, -2], [18, 28]];
+// The walls, the fuses and the door you came in by are somewhere else every time, so there is nothing to learn by heart
 function buildCompound(w) {
     const half = 44, h = w.def.roof, W = MAT.concrete;
     slab(w, 88, 88, MAT.ground, MAT.concrete, h);
     [[0, -half, 88, 2], [0, half, 88, 2], [-half, 0, 2, 88], [half, 0, 2, 88]].forEach(([x, z, a, b]) => w.box(x, h / 2, z, a, h, b, W));
-    [ // [x, z, width, depth] - keep these clear of COMPOUND_SPOTS
-        [0, -26, 20, 1.2], [-22, -25, 1.2, 12], [22, -24, 1.2, 14], [-30, -10, 14, 1.2], [30, -10, 14, 1.2],
-        [-10, -8, 1.2, 14], [10, -10, 1.2, 12], [0, -4, 8, 1.2], [-26, 10, 16, 1.2], [26, 6, 14, 1.2],
-        [-8, 10, 1.2, 12], [10, 14, 1.2, 14], [0, 24, 16, 1.2], [-20, 26, 1.2, 14], [24, 24, 1.2, 10], [14, 34, 10, 1.2], [-10, 34, 1.2, 8]
-    ].forEach(([x, z, a, b]) => {
-        w.box(x, h / 2, z, a, h, b, W);
-        for (const s of [-1, 1]) w.faces.push(a > b ? { x, z: z + s * b / 2, nx: 0, nz: s } : { x: x + s * a / 2, z, nx: s, nz: 0 });
+    const edge = pick([-36, 36]), along = rand(-28, 28), begin = w.begin = Math.random() < 0.5 ? { x: edge, z: along } : { x: along, z: edge };
+    const walls = [{ x: begin.x, z: begin.z, a: 4, b: 4 }]; // the first is not a wall, but nothing may stand there
+    for (let i = 0; i < 900 && walls.length < 20; i++) { // no wall touches another, so you can always walk round it
+        const L = rand(8, 19), flat = Math.random() < 0.5, a = flat ? L : 1.2, b = flat ? 1.2 : L, x = rand(-39 + a / 2, 39 - a / 2), z = rand(-39 + b / 2, 39 - b / 2);
+        if (walls.some(q => Math.abs(q.x - x) < (q.a + a) / 2 + 3.6 && Math.abs(q.z - z) < (q.b + b) / 2 + 3.6)) continue;
+        walls.push({ x, z, a, b }); w.box(x, h / 2, z, a, h, b, W);
+        for (const s of [-1, 1]) for (const q of L > 13 ? [-L / 4, L / 4] : [0]) w.faces.push(flat ? { x: x + q, z: z + s * b / 2, nx: 0, nz: s } : { x: x + s * a / 2, z: z + q, nx: s, nz: 0 });
+    }
+    for (const p of [-34, -20, -6, 8, 20, 34]) { const q = () => p + rand(-2.5, 2.5); w.faces.push(
+        { x: q(), z: -43, nx: 0, nz: 1, outer: true }, { x: q(), z: 43, nx: 0, nz: -1, outer: true },
+        { x: -43, z: q(), nx: 1, nz: 0, outer: true }, { x: 43, z: q(), nx: -1, nz: 0, outer: true }); }
+    const free = (x, z, room, from) => !w.blocked(x, z, room) && dist2(begin, { x, z }) > from && w.faces.every(f => dist2(f, { x, z }) > 2.6);
+    for (let i = 0, n = 0; i < 200 && n < 9; i++) { const x = rand(-38, 38), z = rand(-38, 38); if (free(x, z, 3.2, 5)) { w.box(x, 1.1, z, 2.4, 2.2, 2.4, MAT.crate); n++; } }
+    for (const gap of [11, 8]) for (let i = 0; i < 500 && w.spots.length < 24; i++) { const s = { x: rand(-38, 38), z: rand(-38, 38) }; if (free(s.x, s.z, 1.7, 5) && w.spots.every(q => dist2(q, s) > gap)) w.spots.push(s); }
+    shuffle([...w.faces]).slice(0, 13).forEach((f, i) => { // beside the place where something may hang, not over it
+        const q = pick([-2.1, 2.1]); w.lamp(f.x + f.nx * 0.13 + f.nz * q, 2.1, f.z + f.nz * 0.13 + f.nx * q, 0xffc98a, 0.8, 9, i % 3 === 0 ? 'flicker' : i % 4 === 1 ? 'dead' : 'steady', [0.26, 0.16, 0.26]);
     });
-    [[-28, -20], [28, -20], [4, 6], [-28, 18], [30, 16], [16, -18], [-4, -12], [-36, 34], [36, 36]].forEach(([x, z]) => w.box(x, 1.1, z, 2.4, 2.2, 2.4, MAT.crate));
-    for (const p of [-34, -20, -6, 8, 20, 34]) w.faces.push(
-        { x: p, z: -43, nx: 0, nz: 1, outer: true }, { x: p, z: 43, nx: 0, nz: -1, outer: true },
-        { x: -43, z: p, nx: 1, nz: 0, outer: true }, { x: 43, z: p, nx: -1, nz: 0, outer: true });
-    w.spots = COMPOUND_SPOTS.map(([x, z]) => ({ x, z }));
-    [[-43, -26], [43, -26], [-43, 27], [43, 24], [-9.3, -4], [10.7, 14], [0, 24.7], [22.7, -20], [-21.3, -22], [0, -25.3], [-26, 10.7], [26, 6.7]].forEach(([x, z], i) =>
-        w.lamp(x * 0.985, 2.1, z * 0.985, 0xffc98a, 0.8, 9, i % 3 === 0 ? 'flicker' : i % 4 === 1 ? 'dead' : 'steady', [0.26, 0.16, 0.26]));
     // A forest of pillars holds the roof up, so you can never see far
     for (let x = -38.5; x < 40; x += 7) for (let z = -38.5; z < 40; z += 7) {
         const p = { x, z }, near = (list, d) => list.some(q => dist2(q, p) < d);
-        if (w.blocked(x, z, 1.7) || near(w.spots, 2) || near(w.faces, 2.6) || near([{ x: 0, z: 36 }], 3)) continue;
+        if (w.blocked(x, z, 1.7) || near(w.spots, 2) || near(w.faces, 2.6) || near([begin], 3)) continue;
         w.box(x, h / 2, z, 0.9, h, 0.9, W);
     }
     for (let p = -42; p < 43; p += 7) w.box(0, h - 0.11, p, 86, 0.22, 0.5, W, { solid: false }); // beams you feel you should duck under
@@ -537,14 +561,15 @@ const PRODUCTS = ['#8c2f2a', '#b08a2e', '#2f5d7c', '#4f7a3a', '#a9a294', '#6d3f7
 const SHOP_FLOOR = surface(4, (g, w) => { tiled('#8f948c', 'rgba(20,22,20,0.6)', 4)(g, w); stains(g, w, 3, 'rgba(70,6,6,0.5)'); }, { roughness: 0.45 });
 function buildMarket(w) {
     const W2 = 66, D = 60, h = 6.5, hw = W2 / 2, hd = D / 2;
+    w.begin = { x: rand(-23, 23), z: 26.5 };
     slab(w, W2, D, SHOP_FLOOR);
     w.sky();
     [[0, -hd, W2, 1], [0, hd, W2, 1], [-hw, 0, 1, D], [hw, 0, 1, D]].forEach(([x, z, a, b]) => w.box(x, h / 2, z, a, h, b, MAT.concrete));
     for (let x = -hw + 6; x < hw; x += 9) w.box(x, h - 0.1, 0, 0.25, 0.45, D, MAT.rustMetal, { solid: false }); // the roof is gone, the beams are not
     for (let i = 0; i < 3; i++) w.box(0, h + 0.1, -18 + i * 18, W2, 0.2, 0.25, MAT.rustMetal, { solid: false });
     for (let c = 0; c < 8; c++) for (let r = 0; r < 3; r++) {
-        const x = -24.5 + c * 7, z = -18 + r * 14.5, L = 10;
-        if (Math.random() < 0.06) continue;
+        const x = -24.5 + c * 7, z = -18 + r * 14.5 + rand(-0.8, 0.8), L = 10;
+        if (Math.random() < 0.13) continue;
         w.box(x, 1.35, z, 0.08, 2.7, L, MAT.steel, { solid: false });
         for (const y of [0.12, 0.8, 1.45, 2.1]) {
             w.box(x, y, z, 1.1, 0.05, L, MAT.steel, { solid: false });
@@ -566,82 +591,73 @@ function buildMarket(w) {
     for (let i = 0; i < 9; i++) w.cart(rand(-hw + 3, hw - 3), pick([-10.7, 3.8, 18.7]) + rand(-0.6, 0.6));
     for (let x = -28; x <= 28; x += 8) { w.faces.push({ x, z: hd - 0.5, nx: 0, nz: -1, outer: true }); if (x % 16) w.faces.push({ x: x * 0.98 + 0.5, z: -hd + 0.5, nx: 0, nz: 1, outer: true }); }
     for (let z = -24; z <= 24; z += 6) for (const s of [-1, 1]) w.faces.push({ x: s * (hw - 0.5), z, nx: -s, nz: 0, outer: true });
-    for (let c = 0; c < 9; c++) for (const z of [-24, -18, -10.7, -3.5, 3.8, 11, 18.7]) w.spots.push({ x: -28 + c * 7, z });
+    for (let c = 0; c < 9; c++) for (const z of [-24, -18, -10.7, -3.5, 3.8, 11, 18.7]) w.spots.push({ x: -28 + c * 7, z: z + ([-18, -3.5, 11].includes(z) ? rand(-3, 3) : 0) });
     for (let c = 0; c < 9; c++) for (const z of [-18, -4, 10, 21]) w.lamp(-28 + c * 7, 4.6, z, 0xdff2ff, 0.95, 11, pick(['steady', 'flicker', 'dead', 'steady']), [0.25, 0.08, 3]);
     w.shopSign(0, 5, 28.9, 'SUPER MARKET', 9, Math.PI);
     return [W2 + 2, D + 2];
 }
 const RUN_LENGTH = 230;
-function buildCorridor(w) {
-    const h = 3.2, cz = -RUN_LENGTH / 2 + 6, L = RUN_LENGTH + 20, half = 3.6;
-    slab(w, half * 2, L, MAT.wardFloor, MAT.ceiling, h, 0, cz);
-    w.box(-half - 0.25, h / 2, cz, 0.5, h, L, MAT.ward); w.box(half + 0.25, h / 2, cz, 0.5, h, L, MAT.ward);
-    w.box(0, h / 2, cz + L / 2, half * 2, h, 0.5, MAT.ward); w.box(0, h / 2, -RUN_LENGTH, half * 2, h, 0.5, MAT.ward);
-    for (let z = 6; z > -RUN_LENGTH + 6; z -= 9) {
-        for (const s of [-1, 1]) { w.box(s * (half - 0.03), 1.1, z, 0.1, 2.2, 1.1, MAT.dark, { solid: false }); w.box(s * (half - 0.05), 1.1, z, 0.12, 2, 0.9, MAT.steel, { solid: false }); }
-        w.lamp(0, h - 0.03, z - 3, 0xff3a28, 1.1, 11, pick(['steady', 'flicker', 'flicker']), [1.6, 0.05, 0.4]);
-    }
-    let last = 0;
-    for (let z = -14; z > -RUN_LENGTH + 14; z -= rand(8.5, 11)) {
-        const gap = pick([-2.1, 0, 2.1].filter(g => g !== last)); last = gap;
-        if (Math.random() < 0.55) { // a wall with one way through
-            const a = gap - 1.35, b = gap + 1.35;
-            if (a > -half + 0.2) w.box((a - half) / 2, h / 2, z, a + half, h, 0.5, MAT.ward);
-            if (b < half - 0.2) w.box((b + half) / 2, h / 2, z, half - b, h, 0.5, MAT.ward);
-        } else for (const x of [-2.4, 0, 2.4]) if (Math.abs(x - gap) > 1) { // hospital beds
-            w.box(x, 0.62, z, 1.5, 0.18, 2.1, MAT.steel, { low: true }); w.box(x, 0.8, z, 1.35, 0.18, 1.95, MAT.ward, { solid: false });
-            w.box(x, 0.28, z - 0.9, 1.3, 0.56, 0.06, MAT.dark, { solid: false }); w.box(x, 0.28, z + 0.9, 1.3, 0.56, 0.06, MAT.dark, { solid: false });
-        }
-    }
-    w.spots = Array.from({ length: 20 }, (_, i) => ({ x: 0, z: -i * 10 }));
-    w.faces = [{ x: 0, z: -RUN_LENGTH + 0.25, nx: 0, nz: 1, outer: true }];
-    return [half * 2 + 3, L + 2];
-}
 
 // "pace" gives the first levels room to breathe. wake: seconds until each creature starts hunting. scare, again: seconds to the first
 // big scare and between the next ones. found: the chance of one after a pickup. girl: seconds to her first visit. chase: how many may chase at once
+// gore: how many bodies lie on the floor, and how many hang
+// Who walks where. Now and then one of the four on a floor is a guest from another, and a line on the wall says how to live through it
+const GUESTS = { stalker: 'LITE OFF ITS HARDR TO SEE YOU', silbon: 'FAINT WISTLE HE IS NEER', smiling: 'DONT STAIR AT HER SMILE', listener: 'CROWCH IT HAS NO EYES', kuchisake: 'IF SHE ASKS SAY SO-SO', mary: 'SHE COMES OUT OF MIRORS' };
+function castOf(d) {
+    if (d.final) return d.kinds;
+    const own = shuffle([...d.kinds]), other = Object.keys(GUESTS).filter(k => !d.kinds.includes(k) && (k !== 'mary' || d.mirrors));
+    if (Math.random() < 0.6 && other.length) { const twice = own.findIndex((k, i) => own.indexOf(k) !== i); own.splice(twice < 0 ? 3 : twice, 1); own.push(pick(other)); } // the guest wakes last
+    return own;
+}
 const LEVELS = [
     {
         pace: { wake: [45, 85, 130, 180], scare: [70, 100], again: [50, 80], found: 0.2, girl: [130, 180], chase: 1, trap: 0 },
-        name: 'THE COMPOUND', floor: 'UNDERGROUND', sign: 'B', build: buildCompound, roof: 2.55, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
+        name: 'THE COMPOUND', gore: [1, 2], floor: 'UNDERGROUND', sign: 'B', build: buildCompound, roof: 2.55, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
         card: 'Find five fuses. Hide in lockers.\nFaint whistle: he is close.\nRising note: look away.',
         fog: 0x040504, density: 0.075, ambient: [0x9fb0a0, 0.2], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 130, room: 'bunker', vol: 0.26, air: 0.75, airFreq: 105, far: [['drip', 1.3], ['drip', 1.3], ['overhead', 1], ['knocks', 0.8], ['rubble', 0.8], ['slamDoor', 0.7], ['groan', 0.9], ['drag', 0.7]] },
-        escape: { time: 60, text: 'THE DOOR IS OPEN. IT KNOWS WHERE YOU ARE.' }, scrawls: ['NO WAY UP', 'IT HEARS YOU RUN'],
+        escape: { time: 60, text: 'THE DOOR IS OPEN. IT KNOWS WHERE YOU ARE.' }, scrawls: ['DONT RUN IT HEERS YOU', 'FAINT WISTLE HE IS NEER', 'HIDE IN THE LOKKERS', 'LITE OFF ITS HARDR TO SEE YOU', '5 FUZES THEN THE DOR', 'DONT STAIR AT HER SMILE'],
         notes: ['Day 3. The door wants five fuses and there are always five fuses. Nobody put them there.\n\nWhen the siren starts it stops looking for you. It just comes.', 'It lost me when I got into the locker. It stood outside for a long time. I could hear it smelling the door.']
     },
     {
         pace: { wake: [25, 45, 70, 95], scare: [45, 65], again: [38, 60], found: 0.4, girl: [90, 130], chase: 2, trap: 0.3 },
-        name: 'THE LOBBY', floor: 'GROUND FLOOR', sign: 'G', build: buildLobby, kinds: ['still', 'mary', 'still', 'kuchisake'], mirrors: 7, goal: ['breaker', 4], goalName: 'BREAKERS', needText: 'PULL 4 BREAKERS',
+        name: 'THE LOBBY', gore: [1, 0], floor: 'GROUND FLOOR', sign: 'G', build: buildLobby, kinds: ['still', 'mary', 'still', 'kuchisake'], mirrors: 7, goal: ['breaker', 4], goalName: 'BREAKERS', needText: 'PULL 4 BREAKERS',
         card: 'Pull four breakers.\nWatch the Still One and it cannot move.\nStay away from mirrors.',
         fog: 0x2a2410, density: 0.045, ambient: [0xffe9a8, 0.34], step: 'carpet', bed: { notes: [120, 240.6, 361], cut: 520, room: 'carpet', vol: 0.1, air: 0.7, airFreq: 180, far: [['phone', 0.35], ['lampPop', 0.6], ['creakDoor', 0.6], ['stepCarpet', 1], ['sob', 0.5], ['childLaugh', 0.35]] },
-        escape: { time: 55, text: 'THE LIGHTS ARE GOING OUT. THERE IS MORE THAN ONE.', dark: true, extra: 2 }, scrawls: ['DONT BLINK', 'ITS A STATUE', 'KEEP LOOKING'],
+        escape: { time: 55, text: 'THE LIGHTS ARE GOING OUT. THERE IS MORE THAN ONE.', dark: true, extra: 2 }, scrawls: ['DONT BLINK ITS A STATCHOO', 'KEEP LOOKING AT IT', 'SHE COMES OUT OF MIRORS', 'SAY SO-SO THEN RUN', '4 BRAKERS'],
         notes: ['Six hundred million square miles of wet carpet, and I keep finding my own footprints.', 'I counted the statue in this room. One. I turned around to write that down.\n\nIt has moved its arms.']
     },
     {
-        name: 'THE PIPES', floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
+        name: 'THE PIPES', gore: [1, 4], floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
         card: 'Turn four valves.\nThe Listener is blind, but hears every step.\nHold C to crouch in silence.',
         fog: 0x0c0603, density: 0.075, ambient: [0xc08060, 0.2], step: 'metal', bed: { notes: [36, 54.5, 73], cut: 210, room: 'metal', vol: 0.2, air: 1.1, airFreq: 420, far: [['groan', 1], ['stepMetal', 1], ['steam', 0.4], ['drip', 1], ['slamDoor', 0.7], ['drag', 0.8]] },
-        escape: { time: 60, text: 'THE PIPES HAVE BURST. GET OUT BEFORE IT FILLS.', flood: true }, scrawls: ['SHHH', 'CROUCH', 'IT HAS NO EYES'],
+        escape: { time: 60, text: 'THE PIPES HAVE BURST. GET OUT BEFORE IT FILLS.', flood: true }, scrawls: ['SHHHH', 'CROWCH OR IT HEERS', 'IT HAS NO EYES', 'TURN THE VALV THEN MOVE', 'WATER COMES UP GET OUT'],
         notes: ['It has no eyes. It grew over them. I walked right past it on my hands and knees and it turned its head to follow my breathing.', 'Turn the valve, then MOVE. It comes to where the noise was, not to where you are.']
     },
     {
-        name: 'THE POOLROOMS', floor: 'SECOND FLOOR', sign: '2', build: buildPools, kinds: ['drowned', 'smiling', 'mary', 'drowned'], mirrors: 6, goal: ['key', 5], goalName: 'KEYS', needText: 'NEEDS 5 KEYS',
+        name: 'THE POOLROOMS', gore: [2, 0], floor: 'SECOND FLOOR', sign: '2', build: buildPools, kinds: ['drowned', 'smiling', 'mary', 'drowned'], mirrors: 6, goal: ['key', 5], goalName: 'KEYS', needText: 'NEEDS 5 KEYS',
         card: 'Find five keys.\nWatch the water.\nStand still. Any ripples are not yours.',
         fog: 0x0a2226, density: 0.04, ambient: [0x9fe8f0, 0.32], step: 'water', bed: { notes: [65, 98.2, 130.4], wave: 'sine', cut: 600, room: 'water', vol: 0.12, air: 0.35, airFreq: 700, far: [['drip', 1.2], ['drip', 1.2], ['stepWater', 0.9], ['childLaugh', 0.45], ['sob', 0.6], ['groan', 0.5]] },
-        escape: { time: 60, text: 'THE WATER HAS TURNED. RUN.', blood: true }, scrawls: ['WATCH THE WATER', 'SHE IS UNDER IT'],
+        escape: { time: 60, text: 'THE WATER HAS TURNED. RUN.', blood: true }, scrawls: ['WACH THE WATTER', 'STAND STIL NOT YOUR RIPLES', 'SHE IS UNDER IT', '5 KEES THEN RUN', 'THE SMILE GETS FASTR IF YOU LOOK'],
         notes: ['The water is warm. That is the worst part. It is exactly as warm as a person.', 'There are five keys on the hooks by the shower. There are six wet footprints. She only has the one good leg.']
     },
     {
-        name: 'THE SUPERMARKET', floor: 'THIRD FLOOR', sign: '3', build: buildMarket, kinds: ['silbon', 'kuchisake', 'mary', 'smiling'], mirrors: 7, start: [0, 26.5], goal: ['fuse', 6], goalName: 'FUSES', needText: 'NEEDS 6 FUSES',
+        name: 'THE SUPERMARKET', gore: [1, 5], floor: 'THIRD FLOOR', sign: '3', build: buildMarket, kinds: ['silbon', 'kuchisake', 'mary', 'smiling'], mirrors: 7, start: [0, 26.5], goal: ['fuse', 6], goalName: 'FUSES', needText: 'NEEDS 6 FUSES',
         card: 'Find six fuses.\nLights falter where they walk.\nJump over freezers and carts. They cannot.',
         fog: 0x120708, density: 0.036, ambient: [0xd09a90, 0.3], step: 'concrete', bed: { notes: [60, 120.4, 180.8], cut: 300, room: 'shop', vol: 0.13, air: 0.7, airFreq: 260, far: [['chime', 0.6], ['glass', 0.4], ['creakDoor', 0.6], ['groan', 0.6], ['drag', 0.8], ['snip', 0.6]] },
-        escape: { time: 60, text: 'THE SHOP IS NOW CLOSING.' }, scrawls: ['AM I PRETTY', 'DONT LOOK AT HER', 'LISTEN FOR THE WHISTLE'],
+        escape: { time: 60, text: 'THE SHOP IS NOW CLOSING.' }, scrawls: ['AM I PRITTY', 'SAY SO-SO', 'JUMP THE FREEZRS THEY CANT', 'LOWD WISTLE IS GOOD', 'THE MASHINE MAKES NOYS'],
         notes: ['She asked if she was pretty. My sister said yes. My brother said no.\n\nI said "so-so" and she just stood there, thinking.', 'You know the whistle: do re mi fa so la si. If it hurts your ears, relax, he is far off.\n\nIt was very, very quiet tonight.']
     },
     {
-        name: 'RUN', floor: 'ROOF TOP', sign: 'R', build: buildCorridor, kinds: ['stalker', 'drowned', 'listener', 'still', 'silbon', 'mary', 'smiling', 'kuchisake'], start: [0, 6], centre: [0, -RUN_LENGTH / 2 + 6], goalName: 'RUN', needText: '',
-        card: 'Hold SHIFT to run. SPACE jumps the beds.\nDo not look back.', final: true,
-        fog: 0x180303, density: 0.034, ambient: [0xff8070, 0.2], step: 'concrete', bed: { notes: [55, 58.3, 82.4], cut: 420, room: 'ward', vol: 0.24, air: 0.8, far: [['slamDoor', 1], ['scream_mary', 0.5], ['scream_stalker', 0.5], ['groan', 1]] },
+        name: 'THE HOSPITAL', floor: 'FOURTH FLOOR', sign: '4', build: buildHospital, hospital: true, kinds: ['listener', 'kuchisake', 'mary', 'stalker'], mirrors: 5, start: [0, 19], goal: ['tag', 6], goalName: 'TOE TAGS', needText: 'NEEDS 6 TOE TAGS',
+        card: 'Find six toe tags.\nThe flies know where the dead are.\nJump over the beds. They cannot.',
+        fog: 0x0b0f0a, density: 0.052, ambient: [0xaec4a2, 0.24], step: 'concrete', bed: { notes: [48.9, 51.9, 97.6], cut: 240, room: 'ward', vol: 0.2, air: 0.7, airFreq: 210, far: [['trolley', 0.7], ['trolley', 0.7], ['monitor', 0.16], ['drip', 1.2], ['sob', 0.6], ['slamDoor', 0.7], ['snip', 0.6], ['groan', 0.7]] },
+        escape: { time: 65, text: 'THE DRAWERS ARE OPENING. ALL OF THEM.' }, scrawls: ['FOLOW THE FLYS TO A TAG', 'CROWCH IT HAS NO EYES', 'JUMP THE BEDS THEY CANT', 'THE RATS ATE HIM FIRST', 'THE DOKTER SOWED THEM TOGETHR', 'DRINK THE WATTER STAY SAYN'],
+        notes: ['Bed nine. Admitted Monday. Passed Tuesday. The rats came Wednesday.\n\nOn Thursday he asked the nurse to make them stop.', 'We ran out of drawers in the spring. Then we ran out of bags.\n\nPlease check for a tag before you check for a pulse. It saves time.', 'Theatre log. Two patients, one circulation. Everyone said the bodies would refuse each other.\n\nThey did not refuse. On the ninth day the one underneath began to answer when I spoke to the other.']
+    },
+    {
+        name: 'RUN', floor: 'ROOF TOP', sign: 'R', build: buildRooftop, kinds: ['stalker', 'drowned', 'listener', 'still', 'silbon', 'mary', 'smiling', 'kuchisake'], start: [0, 6], centre: [0, -RUN_LENGTH / 2 + 6], goalName: 'RUN', needText: '',
+        card: 'Hold SHIFT to run. SPACE jumps the vents.\nDo not look back.', final: true,
+        fog: 0x1b0a0c, density: 0.017, ambient: [0xa292b0, 0.36], step: 'concrete', bed: { notes: [55, 58.3, 82.4], cut: 420, room: 'open', vol: 0.24, air: 1.5, airFreq: 380, rain: 0.5, far: [['halyard', 0.7], ['gust', 1], ['howl', 0.6], ['scream_mary', 0.5], ['scream_stalker', 0.5], ['slamDoor', 0.7]] },
         escape: { time: 60, text: 'RUN' }, scrawls: [], notes: []
     }
 ];
@@ -662,11 +678,11 @@ function buildTitleHall(w) {
     w.faces = [{ x: 0, z: -29.75, nx: 0, nz: 1, outer: true }];
     return [half * 2 + 3, L + 2];
 }
-const TITLE = { ...LEVELS[5], name: '', build: buildTitleHall, start: [-0.5, 4], centre: [0, -12], kinds: [], fog: 0x140304, density: 0.045, ambient: [0x5fa9b4, 0.24],
+const TITLE = { ...LEVELS[LEVELS.length - 1], name: '', build: buildTitleHall, start: [-0.5, 4], centre: [0, -12], kinds: [], fog: 0x140304, density: 0.045, ambient: [0x5fa9b4, 0.24],
     bed: { notes: [41, 43.5, 61], cut: 170, room: 'ward', vol: 0.2, air: 0.8, airFreq: 260, far: [['slamDoor', 0.5], ['groan', 0.7], ['creakDoor', 0.6], ['sob', 0.5], ['drip', 1], ['childLaugh', 0.3]] } };
 const SECTORS = {
-    ...LEVELS[0], pace: null, name: 'THE MAZE', build: buildEndlessMaze, roof: null, density: 0.056, ambient: [0x8fb3a4, 0.3],
+    ...LEVELS[0], pace: null, gore: [2, 5], name: 'THE MAZE', build: buildEndlessMaze, roof: null, density: 0.056, ambient: [0x8fb3a4, 0.3],
     bed: { notes: [41, 43.5, 61], cut: 160, room: 'concrete', vol: 0.2, air: 0.9, airFreq: 240, far: [['gust', 0.9], ['howl', 0.5], ['slamDoor', 0.6], ['groan', 0.8], ['creakDoor', 0.5]] }, start: null, kinds: LEVELS[4].kinds, mirrors: 8, goal: ['fuse', 9], endless: true, needText: '', escape: null, notes: [],
-    scrawls: ['AM I PRETTY', 'WATCH THE LIGHTS', 'LISTEN FOR THE WHISTLE', 'YOU WERE HERE BEFORE'],
+    scrawls: ['SAY SO-SO', 'LITES FLIKKER THEY ARE NEER', 'LOWD WISTLE IS GOOD', 'YOU WAS HERE BEFOR', 'BUY A BAR IT BRINGS YOU BAK', 'HIDE FROM THE WITE FACE'],
     card: 'Five fuses clear a sector.\nEach sector, they are bigger and faster.\nEvery third is a BLOOD MOON.'
 };
