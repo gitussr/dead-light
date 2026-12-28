@@ -1451,13 +1451,16 @@ $('touch-pad').addEventListener('pointerdown', e => {
         const s = $('stick'), r = s.offsetWidth / 2; // the stick comes to wherever the thumb lands
         stick.id = e.pointerId; stick.cx = e.clientX; stick.cy = e.clientY;
         s.classList.add('on'); s.style.cssText = `left:${e.clientX - r}px;top:${e.clientY - r}px;bottom:auto`;
-    } else if (lookFinger.id === null) Object.assign(lookFinger, { id: e.pointerId, x: e.clientX, y: e.clientY });
+    } else if (lookFinger.id === null) Object.assign(lookFinger, { id: e.pointerId, x: e.clientX, y: e.clientY, from: e.clientX, at: e.timeStamp });
     else return;
     e.target.setPointerCapture(e.pointerId);
 });
 $('touch-pad').addEventListener('pointermove', e => {
     if (e.pointerId === stick.id) moveStick(e);
-    else if (e.pointerId === lookFinger.id) { look((e.clientX - lookFinger.x) * 2.6, (e.clientY - lookFinger.y) * 2.2); lookFinger.x = e.clientX; lookFinger.y = e.clientY; }
+    else if (e.pointerId === lookFinger.id) {
+        const dx = e.clientX - lookFinger.x, fast = clamp(Math.abs(dx) / Math.max(4, e.timeStamp - lookFinger.at) - 0.35, 0, 1); // a slow finger aims, a quick swipe turns you right round
+        look(dx * (2.6 + fast * 2.6), (e.clientY - lookFinger.y) * 2.2); lookFinger.x = e.clientX; lookFinger.y = e.clientY; lookFinger.at = e.timeStamp;
+    }
 });
 for (const type of ['pointerup', 'pointercancel']) $('touch-pad').addEventListener(type, e => {
     if (e.pointerId === stick.id) dropStick();
@@ -1483,6 +1486,12 @@ for (const type of ['pointerup', 'pointercancel']) $('touch').addEventListener(t
     if (b) { b.classList.remove('down'); keys[b.dataset.key] = false; }
 });
 $('touch-pause').onclick = pauseGame;
+function turnOn(dt) { // the finger has run out of screen: as long as it stays there you keep turning
+    if (lookFinger.id === null) return;
+    const x = lookFinger.x / innerWidth, gone = lookFinger.x - lookFinger.from;
+    const push = gone > 30 ? smooth(0.86, 0.96, x) : gone < -30 ? -smooth(0.54, 0.44, x) : 0;
+    if (push) look(push * 2.8 * dt / 0.0022, 0);
+}
 let choices = '';
 function updateTouch() { // the USE button lights up when there is something to use, and questions get their own buttons
     if (!touchMode) return;
@@ -1628,7 +1637,7 @@ function frame(now) {
     }
     const dt = clamp((now - lastFrame) / 1000, 0, 0.05); // a slow frame must not push anyone through a wall
     lastFrame = now;
-    if (gameState === 'playing') { tick(dt); updateTouch(); }
+    if (gameState === 'playing') { tick(dt); if (touchMode) turnOn(dt); updateTouch(); }
     else if (gameState === 'title') updateTitle(dt);
     else if (gameState === 'over') audio.music(dt, 38.89);
     if (!hall.on && ++gateFrames > 20) return; // behind the first page there is nothing to see yet

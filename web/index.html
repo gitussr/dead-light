@@ -822,7 +822,7 @@
                 <details id="how"><summary>HOW TO PLAY</summary>
                     <div class="controls-bar touch-only">
                         <span class="key-chip">Left thumb : Move</span>
-                        <span class="key-chip">Right thumb : Look</span>
+                        <span class="key-chip">Right thumb : Look. Hold at the edge to keep turning</span>
                         <span class="key-chip">RUN : Loud</span>
                         <span class="key-chip">CROUCH : Silent</span>
                         <span class="key-chip">USE : Hide / Read / hold to search</span>
@@ -881,7 +881,7 @@
     <script>
 // The web version comes in parts, so the player sees the loader at once and how far along it is.
 // A download that goes quiet for a while is dropped and asked for again
-const SIZES = {'three.js': 603445, 'game.js': 560370, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
+const SIZES = {'three.js': 603445, 'game.js': 561018, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.earlyInstall = e; }); // the browser may offer this before the game is here to listen
 let themeFile = null, caughtFile = null, shoutFile = null; // the title music and the voice clips, which nobody has to wait for
 // Blood creeping along as the game loads. It is a map of how thick the blood lies: thick is nearly black, thin is red,
