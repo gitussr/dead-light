@@ -6,6 +6,7 @@ A first-person horror game that runs in the browser. Open `index.html` and play.
 
 - Seven floors, from Underground to the Roof Top (by way of a hospital and its morgue), plus the Endless Maze: a new layout every time, 999 sectors. Walls, items, creatures and scares also move on the seven floors, so a second game is not the first one again
 - The writing on the walls is badly spelled, half of it is backwards, and the red writing is good advice. The black writing, scratched in with nails, is by the dead, and it lies
+- Before each floor a toe tag, kept ready for you, says what to find there and what to watch out for
 - Small hints on the screen say what to do next
 - Frightened dogs and cats sit in dark corners. Pet them to save them: it calms your mind, and they go and wait for you by the exit. One of them may not be a pet. The real ones shiver
 - Above the Underground a drawer may hold a gun with six bullets. It kills rats, opens a padlock, and a ringing pipe draws them away. It does nothing at all to the dead, except make them angry

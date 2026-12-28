@@ -1,6 +1,7 @@
 // The web version comes in parts, so the player sees the loader at once and how far along it is.
 // A download that goes quiet for a while is dropped and asked for again
 const SIZES = {/*SIZES*/};
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.earlyInstall = e; }); // the browser may offer this before the game is here to listen
 let themeFile = null, caughtFile = null, shoutFile = null; // the title music and the voice clips, which nobody has to wait for
 // Blood creeping along as the game loads. It is a map of how thick the blood lies: thick is nearly black, thin is red,
 // and the slope of the surface catches the light of the bulb

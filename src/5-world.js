@@ -619,7 +619,7 @@ const LEVELS = [
     {
         pace: { wake: [70, 130, 195, 260], scare: [70, 100], again: [50, 80], found: 0.2, girl: [130, 180], chase: 1, trap: 0 }, ease: { speed: 0.82, sight: 0.6, lose: 1.5, start: 10 },
         name: 'THE COMPOUND', gore: [1, 2], floor: 'UNDERGROUND', sign: 'B', build: buildCompound, roof: 2.55, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
-        card: 'Find five fuses. Hide in lockers.\nFaint whistle: he is close.\nRising note: look away.',
+        card: 'Find 5 fuses\nMore signal bars: a fuse is closer\nHunted? Get out of its sight, then hide in a locker\nFaint whistle: he is close. Move away\nRising note: look away from her',
         fog: 0x040504, density: 0.075, ambient: [0x9fb0a0, 0.2], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 130, room: 'bunker', vol: 0.26, air: 0.75, airFreq: 105, far: [['drip', 1.3], ['drip', 1.3], ['overhead', 1], ['knocks', 0.8], ['rubble', 0.8], ['slamDoor', 0.7], ['groan', 0.9], ['drag', 0.7]] },
         escape: { time: 60, text: 'THE DOOR IS OPEN. IT KNOWS WHERE YOU ARE.' }, scrawls: ['DONT RUN IT HEERS YOU', 'FAINT WISTLE HE IS NEER', 'HIDE IN THE LOKKERS', 'LITE OFF ITS HARDR TO SEE YOU', '5 FUZES THEN THE DOR', 'DONT STAIR AT HER SMILE'],
         notes: ['Day 3. The door wants five fuses and there are always five fuses. Nobody put them there.\n\nWhen the siren starts it stops looking for you. It just comes.', 'It lost me when I got into the locker. It stood outside for a long time. I could hear it smelling the door.']
@@ -627,7 +627,7 @@ const LEVELS = [
     {
         pace: { wake: [50, 90, 135, 180], scare: [45, 65], again: [38, 60], found: 0.4, girl: [90, 130], chase: 1, trap: 0.3 }, ease: { speed: 0.84, sight: 0.7, lose: 1.7, start: 7 },
         name: 'THE LOBBY', gore: [1, 0], floor: 'GROUND FLOOR', sign: 'G', build: buildLobby, kinds: ['still', 'mary', 'still', 'kuchisake'], mirrors: 7, goal: ['breaker', 4], goalName: 'BREAKERS', needText: 'PULL 4 BREAKERS',
-        card: 'Pull four breakers.\nWatch the Still One and it cannot move.\nStay away from mirrors.',
+        card: 'Pull 4 breakers\nHold E on a breaker until it drops\nWatch the Still One and it cannot move\nStay away from mirrors\nIf she asks, answer so-so',
         fog: 0x2a2410, density: 0.045, ambient: [0xffe9a8, 0.34], step: 'carpet', bed: { notes: [120, 240.6, 361], cut: 520, room: 'carpet', vol: 0.1, air: 0.7, airFreq: 180, far: [['phone', 0.35], ['lampPop', 0.6], ['creakDoor', 0.6], ['stepCarpet', 1], ['sob', 0.5], ['childLaugh', 0.35]] },
         escape: { time: 55, text: 'THE LIGHTS ARE GOING OUT. THERE IS MORE THAN ONE.', dark: true, extra: 2 }, scrawls: ['DONT BLINK ITS A STATCHOO', 'KEEP LOOKING AT IT', 'SHE COMES OUT OF MIRORS', 'SAY SO-SO THEN RUN', '4 BRAKERS'],
         notes: ['Six hundred million square miles of wet carpet, and I keep finding my own footprints.', 'I counted the statue in this room. One. I turned around to write that down.\n\nIt has moved its arms.']
@@ -635,7 +635,7 @@ const LEVELS = [
     {
         pace: { wake: [48, 85, 125, 165], scare: [42, 62], again: [36, 56], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 },
         name: 'THE PIPES', gore: [1, 4], floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
-        card: 'Turn four valves.\nThe Listener is blind, but hears every step.\nHold C to crouch in silence.',
+        card: 'Turn 4 valves\nHold E on a valve to turn it. It is loud, so move away after\nThe Listener is blind, but hears every step\nHold C to crouch in silence',
         fog: 0x0c0603, density: 0.075, ambient: [0xc08060, 0.2], step: 'metal', bed: { notes: [36, 54.5, 73], cut: 210, room: 'metal', vol: 0.2, air: 1.1, airFreq: 420, far: [['groan', 1], ['stepMetal', 1], ['steam', 0.4], ['drip', 1], ['slamDoor', 0.7], ['drag', 0.8]] },
         escape: { time: 60, text: 'THE PIPES HAVE BURST. GET OUT BEFORE IT FILLS.', flood: true }, scrawls: ['SHHHH', 'CROWCH OR IT HEERS', 'IT HAS NO EYES', 'TURN THE VALV THEN MOVE', 'WATER COMES UP GET OUT'],
         notes: ['It has no eyes. It grew over them. I walked right past it on my hands and knees and it turned its head to follow my breathing.', 'Turn the valve, then MOVE. It comes to where the noise was, not to where you are.']
@@ -643,7 +643,7 @@ const LEVELS = [
     {
         pace: { wake: [46, 80, 120, 160], scare: [40, 60], again: [35, 55], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 },
         name: 'THE POOLROOMS', gore: [2, 0], floor: 'SECOND FLOOR', sign: '2', build: buildPools, kinds: ['drowned', 'smiling', 'mary', 'drowned'], mirrors: 6, goal: ['key', 5], goalName: 'KEYS', needText: 'NEEDS 5 KEYS',
-        card: 'Find five keys.\nWatch the water.\nStand still. Any ripples are not yours.',
+        card: 'Find 5 keys\nWatch the water\nStand still. Any ripples are not yours\nHunted? Get out of its sight, then hide in a locker',
         fog: 0x0a2226, density: 0.04, ambient: [0x9fe8f0, 0.32], step: 'water', bed: { notes: [65, 98.2, 130.4], wave: 'sine', cut: 600, room: 'water', vol: 0.12, air: 0.35, airFreq: 700, far: [['drip', 1.2], ['drip', 1.2], ['stepWater', 0.9], ['childLaugh', 0.45], ['sob', 0.6], ['groan', 0.5]] },
         escape: { time: 60, text: 'THE WATER HAS TURNED. RUN.', blood: true }, scrawls: ['WACH THE WATTER', 'STAND STIL NOT YOUR RIPLES', 'SHE IS UNDER IT', '5 KEES THEN RUN', 'THE SMILE GETS FASTR IF YOU LOOK'],
         notes: ['The water is warm. That is the worst part. It is exactly as warm as a person.', 'There are five keys on the hooks by the shower. There are six wet footprints. She only has the one good leg.']
@@ -651,7 +651,7 @@ const LEVELS = [
     {
         pace: { wake: [44, 76, 112, 150], scare: [38, 56], again: [34, 52], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 },
         name: 'THE SUPERMARKET', gore: [1, 5], floor: 'THIRD FLOOR', sign: '3', build: buildMarket, kinds: ['silbon', 'kuchisake', 'mary', 'smiling'], mirrors: 7, start: [0, 26.5], goal: ['fuse', 6], goalName: 'FUSES', needText: 'NEEDS 6 FUSES',
-        card: 'Find six fuses.\nLights falter where they walk.\nJump over freezers and carts. They cannot.',
+        card: 'Find 6 fuses\nLights falter where they walk\nJump over freezers and carts. They cannot\nIf she asks, answer so-so',
         fog: 0x120708, density: 0.036, ambient: [0xd09a90, 0.3], step: 'concrete', bed: { notes: [60, 120.4, 180.8], cut: 300, room: 'shop', vol: 0.13, air: 0.7, airFreq: 260, far: [['chime', 0.6], ['glass', 0.4], ['creakDoor', 0.6], ['groan', 0.6], ['drag', 0.8], ['snip', 0.6]] },
         escape: { time: 60, text: 'THE SHOP IS NOW CLOSING.' }, scrawls: ['AM I PRITTY', 'SAY SO-SO', 'JUMP THE FREEZRS THEY CANT', 'LOWD WISTLE IS GOOD', 'THE MASHINE MAKES NOYS'],
         notes: ['She asked if she was pretty. My sister said yes. My brother said no.\n\nI said "so-so" and she just stood there, thinking.', 'You know the whistle: do re mi fa so la si. If it hurts your ears, relax, he is far off.\n\nIt was very, very quiet tonight.']
@@ -659,14 +659,14 @@ const LEVELS = [
     {
         pace: { wake: [42, 72, 108, 145], scare: [36, 54], again: [32, 50], found: 0.45, girl: [80, 120], chase: 2, trap: 0.35 },
         name: 'THE HOSPITAL', floor: 'FOURTH FLOOR', sign: '4', build: buildHospital, hospital: true, kinds: ['listener', 'kuchisake', 'mary', 'stalker'], mirrors: 5, start: [0, 19], goal: ['tag', 6], goalName: 'TOE TAGS', needText: 'NEEDS 6 TOE TAGS',
-        card: 'Find six toe tags.\nThe flies know where the dead are.\nJump over the beds. They cannot.',
+        card: 'Find 6 toe tags\nThe flies know where the dead are\nJump over the beds. They cannot\nHear clicking? Crouch and keep quiet',
         fog: 0x0b0f0a, density: 0.052, ambient: [0xaec4a2, 0.24], step: 'concrete', bed: { notes: [48.9, 51.9, 97.6], cut: 240, room: 'ward', vol: 0.2, air: 0.7, airFreq: 210, far: [['trolley', 0.7], ['trolley', 0.7], ['monitor', 0.16], ['drip', 1.2], ['sob', 0.6], ['slamDoor', 0.7], ['snip', 0.6], ['groan', 0.7]] },
         escape: { time: 65, text: 'THE DRAWERS ARE OPENING. ALL OF THEM.' }, scrawls: ['FOLOW THE FLYS TO A TAG', 'CROWCH IT HAS NO EYES', 'JUMP THE BEDS THEY CANT', 'THE RATS ATE HIM FIRST', 'THE DOKTER SOWED THEM TOGETHR', 'DRINK THE WATTER STAY SAYN'],
         notes: ['Bed nine. Admitted Monday. Passed Tuesday. The rats came Wednesday.\n\nOn Thursday he asked the nurse to make them stop.', 'We ran out of drawers in the spring. Then we ran out of bags.\n\nPlease check for a tag before you check for a pulse. It saves time.', 'Theatre log. Two patients, one circulation. Everyone said the bodies would refuse each other.\n\nThey did not refuse. On the ninth day the one underneath began to answer when I spoke to the other.']
     },
     {
         name: 'RUN', floor: 'ROOF TOP', sign: 'R', build: buildRooftop, kinds: ['stalker', 'drowned', 'listener', 'still', 'silbon', 'mary', 'smiling', 'kuchisake'], start: [0, 6], centre: [0, -RUN_LENGTH / 2 + 6], goalName: 'RUN', needText: '',
-        card: 'Hold SHIFT to run. SPACE jumps the vents.\nDo not look back.', final: true,
+        card: 'Run to the far end\nHold SHIFT to run\nPress SPACE to jump the vents\nDo not look back', final: true,
         fog: 0x1b0a0c, density: 0.017, ambient: [0xa292b0, 0.36], step: 'concrete', bed: { notes: [55, 58.3, 82.4], cut: 420, room: 'open', vol: 0.24, air: 1.5, airFreq: 380, rain: 0.5, far: [['halyard', 0.7], ['gust', 1], ['howl', 0.6], ['scream_mary', 0.5], ['scream_stalker', 0.5], ['slamDoor', 0.7]] },
         escape: { time: 60, text: 'RUN' }, scrawls: [], notes: []
     }
@@ -694,5 +694,5 @@ const SECTORS = {
     ...LEVELS[0], pace: null, gore: [2, 5], name: 'THE MAZE', build: buildEndlessMaze, roof: null, density: 0.056, ambient: [0x8fb3a4, 0.3],
     bed: { notes: [41, 43.5, 61], cut: 160, room: 'concrete', vol: 0.2, air: 0.9, airFreq: 240, far: [['gust', 0.9], ['howl', 0.5], ['slamDoor', 0.6], ['groan', 0.8], ['creakDoor', 0.5]] }, start: null, kinds: LEVELS[4].kinds, mirrors: 8, goal: ['fuse', 9], endless: true, needText: '', escape: null, notes: [],
     scrawls: ['SAY SO-SO', 'LITES FLIKKER THEY ARE NEER', 'LOWD WISTLE IS GOOD', 'YOU WAS HERE BEFOR', 'BUY A BAR IT BRINGS YOU BAK', 'HIDE FROM THE WITE FACE'],
-    card: 'Five fuses clear a sector.\nEach sector, they are bigger and faster.\nEvery third is a BLOOD MOON.'
+    card: 'Find 5 fuses per sector\nThere is no way out. See how far you get\nEach sector, they are bigger and faster\nEvery third is a blood moon'
 };

@@ -155,11 +155,14 @@ function tagPaper(w, h, q, seed) {
         o[0] = r; o[1] = gr; o[2] = b;
     });
 }
-const tag = $('go-stats'); let tagSize = '';
-new ResizeObserver(() => {
-    const w = tag.offsetWidth, h = tag.offsetHeight; if (!w || tagSize === w + 'x' + h) return;
-    tagSize = w + 'x' + h; tag.querySelector('.tag-paper').replaceChildren(tagPaper(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(330000 / (w * h))), Math.floor(Math.random() * 50)));
-}).observe(tag);
+for (const part of [...$('go-stats').children].slice(0, 2).reverse()) $('card-tag').prepend(part.cloneNode(true)); // the note before a floor is the same card on the same string
+for (const tag of [$('go-stats'), $('card-tag')]) {
+    let size = '';
+    new ResizeObserver(() => {
+        const w = tag.offsetWidth, h = tag.offsetHeight; if (!w || size === w + 'x' + h) return;
+        size = w + 'x' + h; tag.querySelector('.tag-paper').replaceChildren(tagPaper(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(330000 / (w * h))), Math.floor(Math.random() * 50)));
+    }).observe(tag);
+}
 
 const things = [];
 function dress(id, kind) {

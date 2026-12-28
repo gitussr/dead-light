@@ -239,7 +239,16 @@
         }
         #card-level { font-size: 18px; font-weight: 600; letter-spacing: 8px; color: #ffc145; }
         #card-name { font-size: clamp(40px, 8vw, 88px); margin: 12px 0 18px; color: #f1f5f9; }
-        #card-text { max-width: 620px; font-size: 21px; line-height: 1.6; color: #f0dfc8; white-space: pre-line; }
+        /* What to do on this floor, on the tag that is waiting for your toe, in the lettering of the logo */
+        #card-tag { width: min(640px, 88vw); margin: 0; padding: 18px 30px 24px 62px; animation: tagSwing 2.2s cubic-bezier(.3,0,.4,1) both 0.5s; }
+        #card-tag .tag-stamp { bottom: auto; top: 62px; right: 34px; font-size: 22px; animation-delay: 2.1s; }
+        #card-text { margin-top: 12px; font: 400 23px/1.25 'Metal Mania', monospace; letter-spacing: 1px; color: #1c0f0a; }
+        #card-text div + div { padding-left: 24px; position: relative; } #card-text div + div::before { content: ''; position: absolute; left: 3px; top: 0.5em; width: 11px; height: 3px; background: #8d1010; rotate: -14deg; }
+        #card-text div:first-child { margin-bottom: 10px; font-size: 38px; line-height: 1.05; color: #8d0f0f; }
+        #card-go { min-height: 28px; margin-top: 22px; font-size: 18px; color: #f0dfc8; visibility: hidden; } #card-go.on { visibility: visible; animation: ghost 0.8s ease-out backwards; }
+        @media (max-width: 560px) { #card-tag .tag-stamp { display: none; } } /* no room beside the words */
+        @media (max-height: 640px) { #card-name { font-size: 40px; margin: 4px 0 10px; } #card-tag { padding: 13px 26px 16px 58px; } #card-text { margin-top: 8px; font-size: 19px; } #card-text div:first-child { font-size: 29px; margin-bottom: 7px; } #card-tag .tag-stamp { top: 46px; font-size: 18px; } #card-go { margin-top: 12px; } }
+        @media (max-height: 430px) { #card { padding: 8px; } #card-level { font-size: 13px; } #card-name { font-size: 28px; margin: 2px 0 6px; } #card-tag { padding: 9px 24px 11px 56px; } #card-text { margin-top: 5px; font-size: 16.5px; line-height: 1.2; } #card-tag .tag-stamp { top: 38px; font-size: 16px; } #card-text div:first-child { font-size: 24px; margin-bottom: 4px; } #card-go { margin-top: 6px; font-size: 16px; } }
         #card > * { position: relative; }
         #card::before { /* a torch searching the dark */
             content: ''; position: absolute; width: 90vmax; height: 90vmax; left: 50%; top: 50%; margin: -45vmax 0 0 -45vmax;
@@ -249,7 +258,7 @@
             position: absolute !important; font: 400 min(92vh, 70vw)/1 'Metal Mania', monospace; color: #7f1010; opacity: 0.2; animation: loom 4.6s linear both;
         }
         #card-name { text-shadow: 0 0 30px rgba(255,240,205,0.35); }
-        #card-text div { margin-bottom: 4px; animation: ghost 1s ease-out backwards; }
+        #card-text div:not(:first-child) { margin-bottom: 5px; } #card-text div { animation: ghost 1s ease-out backwards; }
         #card-level { animation: ghost 1.2s ease-out backwards 0.1s; }
         #card.leaving > :not(#card-big) { opacity: 0; filter: blur(14px); transform: scale(1.06); transition: opacity 0.45s, filter 0.45s, transform 0.45s; }
         @keyframes sweep { 0% { transform: translate(-42vw, 18vh); } 40% { transform: translate(16vw, -10vh); } 70% { transform: translate(-6vw, 6vh); } 100% { transform: none; } }
@@ -284,7 +293,7 @@
         #toast .letter { animation-duration: 0.55s; } /* these are gone again within a second */
         #title-screen.lit #title-buttons .btn { animation: ghost 0.9s ease-out backwards 0.7s; }
         #title-screen.lit #title-buttons .btn + .btn { animation-delay: 0.85s; } #title-screen.lit #title-buttons .btn + .btn + .btn { animation-delay: 1s; }
-        #title-screen.lit :is(.menu-tools, #title-stats, #levels, .made-by) { animation: ghost 0.9s ease-out backwards 1.15s; }
+        #title-screen.lit :is(#install-btn, .menu-tools, #title-stats, #levels, .made-by) { animation: ghost 0.9s ease-out backwards 1.15s; }
         #pause-screen > :not(.title), #gameover-screen > :not(.title) { animation: ghost 0.7s ease-out backwards 0.35s; }
         #gameover-screen > .btn-row { animation-delay: 0.8s; }
         #gate small { animation: ghost 1.6s ease-out backwards 1.5s; }
@@ -330,13 +339,23 @@
         }
         summary:hover { background: #ff6a3c2e; color: white; }
         .menu-tools details[open] { grid-column: 1 / -1; }
+        /* The install button: a dead phone with somebody inside, who would like to come and live in yours */
         #install-btn {
-            grid-column: 1 / -1; min-height: 44px; padding: 8px 12px; text-align: left; border: 0; border-bottom: 1px solid #d8552f66;
-            background: none; color: #ffc145; font: 500 15px/1.2 Barlow, sans-serif;
+            width: 100%; margin-top: 8px; display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 8px 14px 8px 16px; text-align: left; border: 0; cursor: pointer;
+            background: radial-gradient(ellipse 130px 100px at 44px 50%, #b3140f66, transparent), #140505; color: #ffe8d2; font: 500 14px/1.3 Barlow, sans-serif; transition: background-color 0.3s;
         }
         #install-btn[hidden] { display: none; }
-        #install-btn small { margin-left: 10px; font-size: 12px; color: #dcbfae; }
-        #install-btn:hover { background: #ff6a3c2e; }
+        #install-btn b { display: block; font: 400 27px/1.05 'Metal Mania', monospace; letter-spacing: 1.5px; color: #ffe8d2; } #install-btn small { display: block; margin-top: 4px; font-size: 14px; color: #e6c8b4; }
+        #install-btn svg { flex: none; width: 50px; height: 84px; overflow: visible; rotate: -7deg; transition: rotate 0.3s, scale 0.3s; }
+        #install-btn .lids { transform-origin: 30px 42px; animation: peer 5.5s infinite; } @keyframes peer { 0%, 44%, 50%, 91%, 97%, 100% { transform: scaleY(0.8); } 47%, 94% { transform: scaleY(0.04); } }
+        #install-btn .maw { transform-origin: 30px 66px; transform: scale(0.8, 0.12); transition: transform 0.35s cubic-bezier(.3,1.6,.6,1); }
+        #install-btn .grip { transform: translateX(7px); opacity: 0; transition: transform 0.3s ease-out, opacity 0.15s; }
+        #install-btn:is(:hover, :focus-visible, .coming) { background-color: #3a0908; } #install-btn:is(:hover, :focus-visible, .coming) b { color: #ff7a5c; }
+        #install-btn:is(:hover, :focus-visible, .coming) svg { rotate: 3deg; scale: 1.08; } #install-btn:is(:hover, :focus-visible, .coming) .lids { animation: none; transform: scaleY(1.15); }
+        #install-btn:is(:hover, :focus-visible, .coming) .maw { transform: none; } #install-btn:is(:hover, :focus-visible, .coming) .grip { transform: none; opacity: 1; }
+        #install-btn.coming svg { animation: rattle 0.12s linear infinite; } @keyframes rattle { 50% { translate: 1.5px -1px; } }
+        .calm #install-btn :is(.lids, svg), .calm #install-btn.coming svg { animation: none; } @media (prefers-reduced-motion: reduce) { #install-btn :is(.lids, svg), #install-btn.coming svg { animation: none !important; } }
+        @media (max-height: 500px) { #install-btn { min-height: 64px; gap: 12px; padding-block: 5px; } #install-btn svg { width: 32px; height: 54px; } #install-btn b { font-size: 21px; } #install-btn small { margin-top: 2px; font-size: 13px; } }
         .options, .controls-bar { padding: 0 12px 10px; }
         .controls-bar { display: flex; flex-wrap: wrap; gap: 6px; }
         .key-chip { padding: 6px; font-size: 14px; color: #f0dccd; border: 1px solid #ffffff30; }
@@ -353,6 +372,10 @@
             grid-area: stats; line-height: 1.45; font-size: 13px; color: #dcbfae; text-shadow: 0 1px 3px black;
         }
 
+        /* On a wide screen the install button stands on the right, so the menu on the left never has to scroll for it */
+        @media (orientation: landscape) and (min-width: 960px) and (min-height: 501px) {
+            #install-btn { position: fixed; right: calc(28px + var(--safe-r)); bottom: calc(28px + var(--safe-b)); width: 390px; margin: 0; box-shadow: 0 8px 30px #000a; }
+        }
         @media (max-width: 480px) { .tag { padding: 14px 18px 62px 50px; } .tag-fields { grid-template-columns: repeat(2, 1fr); gap: 8px 16px; } .tag-name { font-size: 16px; letter-spacing: 1.5px; } .tag-no { font-size: 14px; } .tag-field .val { font-size: 19px; } }
         @media (max-width: 480px) { .tag:has(.many) { padding-bottom: 48px; margin-bottom: 14px; } .tag-fields.many { grid-template-columns: repeat(3, auto); gap: 6px 10px; } .many .val { font-size: 15px; } .many .label { font-size: 11px; letter-spacing: 0; } }
         @media (max-width: 700px), (max-height: 500px) {
@@ -381,12 +404,27 @@
             .logo-art { max-height: 52vh; }
             .menu-actions { align-self: start; }
             .menu-tools summary { font-size: 13px; padding-inline: 5px; }
+            #title-screen { padding-block: calc(8px + var(--safe-t)) calc(8px + var(--safe-b)); }
+            #install-btn { margin-top: 6px; } #install-btn b { white-space: nowrap; }
+            .menu-tools summary { min-height: 40px; padding-block: 10px 8px; } .made-by { margin: 2px 0 0; } #title-text { min-height: 0; }
             #go-title { font-size: 52px; margin-bottom: 4px; }
             #gameover-screen .subtitle { margin-bottom: 8px; line-height: 1.4; }
             .tag { width: min(100%, 640px); margin: 0 0 8px; padding: 9px 24px 10px 56px; }
             .tag-name { font-size: 16px; } .tag-no { font-size: 14px; } .tag-head { padding-bottom: 4px; } .tag-fields { grid-template-columns: repeat(5, auto); gap: 3px 18px; margin-top: 5px; }
             .tag-field .label { font-size: 11px; } .tag-field .val { font-size: 17px; padding-top: 1px; } .tag-stamp { font-size: 22px; bottom: auto; top: 34px; right: 40px; }
             #gameover-screen .btn-row, #pause-screen .btn-row { width: min(100%, 640px); flex-direction: row; }
+        }
+        @media (orientation: landscape) and (max-height: 400px) { /* small phones: everything on one screen, also with CONTINUE and the floors */
+            .logo-art { max-height: 44vh; } #title-buttons, .menu-layout { gap: 6px; }
+            #title-buttons .btn { min-height: 52px; padding-block: 4px; font-size: 24px; } #install-btn { min-height: 54px; padding-block: 2px; } #install-btn svg { width: 28px; height: 47px; }
+        }
+        @media (orientation: landscape) and (max-height: 345px) {
+            #title-buttons .btn { min-height: 46px; padding-block: 2px; font-size: 21px; } #install-btn { min-height: 46px; } #install-btn svg { width: 25px; height: 42px; } #install-btn b { font-size: 18px; }
+            .btn small, #install-btn small { font-size: 12px; margin-top: 0; } #levels { margin-top: 4px; } #levels summary { min-height: 40px; padding-block: 9px 7px; }
+        }
+        @media (orientation: landscape) and (min-height: 501px) and (max-height: 860px) { /* a laptop: the logo gives way first */
+            #title-screen { padding-block: 14px; } .menu-layout { gap: 8px; } #title-text { min-height: 0; } #title-buttons { gap: 8px; } #title-buttons .btn { min-height: 64px; padding-block: 6px; }
+            .logo-art { max-height: clamp(110px, 100vh - 460px, 36vh); } .made-by { margin: 2px 0 0; }
         }
 
         /* Buttons that are things. The pictures are made in 7-buttons.js */
@@ -702,7 +740,7 @@
     
     
 
-    <div id="card"><div id="card-big" aria-hidden="true"></div><div id="card-level"></div><div id="card-name"></div><div id="card-text"></div></div>
+    <div id="card"><div id="card-big" aria-hidden="true"></div><div id="card-level"></div><div id="card-name"></div><div id="card-tag" class="tag"><div class="tag-head"><div class="tag-name">County morgue</div><div class="tag-no" id="card-no"></div></div><div id="card-text"></div><div class="tag-stamp" aria-hidden="true">Not yet</div></div><div id="card-go"></div></div>
 
     <div id="gate">
         <h2>The lights have gone out</h2>
@@ -751,13 +789,26 @@
                     <button id="play-btn" class="btn">NEW GAME<small>Seven floors, from underground to the roof top</small></button>
                     <button id="endless-btn" class="btn">ENDLESS MAZE<small>New layout every time</small></button>
                 </div>
+                <button id="install-btn" hidden>
+                    <svg viewBox="0 0 60 100" aria-hidden="true">
+                        <defs><radialGradient id="ib-glass" cy=".55"><stop offset="0" stop-color="#5c0f0c"/><stop offset="1" stop-color="#0a0203"/></radialGradient><clipPath id="ib-clip"><rect x="5" y="9" width="50" height="80" rx="3"/></clipPath></defs>
+                        <rect x="1" y="1" width="58" height="98" rx="9" fill="#1b1716" stroke="#8b7a6c" stroke-width="1.500"/><rect x="5" y="9" width="50" height="80" rx="3" fill="url(#ib-glass)"/><path d="M24 5h12M26 94h8" stroke="#8b7a6c" stroke-width="1.600" stroke-linecap="round"/>
+                        <g clip-path="url(#ib-clip)">
+                            <path d="M30 20C47 20 51 38 47 58C44 76 37 86 30 86S16 76 13 58C9 38 13 20 30 20Z" fill="#9c8a7c" opacity=".36"/>
+                            <g class="lids"><ellipse cx="21" cy="42" rx="7.500" ry="7" fill="#0b0202"/><ellipse cx="39" cy="42" rx="7.500" ry="7" fill="#0b0202"/><ellipse cx="21" cy="42" rx="5.500" ry="4.800" fill="#efe3d0"/><ellipse cx="39" cy="42" rx="5.500" ry="4.800" fill="#efe3d0"/><g class="pupils"><circle cx="21" cy="42" r="2.200" fill="#a30d0a"/><circle cx="39" cy="42" r="2.200" fill="#a30d0a"/><circle cx="21" cy="42" r="1" /><circle cx="39" cy="42" r="1"/></g></g>
+                            <g class="maw"><ellipse cx="30" cy="68" rx="12" ry="12" fill="#0b0202"/><path d="M20 62l3 6 3-9 3 9 3-9 3 9 3-8 2 5M21 74l3-5 3 8 3-8 3 8 3-8 3 5" fill="#e4d6bd"/></g>
+                        </g>
+                        <path d="M43 9L36 24L41 31L28 37M36 24L22 18M41 31L55 35" fill="none" stroke="#f3e6da" stroke-width=".8" opacity=".75"/>
+                        <g class="grip" fill="#b8a793" stroke="#2a1512" stroke-width=".9"><rect x="49" y="46" width="14" height="6.500" rx="3.200"/><rect x="47" y="54" width="16" height="6.500" rx="3.200"/><rect x="48" y="62" width="15" height="6.500" rx="3.200"/><rect x="51" y="70" width="12" height="6" rx="3"/></g>
+                    </svg>
+                    <span><b id="install-title">LET IT INTO YOUR PHONE</b><small id="install-sub">Install the game. Plays offline, full screen</small></span>
+                </button>
                 <details id="levels" hidden>
                     <summary>CHOOSE FLOOR <span id="locked-count"></span></summary>
                     <div id="level-select"></div>
                 </details>
             </div>
             <div class="menu-tools">
-                <button id="install-btn" hidden>INSTALL THE GAME<small>Opens like an app, works offline</small></button>
                 <details id="options">
                     <summary>OPTIONS</summary>
                     <div class="options">
@@ -5703,7 +5754,7 @@
             {
                 pace: { wake: [70, 130, 195, 260], scare: [70, 100], again: [50, 80], found: 0.2, girl: [130, 180], chase: 1, trap: 0 }, ease: { speed: 0.82, sight: 0.6, lose: 1.5, start: 10 },
                 name: 'THE COMPOUND', gore: [1, 2], floor: 'UNDERGROUND', sign: 'B', build: buildCompound, roof: 2.55, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
-                card: 'Find five fuses. Hide in lockers.\nFaint whistle: he is close.\nRising note: look away.',
+                card: 'Find 5 fuses\nMore signal bars: a fuse is closer\nHunted? Get out of its sight, then hide in a locker\nFaint whistle: he is close. Move away\nRising note: look away from her',
                 fog: 0x040504, density: 0.075, ambient: [0x9fb0a0, 0.2], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 130, room: 'bunker', vol: 0.26, air: 0.75, airFreq: 105, far: [['drip', 1.3], ['drip', 1.3], ['overhead', 1], ['knocks', 0.8], ['rubble', 0.8], ['slamDoor', 0.7], ['groan', 0.9], ['drag', 0.7]] },
                 escape: { time: 60, text: 'THE DOOR IS OPEN. IT KNOWS WHERE YOU ARE.' }, scrawls: ['DONT RUN IT HEERS YOU', 'FAINT WISTLE HE IS NEER', 'HIDE IN THE LOKKERS', 'LITE OFF ITS HARDR TO SEE YOU', '5 FUZES THEN THE DOR', 'DONT STAIR AT HER SMILE'],
                 notes: ['Day 3. The door wants five fuses and there are always five fuses. Nobody put them there.\n\nWhen the siren starts it stops looking for you. It just comes.', 'It lost me when I got into the locker. It stood outside for a long time. I could hear it smelling the door.']
@@ -5711,7 +5762,7 @@
             {
                 pace: { wake: [50, 90, 135, 180], scare: [45, 65], again: [38, 60], found: 0.4, girl: [90, 130], chase: 1, trap: 0.3 }, ease: { speed: 0.84, sight: 0.7, lose: 1.7, start: 7 },
                 name: 'THE LOBBY', gore: [1, 0], floor: 'GROUND FLOOR', sign: 'G', build: buildLobby, kinds: ['still', 'mary', 'still', 'kuchisake'], mirrors: 7, goal: ['breaker', 4], goalName: 'BREAKERS', needText: 'PULL 4 BREAKERS',
-                card: 'Pull four breakers.\nWatch the Still One and it cannot move.\nStay away from mirrors.',
+                card: 'Pull 4 breakers\nHold E on a breaker until it drops\nWatch the Still One and it cannot move\nStay away from mirrors\nIf she asks, answer so-so',
                 fog: 0x2a2410, density: 0.045, ambient: [0xffe9a8, 0.34], step: 'carpet', bed: { notes: [120, 240.6, 361], cut: 520, room: 'carpet', vol: 0.1, air: 0.7, airFreq: 180, far: [['phone', 0.35], ['lampPop', 0.6], ['creakDoor', 0.6], ['stepCarpet', 1], ['sob', 0.5], ['childLaugh', 0.35]] },
                 escape: { time: 55, text: 'THE LIGHTS ARE GOING OUT. THERE IS MORE THAN ONE.', dark: true, extra: 2 }, scrawls: ['DONT BLINK ITS A STATCHOO', 'KEEP LOOKING AT IT', 'SHE COMES OUT OF MIRORS', 'SAY SO-SO THEN RUN', '4 BRAKERS'],
                 notes: ['Six hundred million square miles of wet carpet, and I keep finding my own footprints.', 'I counted the statue in this room. One. I turned around to write that down.\n\nIt has moved its arms.']
@@ -5719,7 +5770,7 @@
             {
                 pace: { wake: [48, 85, 125, 165], scare: [42, 62], again: [36, 56], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 },
                 name: 'THE PIPES', gore: [1, 4], floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
-                card: 'Turn four valves.\nThe Listener is blind, but hears every step.\nHold C to crouch in silence.',
+                card: 'Turn 4 valves\nHold E on a valve to turn it. It is loud, so move away after\nThe Listener is blind, but hears every step\nHold C to crouch in silence',
                 fog: 0x0c0603, density: 0.075, ambient: [0xc08060, 0.2], step: 'metal', bed: { notes: [36, 54.5, 73], cut: 210, room: 'metal', vol: 0.2, air: 1.1, airFreq: 420, far: [['groan', 1], ['stepMetal', 1], ['steam', 0.4], ['drip', 1], ['slamDoor', 0.7], ['drag', 0.8]] },
                 escape: { time: 60, text: 'THE PIPES HAVE BURST. GET OUT BEFORE IT FILLS.', flood: true }, scrawls: ['SHHHH', 'CROWCH OR IT HEERS', 'IT HAS NO EYES', 'TURN THE VALV THEN MOVE', 'WATER COMES UP GET OUT'],
                 notes: ['It has no eyes. It grew over them. I walked right past it on my hands and knees and it turned its head to follow my breathing.', 'Turn the valve, then MOVE. It comes to where the noise was, not to where you are.']
@@ -5727,7 +5778,7 @@
             {
                 pace: { wake: [46, 80, 120, 160], scare: [40, 60], again: [35, 55], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 },
                 name: 'THE POOLROOMS', gore: [2, 0], floor: 'SECOND FLOOR', sign: '2', build: buildPools, kinds: ['drowned', 'smiling', 'mary', 'drowned'], mirrors: 6, goal: ['key', 5], goalName: 'KEYS', needText: 'NEEDS 5 KEYS',
-                card: 'Find five keys.\nWatch the water.\nStand still. Any ripples are not yours.',
+                card: 'Find 5 keys\nWatch the water\nStand still. Any ripples are not yours\nHunted? Get out of its sight, then hide in a locker',
                 fog: 0x0a2226, density: 0.04, ambient: [0x9fe8f0, 0.32], step: 'water', bed: { notes: [65, 98.2, 130.4], wave: 'sine', cut: 600, room: 'water', vol: 0.12, air: 0.35, airFreq: 700, far: [['drip', 1.2], ['drip', 1.2], ['stepWater', 0.9], ['childLaugh', 0.45], ['sob', 0.6], ['groan', 0.5]] },
                 escape: { time: 60, text: 'THE WATER HAS TURNED. RUN.', blood: true }, scrawls: ['WACH THE WATTER', 'STAND STIL NOT YOUR RIPLES', 'SHE IS UNDER IT', '5 KEES THEN RUN', 'THE SMILE GETS FASTR IF YOU LOOK'],
                 notes: ['The water is warm. That is the worst part. It is exactly as warm as a person.', 'There are five keys on the hooks by the shower. There are six wet footprints. She only has the one good leg.']
@@ -5735,7 +5786,7 @@
             {
                 pace: { wake: [44, 76, 112, 150], scare: [38, 56], again: [34, 52], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 },
                 name: 'THE SUPERMARKET', gore: [1, 5], floor: 'THIRD FLOOR', sign: '3', build: buildMarket, kinds: ['silbon', 'kuchisake', 'mary', 'smiling'], mirrors: 7, start: [0, 26.5], goal: ['fuse', 6], goalName: 'FUSES', needText: 'NEEDS 6 FUSES',
-                card: 'Find six fuses.\nLights falter where they walk.\nJump over freezers and carts. They cannot.',
+                card: 'Find 6 fuses\nLights falter where they walk\nJump over freezers and carts. They cannot\nIf she asks, answer so-so',
                 fog: 0x120708, density: 0.036, ambient: [0xd09a90, 0.3], step: 'concrete', bed: { notes: [60, 120.4, 180.8], cut: 300, room: 'shop', vol: 0.13, air: 0.7, airFreq: 260, far: [['chime', 0.6], ['glass', 0.4], ['creakDoor', 0.6], ['groan', 0.6], ['drag', 0.8], ['snip', 0.6]] },
                 escape: { time: 60, text: 'THE SHOP IS NOW CLOSING.' }, scrawls: ['AM I PRITTY', 'SAY SO-SO', 'JUMP THE FREEZRS THEY CANT', 'LOWD WISTLE IS GOOD', 'THE MASHINE MAKES NOYS'],
                 notes: ['She asked if she was pretty. My sister said yes. My brother said no.\n\nI said "so-so" and she just stood there, thinking.', 'You know the whistle: do re mi fa so la si. If it hurts your ears, relax, he is far off.\n\nIt was very, very quiet tonight.']
@@ -5743,14 +5794,14 @@
             {
                 pace: { wake: [42, 72, 108, 145], scare: [36, 54], again: [32, 50], found: 0.45, girl: [80, 120], chase: 2, trap: 0.35 },
                 name: 'THE HOSPITAL', floor: 'FOURTH FLOOR', sign: '4', build: buildHospital, hospital: true, kinds: ['listener', 'kuchisake', 'mary', 'stalker'], mirrors: 5, start: [0, 19], goal: ['tag', 6], goalName: 'TOE TAGS', needText: 'NEEDS 6 TOE TAGS',
-                card: 'Find six toe tags.\nThe flies know where the dead are.\nJump over the beds. They cannot.',
+                card: 'Find 6 toe tags\nThe flies know where the dead are\nJump over the beds. They cannot\nHear clicking? Crouch and keep quiet',
                 fog: 0x0b0f0a, density: 0.052, ambient: [0xaec4a2, 0.24], step: 'concrete', bed: { notes: [48.9, 51.9, 97.6], cut: 240, room: 'ward', vol: 0.2, air: 0.7, airFreq: 210, far: [['trolley', 0.7], ['trolley', 0.7], ['monitor', 0.16], ['drip', 1.2], ['sob', 0.6], ['slamDoor', 0.7], ['snip', 0.6], ['groan', 0.7]] },
                 escape: { time: 65, text: 'THE DRAWERS ARE OPENING. ALL OF THEM.' }, scrawls: ['FOLOW THE FLYS TO A TAG', 'CROWCH IT HAS NO EYES', 'JUMP THE BEDS THEY CANT', 'THE RATS ATE HIM FIRST', 'THE DOKTER SOWED THEM TOGETHR', 'DRINK THE WATTER STAY SAYN'],
                 notes: ['Bed nine. Admitted Monday. Passed Tuesday. The rats came Wednesday.\n\nOn Thursday he asked the nurse to make them stop.', 'We ran out of drawers in the spring. Then we ran out of bags.\n\nPlease check for a tag before you check for a pulse. It saves time.', 'Theatre log. Two patients, one circulation. Everyone said the bodies would refuse each other.\n\nThey did not refuse. On the ninth day the one underneath began to answer when I spoke to the other.']
             },
             {
                 name: 'RUN', floor: 'ROOF TOP', sign: 'R', build: buildRooftop, kinds: ['stalker', 'drowned', 'listener', 'still', 'silbon', 'mary', 'smiling', 'kuchisake'], start: [0, 6], centre: [0, -RUN_LENGTH / 2 + 6], goalName: 'RUN', needText: '',
-                card: 'Hold SHIFT to run. SPACE jumps the vents.\nDo not look back.', final: true,
+                card: 'Run to the far end\nHold SHIFT to run\nPress SPACE to jump the vents\nDo not look back', final: true,
                 fog: 0x1b0a0c, density: 0.017, ambient: [0xa292b0, 0.36], step: 'concrete', bed: { notes: [55, 58.3, 82.4], cut: 420, room: 'open', vol: 0.24, air: 1.5, airFreq: 380, rain: 0.5, far: [['halyard', 0.7], ['gust', 1], ['howl', 0.6], ['scream_mary', 0.5], ['scream_stalker', 0.5], ['slamDoor', 0.7]] },
                 escape: { time: 60, text: 'RUN' }, scrawls: [], notes: []
             }
@@ -5778,7 +5829,7 @@
             ...LEVELS[0], pace: null, gore: [2, 5], name: 'THE MAZE', build: buildEndlessMaze, roof: null, density: 0.056, ambient: [0x8fb3a4, 0.3],
             bed: { notes: [41, 43.5, 61], cut: 160, room: 'concrete', vol: 0.2, air: 0.9, airFreq: 240, far: [['gust', 0.9], ['howl', 0.5], ['slamDoor', 0.6], ['groan', 0.8], ['creakDoor', 0.5]] }, start: null, kinds: LEVELS[4].kinds, mirrors: 8, goal: ['fuse', 9], endless: true, needText: '', escape: null, notes: [],
             scrawls: ['SAY SO-SO', 'LITES FLIKKER THEY ARE NEER', 'LOWD WISTLE IS GOOD', 'YOU WAS HERE BEFOR', 'BUY A BAR IT BRINGS YOU BAK', 'HIDE FROM THE WITE FACE'],
-            card: 'Five fuses clear a sector.\nEach sector, they are bigger and faster.\nEvery third is a BLOOD MOON.'
+            card: 'Find 5 fuses per sector\nThere is no way out. See how far you get\nEach sector, they are bigger and faster\nEvery third is a blood moon'
         };
         // ---------- Game state ----------
         let gameState = 'title'; // 'title' | 'playing' | 'paused' | 'over'
@@ -6439,6 +6490,19 @@
             return h;
         }
 
+        // The note before a floor: what to do there, on the tag they have ready for you. The first time it waits until you have read it
+        let noteRead = null; // while it waits: opens the floor
+        function levelNote(d) {
+            const lines = d.card.split('\n');
+            if (d.escape && !d.endless) lines.push(d.final ? `You have ${d.escape.time} seconds` : `Then run to the exit. You have ${d.escape.time} seconds`);
+            const touch = t => t.replace('Hold C to crouch', 'Tap CROUCH to move').replace('Hold SHIFT', 'Tap RUN').replace('Press SPACE', 'Tap JUMP').replace('Hold E', 'Hold USE');
+            $('card-text').replaceChildren(...lines.map((line, i) => { const e = document.createElement('div'); e.textContent = touchMode ? touch(line) : line; e.style.animationDelay = `${0.9 + i * 0.3}s`; return e; }));
+            $('card-no').textContent = `Kept for body no. ${(parseInt(store.get('bodies', '0')) || 0) + 1}`;
+            $('card-go').className = ''; noteRead = null;
+        }
+        function readOn() { if (noteRead && gameState === 'playing' && phase === 'card') { const go = noteRead; noteRead = null; go(); } }
+        addEventListener('pointerdown', e => { if (!e.button) readOn(); });
+
         function beginLevel(id) {
             gunSafe = gun && { ...gun, told: { ...gun.told }, triple: null };
             audio.hushCaught();
@@ -6453,7 +6517,7 @@
             $('card-level').textContent = id === 'endless' ? 'NO WAY OUT' : d.floor;
             haunt($('card-name'), d.name);
             $('card-big').textContent = id === 'endless' ? '∞' : d.sign;
-            $('card-text').replaceChildren(...(touchMode ? d.card.replace('Hold C to crouch in silence', 'Tap CROUCH to move in silence').replace('Hold SHIFT', 'Tap RUN').replace('SPACE', 'JUMP') : d.card).split('\n').filter(Boolean).map((line, i) => { const e = document.createElement('div'); e.textContent = line; e.style.animationDelay = `${0.9 + i * 0.35}s`; return e; }));
+            levelNote(d);
             hud(false);
             // Sculpting a creature takes about a second, so do it one at a time behind the card
             cast = castOf(d);
@@ -6481,10 +6545,11 @@
             const latest = performance.now() + 15000; // a slow phone gets a longer look at the card, but not for ever
             const open = () => {
                 if (audio.ctx && !audio.ready(must) && performance.now() < latest) { after(0.1, open); return; }
-                $('card').classList.add('leaving');
-                after(0.5, enter);
+                const go = () => { $('card').classList.add('leaving'); audio.play('paper', { vol: 0.35 }); after(0.5, enter); };
+                if (falls[id]) { go(); return; } // you have read it before you died
+                setKeys($('card-go'), touchMode ? 'TAP TO GO IN' : '[E] or click to go in'); $('card-go').className = 'on'; noteRead = go;
             };
-            after(4.4, open);
+            after(falls[id] ? 4.4 : 3, open);
             const enter = () => {
                 $('card').style.display = 'none';
                 phase = 'play';
@@ -7174,6 +7239,7 @@
             keys[e.code] = true;
             if (e.code === 'KeyM') { audio.musicOn = !audio.musicOn; showToast(audio.musicOn ? 'MUSIC ON' : 'MUSIC OFF'); }
             if (e.code === 'KeyV') $('scanlines').classList.toggle('off');
+            if (noteRead && ['KeyE', 'Enter', 'Space'].includes(e.code)) { e.preventDefault?.(); readOn(); return; }
             if (gameState !== 'playing' || phase !== 'play') return;
             if (['Space', 'ArrowUp', 'ArrowDown', 'Slash', 'Enter'].includes(e.code)) e.preventDefault?.();
             const second = team.length > 1 && ['Enter', 'Period', 'Comma', 'Digit8', 'Digit9', 'Digit0'].includes(e.code);
@@ -7600,11 +7666,14 @@
                 o[0] = r; o[1] = gr; o[2] = b;
             });
         }
-        const tag = $('go-stats'); let tagSize = '';
-        new ResizeObserver(() => {
-            const w = tag.offsetWidth, h = tag.offsetHeight; if (!w || tagSize === w + 'x' + h) return;
-            tagSize = w + 'x' + h; tag.querySelector('.tag-paper').replaceChildren(tagPaper(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(330000 / (w * h))), Math.floor(Math.random() * 50)));
-        }).observe(tag);
+        for (const part of [...$('go-stats').children].slice(0, 2).reverse()) $('card-tag').prepend(part.cloneNode(true)); // the note before a floor is the same card on the same string
+        for (const tag of [$('go-stats'), $('card-tag')]) {
+            let size = '';
+            new ResizeObserver(() => {
+                const w = tag.offsetWidth, h = tag.offsetHeight; if (!w || size === w + 'x' + h) return;
+                size = w + 'x' + h; tag.querySelector('.tag-paper').replaceChildren(tagPaper(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(330000 / (w * h))), Math.floor(Math.random() * 50)));
+            }).observe(tag);
+        }
 
         const things = [];
         function dress(id, kind) {
@@ -7914,16 +7983,31 @@
         // (boot.js registers sw.js, which keeps the game on the device)
         const installed = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
         const appleTouch = /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+        const appleMac = !appleTouch && /Macintosh/.test(navigator.userAgent) && /Version\/(1[7-9]|[2-9]\d)[\d.]* Safari/.test(navigator.userAgent);
+        const byHand = location.protocol !== 'https:' || installed() ? null // these browsers have no install prompt, only a menu
+            : appleTouch ? 'TAP SHARE, THEN "ADD TO HOME SCREEN"' : appleMac ? 'OPEN THE FILE MENU, THEN "ADD TO DOCK"' : /Android.*Firefox/.test(navigator.userAgent) ? 'OPEN THE MENU, THEN "INSTALL" OR "ADD TO HOME SCREEN"' : null;
+        const LURE = `LET IT INTO YOUR ${matchMedia('(pointer: coarse)').matches ? 'PHONE' : 'COMPUTER'}`, LURE_SUB = 'Install the game. Plays offline, full screen';
         let installPrompt = null;
-        addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; $('install-btn').hidden = false; });
-        addEventListener('appinstalled', () => { installPrompt = null; $('install-btn').hidden = true; });
-        if (appleTouch && !installed() && location.protocol === 'https:') $('install-btn').hidden = false; // Apple has no install prompt, only the Share menu
+        function lure(title = LURE, sub = LURE_SUB, coming = false) { $('install-title').textContent = title; $('install-sub').textContent = sub; $('install-btn').classList.toggle('coming', coming); }
+        function offerInstall(e) { e.preventDefault(); installPrompt = e; lure(); $('install-btn').hidden = false; }
+        addEventListener('beforeinstallprompt', offerInstall);
+        addEventListener('appinstalled', () => { installPrompt = null; $('install-btn').hidden = false; lure('IT LIVES HERE NOW', 'Installed. Open it from your apps'); setTimeout(() => { if (!installPrompt) $('install-btn').hidden = true; }, 6000); });
+        lure();
+        if (window.earlyInstall) offerInstall(window.earlyInstall); else if (byHand) $('install-btn').hidden = false;
         $('install-btn').onclick = async () => {
-            if (!installPrompt) { showToast('TAP SHARE, THEN "ADD TO HOME SCREEN"', 5000); return; }
-            installPrompt.prompt();
-            await installPrompt.userChoice;
-            installPrompt = null; $('install-btn').hidden = true; // a prompt works only once
+            if (!installPrompt) { if (byHand) { lure('IT NEEDS YOUR HELP', byHand, true); setTimeout(lure, 9000); } return; }
+            const ask = installPrompt; installPrompt = null; // a prompt works only once
+            lure('OPEN THE DOOR', 'Your browser is asking. Say yes', true);
+            ask.prompt();
+            const { outcome } = await ask.userChoice;
+            if (outcome === 'accepted') lure('IT IS COMING IN', 'Installing', true);
+            else { lure('IT WILL WAIT', 'Reload the page to install it later'); setTimeout(() => { if (!installPrompt) $('install-btn').hidden = true; }, 5000); }
         };
+        addEventListener('pointermove', e => { // it watches the pointer
+            if (calm || gameState !== 'title' || $('install-btn').hidden) return;
+            const b = $('install-btn').querySelector('svg').getBoundingClientRect(), dx = e.clientX - b.x - b.width / 2, dy = e.clientY - b.y - b.height * 0.42, l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / 60);
+            $('install-btn').querySelector('.pupils').setAttribute('transform', `translate(${(dx / l * 2.6 * k).toFixed(2)} ${(dy / l * 2 * k).toFixed(2)})`);
+        });
 
         // Everything is ready: the loader fades and the dark room behind it is there
         $('loader').classList.add('gone');

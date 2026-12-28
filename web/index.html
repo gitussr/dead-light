@@ -235,7 +235,16 @@
         }
         #card-level { font-size: 18px; font-weight: 600; letter-spacing: 8px; color: #ffc145; }
         #card-name { font-size: clamp(40px, 8vw, 88px); margin: 12px 0 18px; color: #f1f5f9; }
-        #card-text { max-width: 620px; font-size: 21px; line-height: 1.6; color: #f0dfc8; white-space: pre-line; }
+        /* What to do on this floor, on the tag that is waiting for your toe, in the lettering of the logo */
+        #card-tag { width: min(640px, 88vw); margin: 0; padding: 18px 30px 24px 62px; animation: tagSwing 2.2s cubic-bezier(.3,0,.4,1) both 0.5s; }
+        #card-tag .tag-stamp { bottom: auto; top: 62px; right: 34px; font-size: 22px; animation-delay: 2.1s; }
+        #card-text { margin-top: 12px; font: 400 23px/1.25 'Metal Mania', monospace; letter-spacing: 1px; color: #1c0f0a; }
+        #card-text div + div { padding-left: 24px; position: relative; } #card-text div + div::before { content: ''; position: absolute; left: 3px; top: 0.5em; width: 11px; height: 3px; background: #8d1010; rotate: -14deg; }
+        #card-text div:first-child { margin-bottom: 10px; font-size: 38px; line-height: 1.05; color: #8d0f0f; }
+        #card-go { min-height: 28px; margin-top: 22px; font-size: 18px; color: #f0dfc8; visibility: hidden; } #card-go.on { visibility: visible; animation: ghost 0.8s ease-out backwards; }
+        @media (max-width: 560px) { #card-tag .tag-stamp { display: none; } } /* no room beside the words */
+        @media (max-height: 640px) { #card-name { font-size: 40px; margin: 4px 0 10px; } #card-tag { padding: 13px 26px 16px 58px; } #card-text { margin-top: 8px; font-size: 19px; } #card-text div:first-child { font-size: 29px; margin-bottom: 7px; } #card-tag .tag-stamp { top: 46px; font-size: 18px; } #card-go { margin-top: 12px; } }
+        @media (max-height: 430px) { #card { padding: 8px; } #card-level { font-size: 13px; } #card-name { font-size: 28px; margin: 2px 0 6px; } #card-tag { padding: 9px 24px 11px 56px; } #card-text { margin-top: 5px; font-size: 16.5px; line-height: 1.2; } #card-tag .tag-stamp { top: 38px; font-size: 16px; } #card-text div:first-child { font-size: 24px; margin-bottom: 4px; } #card-go { margin-top: 6px; font-size: 16px; } }
         #card > * { position: relative; }
         #card::before { /* a torch searching the dark */
             content: ''; position: absolute; width: 90vmax; height: 90vmax; left: 50%; top: 50%; margin: -45vmax 0 0 -45vmax;
@@ -245,7 +254,7 @@
             position: absolute !important; font: 400 min(92vh, 70vw)/1 'Metal Mania', monospace; color: #7f1010; opacity: 0.2; animation: loom 4.6s linear both;
         }
         #card-name { text-shadow: 0 0 30px rgba(255,240,205,0.35); }
-        #card-text div { margin-bottom: 4px; animation: ghost 1s ease-out backwards; }
+        #card-text div:not(:first-child) { margin-bottom: 5px; } #card-text div { animation: ghost 1s ease-out backwards; }
         #card-level { animation: ghost 1.2s ease-out backwards 0.1s; }
         #card.leaving > :not(#card-big) { opacity: 0; filter: blur(14px); transform: scale(1.06); transition: opacity 0.45s, filter 0.45s, transform 0.45s; }
         @keyframes sweep { 0% { transform: translate(-42vw, 18vh); } 40% { transform: translate(16vw, -10vh); } 70% { transform: translate(-6vw, 6vh); } 100% { transform: none; } }
@@ -280,7 +289,7 @@
         #toast .letter { animation-duration: 0.55s; } /* these are gone again within a second */
         #title-screen.lit #title-buttons .btn { animation: ghost 0.9s ease-out backwards 0.7s; }
         #title-screen.lit #title-buttons .btn + .btn { animation-delay: 0.85s; } #title-screen.lit #title-buttons .btn + .btn + .btn { animation-delay: 1s; }
-        #title-screen.lit :is(.menu-tools, #title-stats, #levels, .made-by) { animation: ghost 0.9s ease-out backwards 1.15s; }
+        #title-screen.lit :is(#install-btn, .menu-tools, #title-stats, #levels, .made-by) { animation: ghost 0.9s ease-out backwards 1.15s; }
         #pause-screen > :not(.title), #gameover-screen > :not(.title) { animation: ghost 0.7s ease-out backwards 0.35s; }
         #gameover-screen > .btn-row { animation-delay: 0.8s; }
         #gate small { animation: ghost 1.6s ease-out backwards 1.5s; }
@@ -326,13 +335,23 @@
         }
         summary:hover { background: #ff6a3c2e; color: white; }
         .menu-tools details[open] { grid-column: 1 / -1; }
+        /* The install button: a dead phone with somebody inside, who would like to come and live in yours */
         #install-btn {
-            grid-column: 1 / -1; min-height: 44px; padding: 8px 12px; text-align: left; border: 0; border-bottom: 1px solid #d8552f66;
-            background: none; color: #ffc145; font: 500 15px/1.2 Barlow, sans-serif;
+            width: 100%; margin-top: 8px; display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 8px 14px 8px 16px; text-align: left; border: 0; cursor: pointer;
+            background: radial-gradient(ellipse 130px 100px at 44px 50%, #b3140f66, transparent), #140505; color: #ffe8d2; font: 500 14px/1.3 Barlow, sans-serif; transition: background-color 0.3s;
         }
         #install-btn[hidden] { display: none; }
-        #install-btn small { margin-left: 10px; font-size: 12px; color: #dcbfae; }
-        #install-btn:hover { background: #ff6a3c2e; }
+        #install-btn b { display: block; font: 400 27px/1.05 'Metal Mania', monospace; letter-spacing: 1.5px; color: #ffe8d2; } #install-btn small { display: block; margin-top: 4px; font-size: 14px; color: #e6c8b4; }
+        #install-btn svg { flex: none; width: 50px; height: 84px; overflow: visible; rotate: -7deg; transition: rotate 0.3s, scale 0.3s; }
+        #install-btn .lids { transform-origin: 30px 42px; animation: peer 5.5s infinite; } @keyframes peer { 0%, 44%, 50%, 91%, 97%, 100% { transform: scaleY(0.8); } 47%, 94% { transform: scaleY(0.04); } }
+        #install-btn .maw { transform-origin: 30px 66px; transform: scale(0.8, 0.12); transition: transform 0.35s cubic-bezier(.3,1.6,.6,1); }
+        #install-btn .grip { transform: translateX(7px); opacity: 0; transition: transform 0.3s ease-out, opacity 0.15s; }
+        #install-btn:is(:hover, :focus-visible, .coming) { background-color: #3a0908; } #install-btn:is(:hover, :focus-visible, .coming) b { color: #ff7a5c; }
+        #install-btn:is(:hover, :focus-visible, .coming) svg { rotate: 3deg; scale: 1.08; } #install-btn:is(:hover, :focus-visible, .coming) .lids { animation: none; transform: scaleY(1.15); }
+        #install-btn:is(:hover, :focus-visible, .coming) .maw { transform: none; } #install-btn:is(:hover, :focus-visible, .coming) .grip { transform: none; opacity: 1; }
+        #install-btn.coming svg { animation: rattle 0.12s linear infinite; } @keyframes rattle { 50% { translate: 1.5px -1px; } }
+        .calm #install-btn :is(.lids, svg), .calm #install-btn.coming svg { animation: none; } @media (prefers-reduced-motion: reduce) { #install-btn :is(.lids, svg), #install-btn.coming svg { animation: none !important; } }
+        @media (max-height: 500px) { #install-btn { min-height: 64px; gap: 12px; padding-block: 5px; } #install-btn svg { width: 32px; height: 54px; } #install-btn b { font-size: 21px; } #install-btn small { margin-top: 2px; font-size: 13px; } }
         .options, .controls-bar { padding: 0 12px 10px; }
         .controls-bar { display: flex; flex-wrap: wrap; gap: 6px; }
         .key-chip { padding: 6px; font-size: 14px; color: #f0dccd; border: 1px solid #ffffff30; }
@@ -349,6 +368,10 @@
             grid-area: stats; line-height: 1.45; font-size: 13px; color: #dcbfae; text-shadow: 0 1px 3px black;
         }
 
+        /* On a wide screen the install button stands on the right, so the menu on the left never has to scroll for it */
+        @media (orientation: landscape) and (min-width: 960px) and (min-height: 501px) {
+            #install-btn { position: fixed; right: calc(28px + var(--safe-r)); bottom: calc(28px + var(--safe-b)); width: 390px; margin: 0; box-shadow: 0 8px 30px #000a; }
+        }
         @media (max-width: 480px) { .tag { padding: 14px 18px 62px 50px; } .tag-fields { grid-template-columns: repeat(2, 1fr); gap: 8px 16px; } .tag-name { font-size: 16px; letter-spacing: 1.5px; } .tag-no { font-size: 14px; } .tag-field .val { font-size: 19px; } }
         @media (max-width: 480px) { .tag:has(.many) { padding-bottom: 48px; margin-bottom: 14px; } .tag-fields.many { grid-template-columns: repeat(3, auto); gap: 6px 10px; } .many .val { font-size: 15px; } .many .label { font-size: 11px; letter-spacing: 0; } }
         @media (max-width: 700px), (max-height: 500px) {
@@ -377,12 +400,27 @@
             .logo-art { max-height: 52vh; }
             .menu-actions { align-self: start; }
             .menu-tools summary { font-size: 13px; padding-inline: 5px; }
+            #title-screen { padding-block: calc(8px + var(--safe-t)) calc(8px + var(--safe-b)); }
+            #install-btn { margin-top: 6px; } #install-btn b { white-space: nowrap; }
+            .menu-tools summary { min-height: 40px; padding-block: 10px 8px; } .made-by { margin: 2px 0 0; } #title-text { min-height: 0; }
             #go-title { font-size: 52px; margin-bottom: 4px; }
             #gameover-screen .subtitle { margin-bottom: 8px; line-height: 1.4; }
             .tag { width: min(100%, 640px); margin: 0 0 8px; padding: 9px 24px 10px 56px; }
             .tag-name { font-size: 16px; } .tag-no { font-size: 14px; } .tag-head { padding-bottom: 4px; } .tag-fields { grid-template-columns: repeat(5, auto); gap: 3px 18px; margin-top: 5px; }
             .tag-field .label { font-size: 11px; } .tag-field .val { font-size: 17px; padding-top: 1px; } .tag-stamp { font-size: 22px; bottom: auto; top: 34px; right: 40px; }
             #gameover-screen .btn-row, #pause-screen .btn-row { width: min(100%, 640px); flex-direction: row; }
+        }
+        @media (orientation: landscape) and (max-height: 400px) { /* small phones: everything on one screen, also with CONTINUE and the floors */
+            .logo-art { max-height: 44vh; } #title-buttons, .menu-layout { gap: 6px; }
+            #title-buttons .btn { min-height: 52px; padding-block: 4px; font-size: 24px; } #install-btn { min-height: 54px; padding-block: 2px; } #install-btn svg { width: 28px; height: 47px; }
+        }
+        @media (orientation: landscape) and (max-height: 345px) {
+            #title-buttons .btn { min-height: 46px; padding-block: 2px; font-size: 21px; } #install-btn { min-height: 46px; } #install-btn svg { width: 25px; height: 42px; } #install-btn b { font-size: 18px; }
+            .btn small, #install-btn small { font-size: 12px; margin-top: 0; } #levels { margin-top: 4px; } #levels summary { min-height: 40px; padding-block: 9px 7px; }
+        }
+        @media (orientation: landscape) and (min-height: 501px) and (max-height: 860px) { /* a laptop: the logo gives way first */
+            #title-screen { padding-block: 14px; } .menu-layout { gap: 8px; } #title-text { min-height: 0; } #title-buttons { gap: 8px; } #title-buttons .btn { min-height: 64px; padding-block: 6px; }
+            .logo-art { max-height: clamp(110px, 100vh - 460px, 36vh); } .made-by { margin: 2px 0 0; }
         }
 
         /* Buttons that are things. The pictures are made in 7-buttons.js */
@@ -698,7 +736,7 @@
     
     
 
-    <div id="card"><div id="card-big" aria-hidden="true"></div><div id="card-level"></div><div id="card-name"></div><div id="card-text"></div></div>
+    <div id="card"><div id="card-big" aria-hidden="true"></div><div id="card-level"></div><div id="card-name"></div><div id="card-tag" class="tag"><div class="tag-head"><div class="tag-name">County morgue</div><div class="tag-no" id="card-no"></div></div><div id="card-text"></div><div class="tag-stamp" aria-hidden="true">Not yet</div></div><div id="card-go"></div></div>
 
     <div id="gate">
         <h2>The lights have gone out</h2>
@@ -747,13 +785,26 @@
                     <button id="play-btn" class="btn">NEW GAME<small>Seven floors, from underground to the roof top</small></button>
                     <button id="endless-btn" class="btn">ENDLESS MAZE<small>New layout every time</small></button>
                 </div>
+                <button id="install-btn" hidden>
+                    <svg viewBox="0 0 60 100" aria-hidden="true">
+                        <defs><radialGradient id="ib-glass" cy=".55"><stop offset="0" stop-color="#5c0f0c"/><stop offset="1" stop-color="#0a0203"/></radialGradient><clipPath id="ib-clip"><rect x="5" y="9" width="50" height="80" rx="3"/></clipPath></defs>
+                        <rect x="1" y="1" width="58" height="98" rx="9" fill="#1b1716" stroke="#8b7a6c" stroke-width="1.500"/><rect x="5" y="9" width="50" height="80" rx="3" fill="url(#ib-glass)"/><path d="M24 5h12M26 94h8" stroke="#8b7a6c" stroke-width="1.600" stroke-linecap="round"/>
+                        <g clip-path="url(#ib-clip)">
+                            <path d="M30 20C47 20 51 38 47 58C44 76 37 86 30 86S16 76 13 58C9 38 13 20 30 20Z" fill="#9c8a7c" opacity=".36"/>
+                            <g class="lids"><ellipse cx="21" cy="42" rx="7.500" ry="7" fill="#0b0202"/><ellipse cx="39" cy="42" rx="7.500" ry="7" fill="#0b0202"/><ellipse cx="21" cy="42" rx="5.500" ry="4.800" fill="#efe3d0"/><ellipse cx="39" cy="42" rx="5.500" ry="4.800" fill="#efe3d0"/><g class="pupils"><circle cx="21" cy="42" r="2.200" fill="#a30d0a"/><circle cx="39" cy="42" r="2.200" fill="#a30d0a"/><circle cx="21" cy="42" r="1" /><circle cx="39" cy="42" r="1"/></g></g>
+                            <g class="maw"><ellipse cx="30" cy="68" rx="12" ry="12" fill="#0b0202"/><path d="M20 62l3 6 3-9 3 9 3-9 3 9 3-8 2 5M21 74l3-5 3 8 3-8 3 8 3-8 3 5" fill="#e4d6bd"/></g>
+                        </g>
+                        <path d="M43 9L36 24L41 31L28 37M36 24L22 18M41 31L55 35" fill="none" stroke="#f3e6da" stroke-width=".8" opacity=".75"/>
+                        <g class="grip" fill="#b8a793" stroke="#2a1512" stroke-width=".9"><rect x="49" y="46" width="14" height="6.500" rx="3.200"/><rect x="47" y="54" width="16" height="6.500" rx="3.200"/><rect x="48" y="62" width="15" height="6.500" rx="3.200"/><rect x="51" y="70" width="12" height="6" rx="3"/></g>
+                    </svg>
+                    <span><b id="install-title">LET IT INTO YOUR PHONE</b><small id="install-sub">Install the game. Plays offline, full screen</small></span>
+                </button>
                 <details id="levels" hidden>
                     <summary>CHOOSE FLOOR <span id="locked-count"></span></summary>
                     <div id="level-select"></div>
                 </details>
             </div>
             <div class="menu-tools">
-                <button id="install-btn" hidden>INSTALL THE GAME<small>Opens like an app, works offline</small></button>
                 <details id="options">
                     <summary>OPTIONS</summary>
                     <div class="options">
@@ -824,7 +875,8 @@
     <script>
 // The web version comes in parts, so the player sees the loader at once and how far along it is.
 // A download that goes quiet for a while is dropped and asked for again
-const SIZES = {'three.js': 603445, 'game.js': 556807, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
+const SIZES = {'three.js': 603445, 'game.js': 560370, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.earlyInstall = e; }); // the browser may offer this before the game is here to listen
 let themeFile = null, caughtFile = null, shoutFile = null; // the title music and the voice clips, which nobody has to wait for
 // Blood creeping along as the game loads. It is a map of how thick the blood lies: thick is nearly black, thin is red,
 // and the slope of the surface catches the light of the bulb

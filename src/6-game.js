@@ -657,6 +657,19 @@ function spawnHunter(kind, role) {
     return h;
 }
 
+// The note before a floor: what to do there, on the tag they have ready for you. The first time it waits until you have read it
+let noteRead = null; // while it waits: opens the floor
+function levelNote(d) {
+    const lines = d.card.split('\n');
+    if (d.escape && !d.endless) lines.push(d.final ? `You have ${d.escape.time} seconds` : `Then run to the exit. You have ${d.escape.time} seconds`);
+    const touch = t => t.replace('Hold C to crouch', 'Tap CROUCH to move').replace('Hold SHIFT', 'Tap RUN').replace('Press SPACE', 'Tap JUMP').replace('Hold E', 'Hold USE');
+    $('card-text').replaceChildren(...lines.map((line, i) => { const e = document.createElement('div'); e.textContent = touchMode ? touch(line) : line; e.style.animationDelay = `${0.9 + i * 0.3}s`; return e; }));
+    $('card-no').textContent = `Kept for body no. ${(parseInt(store.get('bodies', '0')) || 0) + 1}`;
+    $('card-go').className = ''; noteRead = null;
+}
+function readOn() { if (noteRead && gameState === 'playing' && phase === 'card') { const go = noteRead; noteRead = null; go(); } }
+addEventListener('pointerdown', e => { if (!e.button) readOn(); });
+
 function beginLevel(id) {
     gunSafe = gun && { ...gun, told: { ...gun.told }, triple: null };
     audio.hushCaught();
@@ -671,7 +684,7 @@ function beginLevel(id) {
     $('card-level').textContent = id === 'endless' ? 'NO WAY OUT' : d.floor;
     haunt($('card-name'), d.name);
     $('card-big').textContent = id === 'endless' ? '∞' : d.sign;
-    $('card-text').replaceChildren(...(touchMode ? d.card.replace('Hold C to crouch in silence', 'Tap CROUCH to move in silence').replace('Hold SHIFT', 'Tap RUN').replace('SPACE', 'JUMP') : d.card).split('\n').filter(Boolean).map((line, i) => { const e = document.createElement('div'); e.textContent = line; e.style.animationDelay = `${0.9 + i * 0.35}s`; return e; }));
+    levelNote(d);
     hud(false);
     // Sculpting a creature takes about a second, so do it one at a time behind the card
     cast = castOf(d);
@@ -699,10 +712,11 @@ function beginLevel(id) {
     const latest = performance.now() + 15000; // a slow phone gets a longer look at the card, but not for ever
     const open = () => {
         if (audio.ctx && !audio.ready(must) && performance.now() < latest) { after(0.1, open); return; }
-        $('card').classList.add('leaving');
-        after(0.5, enter);
+        const go = () => { $('card').classList.add('leaving'); audio.play('paper', { vol: 0.35 }); after(0.5, enter); };
+        if (falls[id]) { go(); return; } // you have read it before you died
+        setKeys($('card-go'), touchMode ? 'TAP TO GO IN' : '[E] or click to go in'); $('card-go').className = 'on'; noteRead = go;
     };
-    after(4.4, open);
+    after(falls[id] ? 4.4 : 3, open);
     const enter = () => {
         $('card').style.display = 'none';
         phase = 'play';
@@ -1392,6 +1406,7 @@ function press(e) { // a real key, or a touch button standing in for one
     keys[e.code] = true;
     if (e.code === 'KeyM') { audio.musicOn = !audio.musicOn; showToast(audio.musicOn ? 'MUSIC ON' : 'MUSIC OFF'); }
     if (e.code === 'KeyV') $('scanlines').classList.toggle('off');
+    if (noteRead && ['KeyE', 'Enter', 'Space'].includes(e.code)) { e.preventDefault?.(); readOn(); return; }
     if (gameState !== 'playing' || phase !== 'play') return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'Slash', 'Enter'].includes(e.code)) e.preventDefault?.();
     const second = team.length > 1 && ['Enter', 'Period', 'Comma', 'Digit8', 'Digit9', 'Digit0'].includes(e.code);
