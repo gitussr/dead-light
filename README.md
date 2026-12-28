@@ -10,7 +10,7 @@ A first-person horror game that runs in the browser. Open `index.html` and play.
 - Search drawers for coins and a small key; a locked box on levels 0-4 hides a secret
 - Vending machines sell cold drinks (run without tiring) and protein bars (come back once after being caught)
 - One or two players (split screen)
-- The title screen plays parts of a recorded track (`src/theme.mp3`). The scare that ends the game plays a voice clip (`src/caught.mp3`). Every other sound and piece of music is generated in code
+- The title screen plays parts of a recorded track (`src/theme.mp3`). Now and then, the scare that ends the game plays a voice clip (`src/caught.mp3`); the other times it is one of ten generated endings. Every other sound and piece of music is generated in code, in the background (web workers), so building them never freezes the game. Phones get lighter sound settings and a smaller copy of the track (`src/theme-small.mp3`)
 
 Everything is inside `index.html`, so it plays without internet.
 

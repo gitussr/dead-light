@@ -598,8 +598,11 @@ function buildCorridor(w) {
     return [half * 2 + 3, L + 2];
 }
 
+// "pace" gives the first levels room to breathe. wake: seconds until each creature starts hunting. scare, again: seconds to the first
+// big scare and between the next ones. found: the chance of one after a pickup. girl: seconds to her first visit. chase: how many may chase at once
 const LEVELS = [
     {
+        pace: { wake: [45, 85, 130, 180], scare: [70, 100], again: [50, 80], found: 0.2, girl: [130, 180], chase: 1, trap: 0 },
         name: 'THE COMPOUND', build: buildCompound, roof: 2.55, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
         card: 'Find five fuses. Hide in lockers.\nFaint whistle: he is close.\nRising note: look away.',
         fog: 0x040504, density: 0.075, ambient: [0x9fb0a0, 0.2], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 140, room: 'bunker', vol: 0.24, air: 0.6, airFreq: 150, far: [['groan', 1], ['drip', 1.1], ['slamDoor', 0.6], ['drag', 0.7], ['creakDoor', 0.5], ['steam', 0.25]] },
@@ -607,6 +610,7 @@ const LEVELS = [
         notes: ['Day 3. The door wants five fuses and there are always five fuses. Nobody put them there.\n\nWhen the siren starts it stops looking for you. It just comes.', 'It lost me when I got into the locker. It stood outside for a long time. I could hear it smelling the door.']
     },
     {
+        pace: { wake: [25, 45, 70, 95], scare: [45, 65], again: [38, 60], found: 0.4, girl: [90, 130], chase: 2, trap: 0.3 },
         name: 'THE LOBBY', build: buildLobby, kinds: ['still', 'mary', 'still', 'kuchisake'], mirrors: 7, goal: ['breaker', 4], goalName: 'BREAKERS', needText: 'PULL 4 BREAKERS',
         card: 'Pull four breakers.\nWatch the Still One and it cannot move.\nStay away from mirrors.',
         fog: 0x2a2410, density: 0.045, ambient: [0xffe9a8, 0.34], step: 'carpet', bed: { notes: [120, 240.6, 361], cut: 520, room: 'carpet', vol: 0.1, air: 0.7, airFreq: 180, far: [['phone', 0.35], ['lampPop', 0.6], ['creakDoor', 0.6], ['stepCarpet', 1], ['sob', 0.5], ['childLaugh', 0.35]] },
@@ -661,7 +665,7 @@ function buildTitleHall(w) {
 const TITLE = { ...LEVELS[5], name: '', build: buildTitleHall, start: [-0.5, 4], centre: [0, -12], kinds: [], fog: 0x140304, density: 0.045, ambient: [0x5fa9b4, 0.24],
     bed: { notes: [41, 43.5, 61], cut: 170, room: 'ward', vol: 0.2, air: 0.8, airFreq: 260, far: [['slamDoor', 0.5], ['groan', 0.7], ['creakDoor', 0.6], ['sob', 0.5], ['drip', 1], ['childLaugh', 0.3]] } };
 const SECTORS = {
-    ...LEVELS[0], name: 'THE MAZE', build: buildEndlessMaze, roof: null, density: 0.056, ambient: [0x8fb3a4, 0.3],
+    ...LEVELS[0], pace: null, name: 'THE MAZE', build: buildEndlessMaze, roof: null, density: 0.056, ambient: [0x8fb3a4, 0.3],
     bed: { notes: [41, 43.5, 61], cut: 160, room: 'concrete', vol: 0.2, air: 0.9, airFreq: 240, far: [['gust', 0.9], ['howl', 0.5], ['slamDoor', 0.6], ['groan', 0.8], ['creakDoor', 0.5]] }, start: null, kinds: LEVELS[4].kinds, mirrors: 8, goal: ['fuse', 9], endless: true, needText: '', escape: null, notes: [],
     scrawls: ['AM I PRETTY', 'WATCH THE LIGHTS', 'LISTEN FOR THE WHISTLE', 'YOU WERE HERE BEFORE'],
     card: 'Five fuses clear a sector.\nEach sector, they are bigger and faster.\nEvery third is a BLOOD MOON.'

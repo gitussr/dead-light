@@ -59,7 +59,7 @@ function makeGrudge() {
     const body = new Grudge();
     body.group.visible = false;
     world.add(body.group);
-    return { body, p: body.group.position, mode: null, t: 0, owner: null, wait: rand(45, 80), peeps: 0, field: new Int32Array(world.gw * world.gd), pathTimer: 0, steer: null, stepped: 0 };
+    return { body, p: body.group.position, mode: null, t: 0, owner: null, wait: rand(...(def().pace?.girl || [45, 80])), peeps: 0, field: new Int32Array(world.gw * world.gd), pathTimer: 0, steer: null, stepped: 0 };
 }
 function hideGrudge(wait = rand(60, 110)) {
     if (!grudge) return;

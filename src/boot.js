@@ -79,19 +79,26 @@ function bleed(canvas, progress) {
     bleed(box.querySelector('.loader-track'), () => shown);
     const wait = ms => new Promise(r => setTimeout(r, ms));
     async function get(file, tries = 6) {
+        let parts = [], have = 0, tag = null;
         for (let n = 1; ; n++) {
-            const stop = new AbortController(), parts = [];
+            const stop = new AbortController();
             let quiet = 0;
-            const beat = () => { clearTimeout(quiet); quiet = setTimeout(() => stop.abort(), 5000); };
+            const beat = () => { clearTimeout(quiet); quiet = setTimeout(() => stop.abort(), Math.min(30000, 6000 + n * 4000)); }; // a slow line gets more patience every time
             try {
                 beat();
-                const answer = await fetch(file, { signal: stop.signal });
+                // Sound files go on from where they broke off. The others travel compressed, so they cannot
+                const answer = await fetch(file, { signal: stop.signal, headers: have && tag ? { Range: `bytes=${have}-`, 'If-Range': tag } : {} });
                 if (!answer.ok) throw new Error(file + ' ' + answer.status);
-                had[file] = 0;
+                const goesOn = answer.status === 206 && (answer.headers.get('Content-Range') || '').startsWith(`bytes ${have}-`);
+                if (answer.status === 206 && !goesOn) { tag = null; throw new Error(file + ': wrong part'); }
+                if (!goesOn) { parts = []; have = 0; }
+                tag = file.endsWith('.mp3') && !answer.headers.get('Content-Encoding') ? answer.headers.get('ETag') : null;
+                if (tag?.startsWith('W/')) tag = null;
+                if (file in SIZES) had[file] = 0;
                 for (const reader = answer.body.getReader(); ;) {
                     const { done, value } = await reader.read();
                     if (done) break;
-                    beat(); parts.push(value);
+                    beat(); parts.push(value); have += value.length;
                     if (file in SIZES) { had[file] += value.length; show(); }
                 }
                 clearTimeout(quiet);
@@ -99,7 +106,7 @@ function bleed(canvas, progress) {
             } catch (e) {
                 clearTimeout(quiet);
                 if (n >= tries) throw e;
-                await wait(300 * n);
+                await wait(Math.min(8000, 300 * n * n));
             }
         }
     }
@@ -113,14 +120,15 @@ function bleed(canvas, progress) {
         const least = wait(1600); // long enough to see it coming, also when everything is on the device already
         const letters = Promise.all([face('Metal Mania', '400', 'fonts/metal-mania.woff2'), face('Barlow', '500', 'fonts/barlow-500.woff2')]).then(() => box.classList.add('type'));
         const [three, game] = await Promise.all([get('three.js'), get('game.js'), letters, face('Barlow', '600', 'fonts/barlow-600.woff2'), face('Special Elite', '400', 'fonts/special-elite.woff2'), least]);
-        caughtFile = get('caught.mp3').then(b => b.arrayBuffer());
-        caughtFile.catch(() => {});
-        shoutFile = get('shout.mp3').then(b => b.arrayBuffer());
-        shoutFile.catch(() => {});
-        themeFile = get('theme.mp3').then(b => b.arrayBuffer());
-        themeFile.catch(() => {});
+        // The game never waits for these. The short voices come first and the music last, so they do not fight over a slow line.
+        // Without them the game plays its own, homemade sounds
+        const phone = matchMedia('(pointer: coarse)').matches, bytes = file => get(file, 12).then(b => b.arrayBuffer());
+        shoutFile = bytes('shout.mp3');
+        caughtFile = shoutFile.catch(() => {}).then(() => bytes('caught.mp3'));
+        themeFile = caughtFile.catch(() => {}).then(() => bytes(phone ? 'theme-small.mp3' : 'theme.mp3'));
+        for (const file of [shoutFile, caughtFile, themeFile]) file.catch(() => {});
         await run(three); await run(game);
-        if ('serviceWorker' in navigator) themeFile.catch(() => {}).then(() => navigator.serviceWorker.register('sw.js')).catch(() => {}); // last, so it does not compete with the game
+        if ('serviceWorker' in navigator) themeFile.catch(() => {}).then(() => navigator.serviceWorker.register(phone ? 'sw.js?small' : 'sw.js')).catch(() => {}); // last, so it does not compete with the game
     } catch (e) {
         console.error(e);
         box.classList.add('type', 'broken');
