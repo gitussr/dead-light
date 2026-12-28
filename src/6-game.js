@@ -1530,7 +1530,7 @@ function showTitle() {
     $('continue-level').textContent = `${LEVELS[unlocked].floor}: ${LEVELS[unlocked].name}`;
     $('play-btn').classList.toggle('main', !unlocked); // the big choice is whatever comes next for you
     document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
-    $('title-stats').replaceChildren(...[bestFuses && `Best sector: ${bestSector} (${bestFuses} fuses, ${fmt(bestTime)})`, bestRun && `Best full run: ${fmt(bestRun)}`, bestScore && `Best score: ${bestScore}`, `Coins: ${bag.coins}`, `Secrets: ${relicCount()} / ${RELICS.length}`].filter(Boolean).map(t => { const s = document.createElement('span'); s.textContent = t; return s; }));
+    $('title-stats').replaceChildren(...[bestFuses && ['Best sector', `${bestSector} · ${bestFuses} fuses`], bestRun && ['Best full run', fmt(bestRun)], ['Best score', bestScore], ['Coins', bag.coins], ['Secrets', `${relicCount()} / ${RELICS.length}`]].filter(Boolean).map(([label, value]) => { const s = document.createElement('div'), n = document.createElement('small'), v = document.createElement('b'); n.textContent = label; v.textContent = value; s.append(n, v); return s; }));
     buildLevel('title');
     everyone.forEach(p => { p.fx.fade = 0; });
     Object.assign(hall, { next: 8, stage: 0, walk: null, wait: 3, part: 0, rest: 1.2, hit: 0 });

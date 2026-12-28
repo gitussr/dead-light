@@ -4,6 +4,10 @@ The newest one is on top. `build.sh` reads its number from here and puts it on t
 
 For every change that goes online, add a new part on top: the last number goes up for a fix, the middle one for something new, the first one for a very big change.
 
+## v1.13.0 (2026-12-28)
+
+- FLOORS is the panel of an old lift, on the same steel plate as the other pages: a round button for every floor, lit if it is open, and red and pulsing for the floor you are on. Padlocks on the right, scores on a dark strip on top
+
 ## v1.12.0 (2026-12-28)
 
 - HOW TO PLAY is on a steel plate like the options: a phone that shows what each thumb does, the buttons or keys themselves, and three rules to stay alive
