@@ -40,7 +40,7 @@ On a phone or tablet the touch controls appear by themselves: left thumb moves, 
 | M | Music on or off |
 | Esc | Pause |
 
-To change the game, edit the files in `src/` and run `sh build.sh`.
+To change the game, edit the files in `src/`, add the new version on top of `CHANGELOG.md`, and run `sh build.sh`. The version number on the site comes from that file.
 
 ---
 
