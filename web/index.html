@@ -175,6 +175,10 @@
             -webkit-mask: repeating-radial-gradient(circle at 17% 210%, #000 0 5px, #000c 6px, #0007 7px, #000 9px); mask: repeating-radial-gradient(circle at 17% 210%, #000 0 5px, #000c 6px, #0007 7px, #000 9px); }
         #gameover-screen { overflow-x: hidden; } /* the stamp comes down from bigger than the screen */
         #gameover-screen > .tag { animation: tagSwing 2.6s cubic-bezier(.3,0,.4,1) both 0.45s; }
+        #gameover-screen .btn-row, #pause-screen .btn-row { width: min(100%, 580px); flex-direction: row; } /* the two choices stand side by side */
+        #gameover-screen .btn, #pause-screen .btn { min-height: 54px; font-size: clamp(20px, 3vw, 28px); letter-spacing: 1px; } #gameover-screen > .tag { margin-bottom: 14px; }
+        @media (max-width: 480px) { #gameover-screen .btn, #pause-screen .btn { padding-inline: 10px; font-size: 19px; letter-spacing: 0.5px; white-space: nowrap; } }
+        @media (orientation: landscape) and (max-height: 500px) { #go-stats .tag-stamp { top: 7px; right: 84px; font-size: 16px; } } /* off the words */
         @keyframes stamp { from { opacity: 0; transform: scale(3.2); } 60% { opacity: 0.5; } }
         @keyframes tagSwing { 0% { opacity: 0; transform: translateY(-60px) rotate(13deg); } 16% { opacity: 1; transform: rotate(-6deg); } 28% { transform: rotate(3.6deg); } 34.6% { transform: rotate(1deg); } 36% { transform: translateY(5px) rotate(2.4deg); } 52% { transform: rotate(-1.6deg); } 72% { transform: rotate(0.7deg); } 100% { transform: none; } }
 
@@ -187,11 +191,11 @@
         }
         .overlay.hidden { display: none; }
         .title {
-            font-size: clamp(40px, 9vw, 84px); color: #ffc145;
-            text-shadow: 0 0 26px rgba(255,90,24,0.65); margin-bottom: 14px; animation: titleFlicker 5s infinite;
+            font-size: clamp(38px, 6vw, 60px); color: #ffc145;
+            text-shadow: 0 0 26px rgba(255,90,24,0.65); margin-bottom: 6px; animation: titleFlicker 5s infinite;
         }
         .title, #card-name { font-family: 'Metal Mania', 'Courier New', monospace; font-weight: 400; letter-spacing: 4px; line-height: 1; } /* the font has one weight */
-        #go-title { font-size: clamp(56px, 12vw, 130px); text-shadow: 0 0 26px currentColor; }
+        #go-title { font-size: clamp(36px, 5.6vw, 72px); margin-bottom: 8px; text-wrap: balance; text-shadow: 0 0 26px currentColor; }
         @keyframes titleFlicker { 0%, 91%, 95%, 100% { opacity: 1; } 93% { opacity: 0.55; } }
         .subtitle { max-width: 580px; font-size: 15px; line-height: 1.6; color: #ecdcc4; margin-bottom: 16px; white-space: pre-line; }
         /* Menu actions share a framed plate and a luminous primary finish. */
@@ -233,15 +237,15 @@
             position: fixed; inset: 0; z-index: 15; display: none; flex-direction: column; align-items: center; justify-content: center;
             background: #000; text-align: center; padding: 24px; pointer-events: none;
         }
-        #card-level { font-size: 18px; font-weight: 600; letter-spacing: 8px; color: #ffc145; }
-        #card-name { font-size: clamp(40px, 8vw, 88px); margin: 12px 0 18px; color: #f1f5f9; }
+        #card-level { font-size: 15px; font-weight: 600; letter-spacing: 6px; color: #ffc145; }
+        #card-name { font-size: clamp(34px, 5vw, 58px); margin: 6px 0 12px; color: #f1f5f9; }
         /* What to do on this floor, on the tag that is waiting for your toe, in the lettering of the logo */
-        #card-tag { width: min(640px, 88vw); margin: 0; padding: 18px 30px 24px 62px; animation: tagSwing 2.2s cubic-bezier(.3,0,.4,1) both 0.5s; }
-        #card-tag .tag-stamp { bottom: auto; top: 62px; right: 34px; font-size: 22px; animation-delay: 2.1s; }
-        #card-text { margin-top: 12px; font: 400 23px/1.25 'Metal Mania', monospace; letter-spacing: 1px; color: #1c0f0a; }
+        #card-tag { width: min(600px, 90vw); margin: 0; padding: 14px 26px 18px 58px; animation: tagSwing 2.2s cubic-bezier(.3,0,.4,1) both 0.5s; }
+        #card-tag .tag-stamp { bottom: auto; top: 50px; right: 30px; font-size: 18px; animation-delay: 2.1s; }
+        #card-text { margin-top: 9px; font: 400 20px/1.2 'Metal Mania', monospace; letter-spacing: 1px; color: #1c0f0a; }
         #card-text div + div { padding-left: 24px; position: relative; } #card-text div + div::before { content: ''; position: absolute; left: 3px; top: 0.5em; width: 11px; height: 3px; background: #8d1010; rotate: -14deg; }
-        #card-text div:first-child { margin-bottom: 10px; font-size: 38px; line-height: 1.05; color: #8d0f0f; }
-        #card-go { min-height: 28px; margin-top: 22px; font-size: 18px; color: #f0dfc8; visibility: hidden; } #card-go.on { visibility: visible; animation: ghost 0.8s ease-out backwards; }
+        #card-text div:first-child { margin-bottom: 7px; font-size: 31px; line-height: 1.05; color: #8d0f0f; }
+        #card-go { min-height: 28px; margin-top: 14px; font-size: 16px; color: #f0dfc8; visibility: hidden; } #card-go.on { visibility: visible; animation: ghost 0.8s ease-out backwards; }
         @media (max-width: 560px) { #card-tag .tag-stamp { display: none; } } /* no room beside the words */
         @media (max-height: 640px) { #card-name { font-size: 40px; margin: 4px 0 10px; } #card-tag { padding: 13px 26px 16px 58px; } #card-text { margin-top: 8px; font-size: 19px; } #card-text div:first-child { font-size: 29px; margin-bottom: 7px; } #card-tag .tag-stamp { top: 46px; font-size: 18px; } #card-go { margin-top: 12px; } }
         @media (max-height: 430px) { #card { padding: 8px; } #card-level { font-size: 13px; } #card-name { font-size: 28px; margin: 2px 0 6px; } #card-tag { padding: 9px 24px 11px 56px; } #card-text { margin-top: 5px; font-size: 16.5px; line-height: 1.2; } #card-tag .tag-stamp { top: 38px; font-size: 16px; } #card-text div:first-child { font-size: 24px; margin-bottom: 4px; } #card-go { margin-top: 6px; font-size: 16px; } }
@@ -271,16 +275,16 @@
 
         /* Turn the phone: it tips onto its side, and something on the screen wakes up */
         #rotate-screen { z-index: 60; background: radial-gradient(circle at 50% 40%, #2a0806, #060202 70%); text-align: center; }
-        #rotate-screen svg { width: min(62vw, 250px); fill: none; stroke: #f6e7cf; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+        #rotate-screen svg { flex: none; width: min(40vw, 150px); fill: none; stroke: #f6e7cf; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
         .turn-phone { transform: rotate(-90deg); transform-origin: 100px 100px; animation: turnPhone 3.4s cubic-bezier(.6,0,.2,1) infinite; }
         .turn-eyes { fill: #ff3b26; stroke: none; transform-origin: 100px 100px; animation: turnEyes 3.4s ease-in-out infinite; filter: drop-shadow(0 0 7px #ff2a18); }
         .turn-arrow { stroke: #ffc145; animation: turnArrow 3.4s ease-in-out infinite; }
         @keyframes turnPhone { 0%, 18% { transform: rotate(0deg); } 48%, 90% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
         @keyframes turnEyes { 0%, 50% { opacity: 0; } 58%, 72% { opacity: 1; } 75% { opacity: 0.1; } 78%, 88% { opacity: 1; } 94%, 100% { opacity: 0; } }
         @keyframes turnArrow { 0%, 6% { opacity: 0.25; } 22%, 44% { opacity: 1; } 60%, 100% { opacity: 0.25; } }
-        #rotate-title { margin: 22px 0 8px; font: 400 38px/1.1 'Metal Mania', monospace; letter-spacing: 1px; color: #ff4a36; }
-        #rotate-screen p { margin: 0 0 24px; font-size: 17px; color: #ecdcc4; }
-        #upright-btn { min-height: 48px; padding: 10px 22px; border: 1px solid #f6e7cf66; border-radius: 4px; background: none; color: #f6e7cf; font: 600 16px/1.2 Barlow, sans-serif; cursor: pointer; }
+        #rotate-title { margin: 12px 0 4px; font: 400 30px/1.1 'Metal Mania', monospace; letter-spacing: 1px; color: #ff4a36; }
+        #rotate-screen p { margin: 0 0 16px; font-size: 16px; color: #ecdcc4; }
+        #upright-btn { min-height: 44px; padding: 8px 20px; border: 1px solid #f6e7cf66; border-radius: 4px; background: none; color: #f6e7cf; font: 600 16px/1.2 Barlow, sans-serif; cursor: pointer; }
 
         .made-by { margin-top: 6px; font-size: 12px; letter-spacing: .04em; color: #b7a894; text-shadow: 0 1px 3px #000; } .made-by a { color: #e2c9a6; text-underline-offset: 3px; } .made-by a:is(:hover, :focus-visible) { color: #ff7a5c; }
         #title-screen:not(.lit) .menu-layout > * { opacity: 0; }
@@ -374,6 +378,7 @@
         }
         @media (max-width: 480px) { .tag { padding: 14px 18px 62px 50px; } .tag-fields { grid-template-columns: repeat(2, 1fr); gap: 8px 16px; } .tag-name { font-size: 16px; letter-spacing: 1.5px; } .tag-no { font-size: 14px; } .tag-field .val { font-size: 19px; } }
         @media (max-width: 480px) { .tag:has(.many) { padding-bottom: 48px; margin-bottom: 14px; } .tag-fields.many { grid-template-columns: repeat(3, auto); gap: 6px 10px; } .many .val { font-size: 15px; } .many .label { font-size: 11px; letter-spacing: 0; } }
+        @media (max-width: 480px) and (max-height: 580px) { #go-title { font-size: 30px; } #go-stats { padding: 10px 16px 44px 48px; } #go-stats .tag-fields { gap: 4px 14px; margin-top: 7px; } #go-stats .val { font-size: 16px; } #go-stats .tag-stamp { font-size: 20px; } #gameover-screen .subtitle { font-size: 14px; line-height: 1.3; margin-bottom: 6px; } }
         @media (max-width: 700px), (max-height: 500px) {
             #title-screen {
                 padding: calc(12px + var(--safe-t)) calc(16px + var(--safe-r))
@@ -403,18 +408,18 @@
             #title-screen { padding-block: calc(8px + var(--safe-t)) calc(8px + var(--safe-b)); }
             #install-btn { margin-top: 6px; } #install-btn b { white-space: nowrap; }
             .menu-tools summary { min-height: 40px; padding-block: 10px 8px; } .made-by { margin: 2px 0 0; } #title-text { min-height: 0; }
-            #go-title { font-size: 52px; margin-bottom: 4px; }
-            #gameover-screen .subtitle { margin-bottom: 8px; line-height: 1.4; }
+            #go-title { font-size: 36px; margin-bottom: 2px; }
+            #gameover-screen .subtitle { max-width: 700px; margin-bottom: 6px; font-size: 14px; line-height: 1.25; }
             .tag { width: min(100%, 640px); margin: 0 0 8px; padding: 9px 24px 10px 56px; }
             .tag-name { font-size: 16px; } .tag-no { font-size: 14px; } .tag-head { padding-bottom: 4px; } .tag-fields { grid-template-columns: repeat(5, auto); gap: 3px 18px; margin-top: 5px; }
             .tag-field .label { font-size: 11px; } .tag-field .val { font-size: 17px; padding-top: 1px; } .tag-stamp { font-size: 22px; bottom: auto; top: 34px; right: 40px; }
-            #gameover-screen .btn-row, #pause-screen .btn-row { width: min(100%, 640px); flex-direction: row; }
         }
         @media (orientation: landscape) and (max-height: 400px) { /* small phones: everything on one screen, also with CONTINUE and the floors */
             .logo-art { max-height: 44vh; } #title-buttons, .menu-layout { gap: 6px; }
             #title-buttons .btn { min-height: 52px; padding-block: 4px; font-size: 24px; } #install-btn { min-height: 54px; padding-block: 2px; } #install-btn svg { width: 28px; height: 47px; }
         }
         @media (orientation: landscape) and (max-height: 345px) {
+            #go-text { white-space: normal; } .overlay { padding-block: calc(8px + var(--safe-t)) calc(8px + var(--safe-b)); }
             #title-buttons .btn { min-height: 46px; padding-block: 2px; font-size: 21px; } #install-btn { min-height: 46px; } #install-btn svg { width: 25px; height: 42px; } #install-btn b { font-size: 18px; }
             .btn small, #install-btn small { font-size: 12px; margin-top: 0; } #levels { margin-top: 4px; } #levels summary { min-height: 40px; padding-block: 9px 7px; }
         }
@@ -463,34 +468,35 @@
         .it { position: absolute; left: 50%; bottom: -30vh; height: 104vh; transform-origin: 50% 25%; -webkit-mask: linear-gradient(#000 34%, transparent 62%); mask: linear-gradient(#000 34%, transparent 62%); transform: translateX(-50%) scale(calc(0.24 + var(--p) * var(--p) * 1.1)); transition: transform 0.9s cubic-bezier(.3,0,.2,1); }
         .it path { fill: #050101; } .it g { fill: #ffdf9a; filter: drop-shadow(0 0 5px #ff3b1a); animation: itBlink 4.3s infinite; }
         .it-sway { height: 100%; animation: itSway 5s ease-in-out infinite; transform-origin: 50% 100%; }
-        .loader-bulb { position: absolute; top: 0; left: 50%; width: 120px; margin-left: -60px; transform-origin: 50% 0; animation: bulbSwing 3.6s ease-in-out infinite; overflow: visible; }
+        .loader-bulb { position: absolute; top: 0; left: 50%; width: 84px; margin-left: -42px; transform-origin: 50% 0; animation: bulbSwing 3.6s ease-in-out infinite; overflow: visible; }
         .loader-bulb .lit { animation: bulbDie 3.1s steps(1) infinite; }
-        .loader-foot { position: absolute; left: 50%; bottom: max(2vh, env(safe-area-inset-bottom)); width: min(600px, 90vw); transform: translateX(-50%); text-align: center; }
+        .loader-foot { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); width: min(420px, 86vw); transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 14px; }
         #loader-num, #loader-line { opacity: 0; transition: opacity 0.6s; text-shadow: 0 0 12px #000, 0 2px 4px #000; }
         #loader.type :is(#loader-num, #loader-line) { opacity: 1; }
-        #loader-num { font: 400 54px/1 'Metal Mania', monospace; color: #b3120f; }
-        #loader-line { margin-top: 12px; font-size: 18px; color: #f6e7cf; }
-        .loader-track { display: block; width: 100%; height: auto; margin-top: 8px; } /* the blood, painted by boot.js */
-        #loader-again { margin-top: 16px; min-height: 48px; padding: 10px 26px; border: 1px solid #ff4a36; border-radius: 4px; background: #5c0907; color: #fff3dc; font: 600 17px/1.2 Barlow, sans-serif; cursor: pointer; }
-        #loader.broken :is(.it g, .lit, #loader-num, .loader-track) { visibility: hidden; }
+        #loader-num { order: 1; font: 400 30px/1 'Metal Mania', monospace; color: #ff4a36; }
+        #loader-line { margin: 0; font-size: 16px; line-height: 1.2; color: #f6e7cf; }
+        .loader-track { order: 2; display: block; width: 100%; height: 84px; margin-top: 2px; object-fit: cover; object-position: top; } /* the blood, painted by boot.js */
+        #loader-again { min-height: 44px; padding: 8px 22px; border: 1px solid #ff4a36; border-radius: 4px; background: #5c0907; color: #fff3dc; font: 600 17px/1.2 Barlow, sans-serif; cursor: pointer; }
+        #loader.broken :is(.it g, .lit) { visibility: hidden; } #loader.broken :is(#loader-num, .loader-track) { display: none; } #loader.broken .loader-foot { align-items: center; bottom: max(24px, env(safe-area-inset-bottom)); }
         @keyframes itSway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
         @keyframes itBlink { 0%, 90%, 96%, 100% { opacity: 1; } 93% { opacity: 0; } }
         @keyframes bulbSwing { 0%, 100% { transform: rotate(7deg); } 50% { transform: rotate(-7deg); } }
         @keyframes bulbDie { 0%, 42%, 47%, 70%, 76%, 100% { opacity: 1; } 44%, 73% { opacity: 0.25; } }
-        @media (max-height: 500px) { .loader-foot { bottom: 0; } .loader-bulb { width: 76px; margin-left: -38px; } #loader-num { font-size: 38px; } .loader-track { height: 70px; object-fit: cover; object-position: top; } #loader-line { margin-top: 8px; font-size: 16px; } }
+        @media (max-height: 500px) { .loader-foot { bottom: 0; } .loader-bulb { width: 54px; margin-left: -27px; } #loader-num { font-size: 26px; } .loader-track { height: 58px; } #loader-line { font-size: 15px; } }
         @media (prefers-reduced-motion: reduce) { #loader * { animation: none !important; } }
 
         #gate {
-            position: fixed; inset: 0; z-index: 30; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px;
+            position: fixed; inset: 0; z-index: 30; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px;
             background: radial-gradient(circle at 50% 50%, rgba(58,8,4,0.95), rgba(4,0,0,0.97) 62%); text-align: center; color: #d9b8a4; font-size: 18px; transition: opacity 0.8s;
         }
         #gate > :is(h2, button, small) { flex: none; }
         #gate.gone { opacity: 0; pointer-events: none; }
-        #gate h2 { font: 400 clamp(32px, 6vw, 64px)/1.1 'Metal Mania', monospace; letter-spacing: 3px; color: #f6e7cf; text-shadow: 0 0 34px rgba(255,90,24,0.45); animation: ghost 1.4s ease-out backwards 0.1s; }
-        #gate-btn { min-height: 78px; margin: 18px 34px 18px 0; padding: 12px 62px 12px 92px; cursor: pointer; touch-action: manipulation; border: 0; background: none; font: 400 clamp(26px, 4vw, 36px)/1.05 'Metal Mania', monospace; letter-spacing: 2px; animation: ghost 1s ease-out backwards 0.5s; }
-        #gate small { font-size: 15px; }
-        .adults { display: flex; align-items: center; gap: 14px; max-width: 470px; margin: 0 0 14px; text-align: left; font: 500 15px/1.45 Barlow, sans-serif; color: #ecdcc4; animation: ghost 1.6s ease-out backwards 1.1s; }
-        .adults b { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border: 3px solid #ff3b26; border-radius: 50%; color: #ff6a52; font: 600 19px/1 Barlow, sans-serif; }
+        #gate h2 { margin: 0; text-wrap: balance; font: 400 clamp(27px, 4.4vw, 46px)/1.1 'Metal Mania', monospace; letter-spacing: 3px; color: #f6e7cf; text-shadow: 0 0 34px rgba(255,90,24,0.45); animation: ghost 1.4s ease-out backwards 0.1s; }
+        #gate-btn { min-height: 64px; margin: 12px 34px 14px 0; padding: 8px 54px 8px 88px; white-space: nowrap; cursor: pointer; touch-action: manipulation; border: 0; background: none; font: 400 clamp(20px, 3.4vw, 30px)/1.05 'Metal Mania', monospace; letter-spacing: 1.5px; animation: ghost 1s ease-out backwards 0.5s; }
+        #gate small { font-size: 14px; }
+        @media (max-width: 420px) { #gate h2 { font-size: 25px; letter-spacing: 2px; } #gate-btn { padding: 8px 34px 8px 84px; font-size: 18px; letter-spacing: 1px; } } /* the whole torch stays on the screen */
+        .adults { display: flex; align-items: center; gap: 12px; max-width: 430px; margin: 0; text-align: left; font: 500 14px/1.35 Barlow, sans-serif; color: #ecdcc4; animation: ghost 1.6s ease-out backwards 1.1s; }
+        .adults b { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border: 2.5px solid #ff3b26; border-radius: 50%; color: #ff6a52; font: 600 16px/1 Barlow, sans-serif; }
         /* Touch input stays above the view and below menus. */
         .touch .key-only, body:not(.touch) .touch-only { display: none !important; }
         #touch { display: none; touch-action: none; -webkit-touch-callout: none; }
