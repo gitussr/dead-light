@@ -258,6 +258,13 @@ function synth(SR) {
         phone: () => { const a = track(4.4); for (let i = 0; i < a.length; i++) { const t = i / SR, on = t % 2.2 < 1.1 ? 1 : 0; a[i] = (Math.sin(PI2 * 1180 * t) + Math.sin(PI2 * 1490 * t)) * (Math.sin(PI2 * 21 * t) > 0 ? 1 : 0.15) * on; } return level(filtered(a, 1500, 900)); },
         chime: () => { const a = track(3.4); [[0, 466], [0.55, 370], [1.1, 311]].forEach(([at, f]) => mixIn(a, struck(1.8, [[f, 0.6, 1], [f * 2.01, 0.3, 0.3]], 0.001, 0.05), at)); let w = 0; const b = track(3.4); for (let i = 0; i < b.length; i++) { w = i + Math.sin(i / SR * 5) * 90; b[i] = a[clamp(Math.floor(w), 0, a.length - 1)]; } return level(filtered(b, 1100, 1300)); },
         howl: () => throat(3.4, { f0: [[0, 210], [0.25, 430], [0.7, 405], [1, 190]], forms: [OH, [420, 780, 2300, 3200], OH], amp: [[0, 0], [0.25, 1], [0.7, 0.8], [1, 0]], breath: 0.15, jitter: 0.01, drive: 0.7 }),
+        // --- under the ground ---
+        overhead: () => { // something very heavy crosses the floor above
+            const a = track(5.5); for (let i = 0; i < 5; i++) { const at = 0.3 + i * 0.85 + rand(-0.08, 0.08), g = Math.sin((i + 0.7) / 5.4 * Math.PI); mixIn(a, boom(0.7, 105, 38), at, g); mixIn(a, crackle(0.5, 5, 500, 1500, 0.004), at + 0.06, g * 0.1); }
+            return layer(5.5, [lowpassed(a, 520)], [air(5.3, 95, 70, [[0, 0], [0.5, 1], [1, 0]]), 0, 0.35]);
+        },
+        knocks: () => { const a = track(2.6), f = rand(0.9, 1.1); for (const [at, g] of [[0, 1], [0.42, 0.8], [0.84, 0.9]]) mixIn(a, struck(1.3, [[163 * f, 0.22, 1], [371 * f, 0.18, 0.7], [655 * f, 0.12, 0.4], [1240 * f, 0.05, 0.2]], 0.004, 0.5), at, g); return level(a); }, // three times, on a pipe
+        rubble: () => layer(1.8, [crackle(1.7, 22, 420, 1900, 0.004), 0, 0.8], [air(1.5, [[0, 1900], [1, 700]], 1300, [[0, 0], [0.08, 0.7], [1, 0]]), 0, 0.3], [boom(0.25, 120, 60), 0.02, 0.5]), // the ceiling lets go of a little of itself
         gust: () => air(4.5, [[0, 260], [0.4, 640], [0.6, 480], [1, 240]], 190, [[0, 0], [0.4, 1], [1, 0]]),
         drum: () => layer(0.9, [boom(0.75, 125, 44)], [struck(0.4, [[88, 0.16, 1], [143, 0.1, 0.6]], 0.008, 0.7), 0, 0.6]),
         // --- the orchestra. Pitches: choir 220, cello 110, piano 110, brass 55, box 440 ---
@@ -294,7 +301,7 @@ function synth(SR) {
 
     // The shape of each place: length of the echo, how dull it is, and how it bounces
     const ROOMS = {
-        bunker: { secs: 1.9, dull: 1700, slaps: [0.013, 0.024, 0.041], wet: 0.6 }, concrete: { secs: 2.6, dull: 2600, slaps: [0.09, 0.17, 0.29], wet: 0.5 }, carpet: { secs: 0.7, dull: 1300, slaps: [0.012, 0.021], wet: 0.4 },
+        bunker: { secs: 3.4, dull: 2100, slaps: [0.019, 0.037, 0.061], flutter: 0.083, ring: [58, 87, 131], wet: 0.8 }, concrete: { secs: 2.6, dull: 2600, slaps: [0.09, 0.17, 0.29], wet: 0.5 }, carpet: { secs: 0.7, dull: 1300, slaps: [0.012, 0.021], wet: 0.4 },
         metal: { secs: 3.6, dull: 3400, slaps: [0.021, 0.034, 0.055, 0.089], wet: 0.75, ring: [173, 291, 466] }, water: { secs: 4.8, dull: 5200, slaps: [0.03, 0.06, 0.11], wet: 0.8 },
         shop: { secs: 3, dull: 3000, slaps: [0.05, 0.12], wet: 0.5 }, ward: { secs: 2.4, dull: 3800, slaps: [0.018, 0.036, 0.054], wet: 0.6 }
     };
@@ -304,7 +311,8 @@ function synth(SR) {
             for (let i = 0; i < a.length; i++) { const t = i / a.length, k = 1 - Math.exp(-PI2 * r.dull * (1 - t * 0.85) / SR); y += k * (noise() - y); a[i] = y * Math.exp(-6.5 * t) * Math.min(1, i / (0.012 * SR)); }
             for (const s of r.slaps) { const at = Math.floor(s * rand(0.93, 1.07) * SR); for (let i = 0; i < 260 && at + i < a.length; i++) a[at + i] += noise() * 0.8 * Math.exp(-i / 60); }
             for (const f of r.ring || []) for (let i = 0; i < a.length; i++) a[i] += Math.sin(i / SR * PI2 * f) * 0.035 * Math.exp(-4 * i / a.length);
-            let e = 0; for (const v of a) e += v * v; const g = 1 / Math.sqrt(e); // every room equally loud
+            if (r.flutter) for (let n = 1; n < 9; n++) { const at = Math.floor(n * r.flutter * rand(0.985, 1.015) * SR), g = 0.75 * Math.pow(0.68, n); for (let i = 0; i < 700 && at + i < a.length; i++) a[at + i] += noise() * g * Math.exp(-i / 160); } // clap in a bare concrete hall: it answers, and answers
+        let e = 0; for (const v of a) e += v * v; const g = 1 / Math.sqrt(e); // every room equally loud
             for (let i = 0; i < a.length; i++) a[i] *= g;
             return a;
         });
@@ -318,7 +326,7 @@ function synth(SR) {
         names: Object.keys(BANK),
         build(name, small) { // a list of channels
             if (name === 'wind') return windBed();
-            if (name.startsWith('room_')) { const r = ROOMS[name.slice(5)]; return roomEcho(small ? { ...r, secs: Math.min(1.8, r.secs * 0.6) } : r); } // a long echo is heavy work for a phone, all the time
+            if (name.startsWith('room_')) { const r = ROOMS[name.slice(5)]; return roomEcho(small ? { ...r, secs: Math.min(2.1, r.secs * 0.62) } : r); } // a long echo is heavy work for a phone, all the time
             const d = BANK[name]();
             if (!/^idle_|babble|rising/.test(name)) for (let k = 0; k < 400; k++) d[d.length - 1 - k] *= k / 400; // no click at the end
             return [d];
@@ -327,8 +335,9 @@ function synth(SR) {
 }
 const SOUND_NAMES = synth(8000).names;
 const PI2 = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, noise = () => Math.random() * 2 - 1; // synth() has its own
-const VARIANTS = { stepConcrete: 5, stepCarpet: 5, stepMetal: 5, stepWater: 5, claw: 3, slamDoor: 3, bones: 4, drag: 4, drip: 4, squeak: 3, dig: 2, can: 3, lampPop: 2, crunch: 2, stab: 2, spiccato: 3, tick: 3 };
-const ROOM_WET = { bunker: 0.6, concrete: 0.5, carpet: 0.4, metal: 0.75, water: 0.8, shop: 0.5, ward: 0.6 };
+const VARIANTS = { stepConcrete: 5, stepCarpet: 5, stepMetal: 5, stepWater: 5, claw: 3, slamDoor: 3, bones: 4, drag: 4, drip: 4, knocks: 2, rubble: 2, squeak: 3, dig: 2, can: 3, lampPop: 2, crunch: 2, stab: 2, spiccato: 3, tick: 3 };
+const ROOM_SEND = { bunker: 1.9 }; // how much more of every sound goes into the echo here
+const ROOM_WET = { bunker: 0.8, concrete: 0.5, carpet: 0.4, metal: 0.75, water: 0.8, shop: 0.5, ward: 0.6 };
 
 // ---------- The workshop: builds sounds in the background, the most wanted first ----------
 class Workshop {
@@ -472,7 +481,7 @@ class AudioEngine {
             if (until <= t || (!loop && t > at + 0.35)) return;
             s.buffer = this.get(name);
             s.connect(g); g.connect(out || this.master);
-            if (!out && wet) { const w = this.gain(wet); g.connect(w); w.connect(this.echo); }
+            if (!out && wet) { const w = this.gain(Math.min(0.9, wet * (ROOM_SEND[this.room] || 1))); g.connect(w); w.connect(this.echo); }
             state = 'playing'; this.live.add(me);
             s.addEventListener('ended', () => { this.live.delete(me); g.disconnect(); });
             s.start(Math.max(at, t));
@@ -500,7 +509,7 @@ class AudioEngine {
         if (!this.ctx) return null;
         const d = Math.hypot(x - pos.x, z - pos.z), hidden = world && !world.clear(x, z, pos.x, pos.z), f = this.filter('lowpass', hidden ? 900 : 19000 / (1 + d / 25), 0.4);
         f.connect(this.panner(x, y, z));
-        const w = this.gain(clamp(0.14 + d * 0.012, 0, 0.5) / (1 + d / 22)); f.connect(w); w.connect(this.echo);
+        const w = this.gain(clamp(0.14 + d * 0.012, 0, 0.5) * (ROOM_SEND[this.room] || 1) / (1 + d / 22)); f.connect(w); w.connect(this.echo);
         return f;
     }
     setRoom(name) {
@@ -2454,43 +2463,43 @@ function buildCorridor(w) {
 const LEVELS = [
     {
         pace: { wake: [45, 85, 130, 180], scare: [70, 100], again: [50, 80], found: 0.2, girl: [130, 180], chase: 1, trap: 0 },
-        name: 'THE COMPOUND', build: buildCompound, roof: 2.55, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
+        name: 'THE COMPOUND', floor: 'UNDERGROUND', sign: 'B', build: buildCompound, roof: 2.55, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
         card: 'Find five fuses. Hide in lockers.\nFaint whistle: he is close.\nRising note: look away.',
-        fog: 0x040504, density: 0.075, ambient: [0x9fb0a0, 0.2], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 140, room: 'bunker', vol: 0.24, air: 0.6, airFreq: 150, far: [['groan', 1], ['drip', 1.1], ['slamDoor', 0.6], ['drag', 0.7], ['creakDoor', 0.5], ['steam', 0.25]] },
+        fog: 0x040504, density: 0.075, ambient: [0x9fb0a0, 0.2], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 130, room: 'bunker', vol: 0.26, air: 0.75, airFreq: 105, far: [['drip', 1.3], ['drip', 1.3], ['overhead', 1], ['knocks', 0.8], ['rubble', 0.8], ['slamDoor', 0.7], ['groan', 0.9], ['drag', 0.7]] },
         escape: { time: 60, text: 'THE DOOR IS OPEN. IT KNOWS WHERE YOU ARE.' }, scrawls: ['NO WAY UP', 'IT HEARS YOU RUN'],
         notes: ['Day 3. The door wants five fuses and there are always five fuses. Nobody put them there.\n\nWhen the siren starts it stops looking for you. It just comes.', 'It lost me when I got into the locker. It stood outside for a long time. I could hear it smelling the door.']
     },
     {
         pace: { wake: [25, 45, 70, 95], scare: [45, 65], again: [38, 60], found: 0.4, girl: [90, 130], chase: 2, trap: 0.3 },
-        name: 'THE LOBBY', build: buildLobby, kinds: ['still', 'mary', 'still', 'kuchisake'], mirrors: 7, goal: ['breaker', 4], goalName: 'BREAKERS', needText: 'PULL 4 BREAKERS',
+        name: 'THE LOBBY', floor: 'GROUND FLOOR', sign: 'G', build: buildLobby, kinds: ['still', 'mary', 'still', 'kuchisake'], mirrors: 7, goal: ['breaker', 4], goalName: 'BREAKERS', needText: 'PULL 4 BREAKERS',
         card: 'Pull four breakers.\nWatch the Still One and it cannot move.\nStay away from mirrors.',
         fog: 0x2a2410, density: 0.045, ambient: [0xffe9a8, 0.34], step: 'carpet', bed: { notes: [120, 240.6, 361], cut: 520, room: 'carpet', vol: 0.1, air: 0.7, airFreq: 180, far: [['phone', 0.35], ['lampPop', 0.6], ['creakDoor', 0.6], ['stepCarpet', 1], ['sob', 0.5], ['childLaugh', 0.35]] },
         escape: { time: 55, text: 'THE LIGHTS ARE GOING OUT. THERE IS MORE THAN ONE.', dark: true, extra: 2 }, scrawls: ['DONT BLINK', 'ITS A STATUE', 'KEEP LOOKING'],
         notes: ['Six hundred million square miles of wet carpet, and I keep finding my own footprints.', 'I counted the statue in this room. One. I turned around to write that down.\n\nIt has moved its arms.']
     },
     {
-        name: 'THE PIPES', build: buildPipes, roof: 2.75, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
+        name: 'THE PIPES', floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
         card: 'Turn four valves.\nThe Listener is blind, but hears every step.\nHold C to crouch in silence.',
         fog: 0x0c0603, density: 0.075, ambient: [0xc08060, 0.2], step: 'metal', bed: { notes: [36, 54.5, 73], cut: 210, room: 'metal', vol: 0.2, air: 1.1, airFreq: 420, far: [['groan', 1], ['stepMetal', 1], ['steam', 0.4], ['drip', 1], ['slamDoor', 0.7], ['drag', 0.8]] },
         escape: { time: 60, text: 'THE PIPES HAVE BURST. GET OUT BEFORE IT FILLS.', flood: true }, scrawls: ['SHHH', 'CROUCH', 'IT HAS NO EYES'],
         notes: ['It has no eyes. It grew over them. I walked right past it on my hands and knees and it turned its head to follow my breathing.', 'Turn the valve, then MOVE. It comes to where the noise was, not to where you are.']
     },
     {
-        name: 'THE POOLROOMS', build: buildPools, kinds: ['drowned', 'smiling', 'mary', 'drowned'], mirrors: 6, goal: ['key', 5], goalName: 'KEYS', needText: 'NEEDS 5 KEYS',
+        name: 'THE POOLROOMS', floor: 'SECOND FLOOR', sign: '2', build: buildPools, kinds: ['drowned', 'smiling', 'mary', 'drowned'], mirrors: 6, goal: ['key', 5], goalName: 'KEYS', needText: 'NEEDS 5 KEYS',
         card: 'Find five keys.\nWatch the water.\nStand still. Any ripples are not yours.',
         fog: 0x0a2226, density: 0.04, ambient: [0x9fe8f0, 0.32], step: 'water', bed: { notes: [65, 98.2, 130.4], wave: 'sine', cut: 600, room: 'water', vol: 0.12, air: 0.35, airFreq: 700, far: [['drip', 1.2], ['drip', 1.2], ['stepWater', 0.9], ['childLaugh', 0.45], ['sob', 0.6], ['groan', 0.5]] },
         escape: { time: 60, text: 'THE WATER HAS TURNED. RUN.', blood: true }, scrawls: ['WATCH THE WATER', 'SHE IS UNDER IT'],
         notes: ['The water is warm. That is the worst part. It is exactly as warm as a person.', 'There are five keys on the hooks by the shower. There are six wet footprints. She only has the one good leg.']
     },
     {
-        name: 'THE SUPERMARKET', build: buildMarket, kinds: ['silbon', 'kuchisake', 'mary', 'smiling'], mirrors: 7, start: [0, 26.5], goal: ['fuse', 6], goalName: 'FUSES', needText: 'NEEDS 6 FUSES',
+        name: 'THE SUPERMARKET', floor: 'THIRD FLOOR', sign: '3', build: buildMarket, kinds: ['silbon', 'kuchisake', 'mary', 'smiling'], mirrors: 7, start: [0, 26.5], goal: ['fuse', 6], goalName: 'FUSES', needText: 'NEEDS 6 FUSES',
         card: 'Find six fuses.\nLights falter where they walk.\nJump over freezers and carts. They cannot.',
         fog: 0x120708, density: 0.036, ambient: [0xd09a90, 0.3], step: 'concrete', bed: { notes: [60, 120.4, 180.8], cut: 300, room: 'shop', vol: 0.13, air: 0.7, airFreq: 260, far: [['chime', 0.6], ['glass', 0.4], ['creakDoor', 0.6], ['groan', 0.6], ['drag', 0.8], ['snip', 0.6]] },
         escape: { time: 60, text: 'THE SHOP IS NOW CLOSING.' }, scrawls: ['AM I PRETTY', 'DONT LOOK AT HER', 'LISTEN FOR THE WHISTLE'],
         notes: ['She asked if she was pretty. My sister said yes. My brother said no.\n\nI said "so-so" and she just stood there, thinking.', 'You know the whistle: do re mi fa so la si. If it hurts your ears, relax, he is far off.\n\nIt was very, very quiet tonight.']
     },
     {
-        name: 'RUN', build: buildCorridor, kinds: ['stalker', 'drowned', 'listener', 'still', 'silbon', 'mary', 'smiling', 'kuchisake'], start: [0, 6], centre: [0, -RUN_LENGTH / 2 + 6], goalName: 'RUN', needText: '',
+        name: 'RUN', floor: 'ROOF TOP', sign: 'R', build: buildCorridor, kinds: ['stalker', 'drowned', 'listener', 'still', 'silbon', 'mary', 'smiling', 'kuchisake'], start: [0, 6], centre: [0, -RUN_LENGTH / 2 + 6], goalName: 'RUN', needText: '',
         card: 'Hold SHIFT to run. SPACE jumps the beds.\nDo not look back.', final: true,
         fog: 0x180303, density: 0.034, ambient: [0xff8070, 0.2], step: 'concrete', bed: { notes: [55, 58.3, 82.4], cut: 420, room: 'ward', vol: 0.24, air: 0.8, far: [['slamDoor', 1], ['scream_mary', 0.5], ['scream_stalker', 0.5], ['groan', 1]] },
         escape: { time: 60, text: 'RUN' }, scrawls: [], notes: []
@@ -3166,9 +3175,9 @@ function beginLevel(id) {
     everyone.forEach(p => { p.fx.fade = 1; p.fx.white = 0; });
     $('card').classList.remove('leaving');
     $('card').style.display = 'flex';
-    $('card-level').textContent = id === 'endless' ? 'NO WAY OUT' : d.final ? 'LEVEL !' : `LEVEL ${id}`;
+    $('card-level').textContent = id === 'endless' ? 'NO WAY OUT' : d.floor;
     haunt($('card-name'), d.name);
-    $('card-big').textContent = id === 'endless' ? '∞' : d.final ? '!' : id;
+    $('card-big').textContent = id === 'endless' ? '∞' : d.sign;
     $('card-text').replaceChildren(...(touchMode ? d.card.replace('Hold C to crouch in silence', 'Tap CROUCH to move in silence').replace('Hold SHIFT', 'Tap RUN').replace('SPACE', 'JUMP') : d.card).split('\n').filter(Boolean).map((line, i) => { const e = document.createElement('div'); e.textContent = line; e.style.animationDelay = `${0.9 + i * 0.35}s`; return e; }));
     hud(false);
     // Sculpting a creature takes about a second, so do it one at a time behind the card
@@ -3389,7 +3398,7 @@ function updateDeath(dt) {
         audio.play('crunch', { vol: 1.2, wet: 0.15 });
         if (standing().length) return;
         const rows = def().endless ? [['Sector', `${sector} / 999`], ['Best sector', bestSector], ['Fuses', count], ['Best fuses', bestFuses], ['Time', fmt(levelTime)], ['Best time', fmt(bestTime)]]
-            : [['Level', def().final ? '!' : levelId], [def().final ? 'Distance' : def().goalName, def().final ? `${Math.round(clamp(-pos.z, 0, RUN_LENGTH))} m` : `${count} / ${def().goal[1]}`]];
+            : [['Floor', def().floor], [def().final ? 'Distance' : def().goalName, def().final ? `${Math.round(clamp(-pos.z, 0, RUN_LENGTH))} m` : `${count} / ${def().goal[1]}`]];
         after(1.3, () => endScreen(epitaph(b.kind), s.reason, rows, '#ef4444', 'TRY AGAIN', levelId));
     }
 }
@@ -3469,7 +3478,7 @@ function nearestGoal() {
 function updateHud() {
     const d = def();
     const got = d.endless ? count - (sector - 1) * 5 : count, goal = d.endless ? 5 : d.final ? 0 : d.goal[1];
-    ui['hud-level'].textContent = d.endless ? `SECTOR ${sector} / 999` : d.final ? 'LEVEL !' : `LEVEL ${levelId} · ${d.name}`;
+    ui['hud-level'].textContent = d.endless ? `SECTOR ${sector} / 999` : `${d.floor} · ${d.name}`;
     ui['hud-obj'].textContent = d.final ? 'RUN' : escape && !d.endless ? 'REACH THE EXIT' : `${d.endless ? 'FUSES' : d.goalName} ${got} / ${goal}`;
     const pips = ui['hud-pips'];
     if (pips.childElementCount !== goal) pips.replaceChildren(...Array.from({ length: goal }, () => document.createElement('i')));
@@ -3982,7 +3991,7 @@ function showTitle() {
     setTeam(1);
     $('title-screen').classList.remove('hidden');
     $('continue-btn').style.display = unlocked ? '' : 'none';
-    $('continue-level').textContent = `Level ${LEVELS[unlocked].final ? '!' : unlocked}: ${LEVELS[unlocked].name}`;
+    $('continue-level').textContent = `${LEVELS[unlocked].floor}: ${LEVELS[unlocked].name}`;
     $('play-btn').classList.toggle('main', !unlocked); // the big choice is whatever comes next for you
     const locked = LEVELS.length - unlocked - 1;
     $('levels').hidden = !unlocked;
@@ -3990,7 +3999,7 @@ function showTitle() {
     $('locked-count').textContent = locked ? `· ${locked} locked` : '';
     $('level-select').replaceChildren(...LEVELS.slice(0, unlocked + 1).map((l, i) => {
         const b = document.createElement('button');
-        b.textContent = `${l.final ? '!' : i} ${l.name}`;
+        b.textContent = `${l.floor}: ${l.name}`;
         b.onclick = () => start(i, true);
         return b;
     }));
@@ -4031,7 +4040,7 @@ const shade = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 2.7), new THREE.MeshB
 shade.visible = false;
 scene.add(shade);
 const hall = { on: false, mx: 0.35, my: 0, x: 0.35, y: 0, next: 8, stage: 0, walk: null, wait: 3, part: 0, rest: 1.2, hit: 0, show: 0, line: 0, lineAt: 7 };
-const LINES = ['Six levels down there is a door.', 'You will not see them. They see your light.', 'Somebody has left you some coins.', 'If you hear whistling, hope it is loud.', 'Do not answer her too quickly.', 'The maze is different every time. You are not.'];
+const LINES = ['The only way out is on the roof.', 'You will not see them. They see your light.', 'Somebody has left you some coins.', 'If you hear whistling, hope it is loud.', 'Do not answer her too quickly.', 'The maze is different every time. You are not.'];
 document.addEventListener('pointermove', e => { hall.mx = e.clientX / innerWidth * 2 - 1; hall.my = 1 - e.clientY / innerHeight * 2; });
 function updateTitle(dt) {
     clock += dt; blackout -= dt;

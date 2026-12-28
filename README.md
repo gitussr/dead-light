@@ -4,10 +4,10 @@ A first-person horror game that runs in the browser. Open `index.html` and play.
 
 **Contains loud jumpscares and flickering lights.** The title screen has a volume slider and a "Reduce flashing" option.
 
-- Six levels, plus the Endless Maze: a new layout every time, 999 sectors
+- Six floors, from Underground to the Roof Top, plus the Endless Maze: a new layout every time, 999 sectors
 - You never see what is hunting you, until it has you. Watch the lamps, the floor, and listen
 - Except her: now and then a white face looks round a corner. Usually she runs. If she comes for you, only a locker keeps her off
-- Search drawers for coins and a small key; a locked box on levels 0-4 hides a secret
+- Search drawers for coins and a small key; a locked box on every floor but the last hides a secret
 - Vending machines sell cold drinks (run without tiring) and protein bars (come back once after being caught)
 - One or two players (split screen)
 - The title screen plays parts of a recorded track (`src/theme.mp3`). Now and then, the scare that ends the game plays a voice clip (`src/caught.mp3`); the other times it is one of ten generated endings. Every other sound and piece of music is generated in code, in the background (web workers), so building them never freezes the game. Phones get lighter sound settings and a smaller copy of the track (`src/theme-small.mp3`)

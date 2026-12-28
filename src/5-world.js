@@ -603,43 +603,43 @@ function buildCorridor(w) {
 const LEVELS = [
     {
         pace: { wake: [45, 85, 130, 180], scare: [70, 100], again: [50, 80], found: 0.2, girl: [130, 180], chase: 1, trap: 0 },
-        name: 'THE COMPOUND', build: buildCompound, roof: 2.55, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
+        name: 'THE COMPOUND', floor: 'UNDERGROUND', sign: 'B', build: buildCompound, roof: 2.55, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
         card: 'Find five fuses. Hide in lockers.\nFaint whistle: he is close.\nRising note: look away.',
-        fog: 0x040504, density: 0.075, ambient: [0x9fb0a0, 0.2], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 140, room: 'bunker', vol: 0.24, air: 0.6, airFreq: 150, far: [['groan', 1], ['drip', 1.1], ['slamDoor', 0.6], ['drag', 0.7], ['creakDoor', 0.5], ['steam', 0.25]] },
+        fog: 0x040504, density: 0.075, ambient: [0x9fb0a0, 0.2], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 130, room: 'bunker', vol: 0.26, air: 0.75, airFreq: 105, far: [['drip', 1.3], ['drip', 1.3], ['overhead', 1], ['knocks', 0.8], ['rubble', 0.8], ['slamDoor', 0.7], ['groan', 0.9], ['drag', 0.7]] },
         escape: { time: 60, text: 'THE DOOR IS OPEN. IT KNOWS WHERE YOU ARE.' }, scrawls: ['NO WAY UP', 'IT HEARS YOU RUN'],
         notes: ['Day 3. The door wants five fuses and there are always five fuses. Nobody put them there.\n\nWhen the siren starts it stops looking for you. It just comes.', 'It lost me when I got into the locker. It stood outside for a long time. I could hear it smelling the door.']
     },
     {
         pace: { wake: [25, 45, 70, 95], scare: [45, 65], again: [38, 60], found: 0.4, girl: [90, 130], chase: 2, trap: 0.3 },
-        name: 'THE LOBBY', build: buildLobby, kinds: ['still', 'mary', 'still', 'kuchisake'], mirrors: 7, goal: ['breaker', 4], goalName: 'BREAKERS', needText: 'PULL 4 BREAKERS',
+        name: 'THE LOBBY', floor: 'GROUND FLOOR', sign: 'G', build: buildLobby, kinds: ['still', 'mary', 'still', 'kuchisake'], mirrors: 7, goal: ['breaker', 4], goalName: 'BREAKERS', needText: 'PULL 4 BREAKERS',
         card: 'Pull four breakers.\nWatch the Still One and it cannot move.\nStay away from mirrors.',
         fog: 0x2a2410, density: 0.045, ambient: [0xffe9a8, 0.34], step: 'carpet', bed: { notes: [120, 240.6, 361], cut: 520, room: 'carpet', vol: 0.1, air: 0.7, airFreq: 180, far: [['phone', 0.35], ['lampPop', 0.6], ['creakDoor', 0.6], ['stepCarpet', 1], ['sob', 0.5], ['childLaugh', 0.35]] },
         escape: { time: 55, text: 'THE LIGHTS ARE GOING OUT. THERE IS MORE THAN ONE.', dark: true, extra: 2 }, scrawls: ['DONT BLINK', 'ITS A STATUE', 'KEEP LOOKING'],
         notes: ['Six hundred million square miles of wet carpet, and I keep finding my own footprints.', 'I counted the statue in this room. One. I turned around to write that down.\n\nIt has moved its arms.']
     },
     {
-        name: 'THE PIPES', build: buildPipes, roof: 2.75, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
+        name: 'THE PIPES', floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
         card: 'Turn four valves.\nThe Listener is blind, but hears every step.\nHold C to crouch in silence.',
         fog: 0x0c0603, density: 0.075, ambient: [0xc08060, 0.2], step: 'metal', bed: { notes: [36, 54.5, 73], cut: 210, room: 'metal', vol: 0.2, air: 1.1, airFreq: 420, far: [['groan', 1], ['stepMetal', 1], ['steam', 0.4], ['drip', 1], ['slamDoor', 0.7], ['drag', 0.8]] },
         escape: { time: 60, text: 'THE PIPES HAVE BURST. GET OUT BEFORE IT FILLS.', flood: true }, scrawls: ['SHHH', 'CROUCH', 'IT HAS NO EYES'],
         notes: ['It has no eyes. It grew over them. I walked right past it on my hands and knees and it turned its head to follow my breathing.', 'Turn the valve, then MOVE. It comes to where the noise was, not to where you are.']
     },
     {
-        name: 'THE POOLROOMS', build: buildPools, kinds: ['drowned', 'smiling', 'mary', 'drowned'], mirrors: 6, goal: ['key', 5], goalName: 'KEYS', needText: 'NEEDS 5 KEYS',
+        name: 'THE POOLROOMS', floor: 'SECOND FLOOR', sign: '2', build: buildPools, kinds: ['drowned', 'smiling', 'mary', 'drowned'], mirrors: 6, goal: ['key', 5], goalName: 'KEYS', needText: 'NEEDS 5 KEYS',
         card: 'Find five keys.\nWatch the water.\nStand still. Any ripples are not yours.',
         fog: 0x0a2226, density: 0.04, ambient: [0x9fe8f0, 0.32], step: 'water', bed: { notes: [65, 98.2, 130.4], wave: 'sine', cut: 600, room: 'water', vol: 0.12, air: 0.35, airFreq: 700, far: [['drip', 1.2], ['drip', 1.2], ['stepWater', 0.9], ['childLaugh', 0.45], ['sob', 0.6], ['groan', 0.5]] },
         escape: { time: 60, text: 'THE WATER HAS TURNED. RUN.', blood: true }, scrawls: ['WATCH THE WATER', 'SHE IS UNDER IT'],
         notes: ['The water is warm. That is the worst part. It is exactly as warm as a person.', 'There are five keys on the hooks by the shower. There are six wet footprints. She only has the one good leg.']
     },
     {
-        name: 'THE SUPERMARKET', build: buildMarket, kinds: ['silbon', 'kuchisake', 'mary', 'smiling'], mirrors: 7, start: [0, 26.5], goal: ['fuse', 6], goalName: 'FUSES', needText: 'NEEDS 6 FUSES',
+        name: 'THE SUPERMARKET', floor: 'THIRD FLOOR', sign: '3', build: buildMarket, kinds: ['silbon', 'kuchisake', 'mary', 'smiling'], mirrors: 7, start: [0, 26.5], goal: ['fuse', 6], goalName: 'FUSES', needText: 'NEEDS 6 FUSES',
         card: 'Find six fuses.\nLights falter where they walk.\nJump over freezers and carts. They cannot.',
         fog: 0x120708, density: 0.036, ambient: [0xd09a90, 0.3], step: 'concrete', bed: { notes: [60, 120.4, 180.8], cut: 300, room: 'shop', vol: 0.13, air: 0.7, airFreq: 260, far: [['chime', 0.6], ['glass', 0.4], ['creakDoor', 0.6], ['groan', 0.6], ['drag', 0.8], ['snip', 0.6]] },
         escape: { time: 60, text: 'THE SHOP IS NOW CLOSING.' }, scrawls: ['AM I PRETTY', 'DONT LOOK AT HER', 'LISTEN FOR THE WHISTLE'],
         notes: ['She asked if she was pretty. My sister said yes. My brother said no.\n\nI said "so-so" and she just stood there, thinking.', 'You know the whistle: do re mi fa so la si. If it hurts your ears, relax, he is far off.\n\nIt was very, very quiet tonight.']
     },
     {
-        name: 'RUN', build: buildCorridor, kinds: ['stalker', 'drowned', 'listener', 'still', 'silbon', 'mary', 'smiling', 'kuchisake'], start: [0, 6], centre: [0, -RUN_LENGTH / 2 + 6], goalName: 'RUN', needText: '',
+        name: 'RUN', floor: 'ROOF TOP', sign: 'R', build: buildCorridor, kinds: ['stalker', 'drowned', 'listener', 'still', 'silbon', 'mary', 'smiling', 'kuchisake'], start: [0, 6], centre: [0, -RUN_LENGTH / 2 + 6], goalName: 'RUN', needText: '',
         card: 'Hold SHIFT to run. SPACE jumps the beds.\nDo not look back.', final: true,
         fog: 0x180303, density: 0.034, ambient: [0xff8070, 0.2], step: 'concrete', bed: { notes: [55, 58.3, 82.4], cut: 420, room: 'ward', vol: 0.24, air: 0.8, far: [['slamDoor', 1], ['scream_mary', 0.5], ['scream_stalker', 0.5], ['groan', 1]] },
         escape: { time: 60, text: 'RUN' }, scrawls: [], notes: []

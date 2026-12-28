@@ -222,6 +222,13 @@ function synth(SR) {
         phone: () => { const a = track(4.4); for (let i = 0; i < a.length; i++) { const t = i / SR, on = t % 2.2 < 1.1 ? 1 : 0; a[i] = (Math.sin(PI2 * 1180 * t) + Math.sin(PI2 * 1490 * t)) * (Math.sin(PI2 * 21 * t) > 0 ? 1 : 0.15) * on; } return level(filtered(a, 1500, 900)); },
         chime: () => { const a = track(3.4); [[0, 466], [0.55, 370], [1.1, 311]].forEach(([at, f]) => mixIn(a, struck(1.8, [[f, 0.6, 1], [f * 2.01, 0.3, 0.3]], 0.001, 0.05), at)); let w = 0; const b = track(3.4); for (let i = 0; i < b.length; i++) { w = i + Math.sin(i / SR * 5) * 90; b[i] = a[clamp(Math.floor(w), 0, a.length - 1)]; } return level(filtered(b, 1100, 1300)); },
         howl: () => throat(3.4, { f0: [[0, 210], [0.25, 430], [0.7, 405], [1, 190]], forms: [OH, [420, 780, 2300, 3200], OH], amp: [[0, 0], [0.25, 1], [0.7, 0.8], [1, 0]], breath: 0.15, jitter: 0.01, drive: 0.7 }),
+        // --- under the ground ---
+        overhead: () => { // something very heavy crosses the floor above
+            const a = track(5.5); for (let i = 0; i < 5; i++) { const at = 0.3 + i * 0.85 + rand(-0.08, 0.08), g = Math.sin((i + 0.7) / 5.4 * Math.PI); mixIn(a, boom(0.7, 105, 38), at, g); mixIn(a, crackle(0.5, 5, 500, 1500, 0.004), at + 0.06, g * 0.1); }
+            return layer(5.5, [lowpassed(a, 520)], [air(5.3, 95, 70, [[0, 0], [0.5, 1], [1, 0]]), 0, 0.35]);
+        },
+        knocks: () => { const a = track(2.6), f = rand(0.9, 1.1); for (const [at, g] of [[0, 1], [0.42, 0.8], [0.84, 0.9]]) mixIn(a, struck(1.3, [[163 * f, 0.22, 1], [371 * f, 0.18, 0.7], [655 * f, 0.12, 0.4], [1240 * f, 0.05, 0.2]], 0.004, 0.5), at, g); return level(a); }, // three times, on a pipe
+        rubble: () => layer(1.8, [crackle(1.7, 22, 420, 1900, 0.004), 0, 0.8], [air(1.5, [[0, 1900], [1, 700]], 1300, [[0, 0], [0.08, 0.7], [1, 0]]), 0, 0.3], [boom(0.25, 120, 60), 0.02, 0.5]), // the ceiling lets go of a little of itself
         gust: () => air(4.5, [[0, 260], [0.4, 640], [0.6, 480], [1, 240]], 190, [[0, 0], [0.4, 1], [1, 0]]),
         drum: () => layer(0.9, [boom(0.75, 125, 44)], [struck(0.4, [[88, 0.16, 1], [143, 0.1, 0.6]], 0.008, 0.7), 0, 0.6]),
         // --- the orchestra. Pitches: choir 220, cello 110, piano 110, brass 55, box 440 ---
@@ -258,7 +265,7 @@ function synth(SR) {
 
     // The shape of each place: length of the echo, how dull it is, and how it bounces
     const ROOMS = {
-        bunker: { secs: 1.9, dull: 1700, slaps: [0.013, 0.024, 0.041], wet: 0.6 }, concrete: { secs: 2.6, dull: 2600, slaps: [0.09, 0.17, 0.29], wet: 0.5 }, carpet: { secs: 0.7, dull: 1300, slaps: [0.012, 0.021], wet: 0.4 },
+        bunker: { secs: 3.4, dull: 2100, slaps: [0.019, 0.037, 0.061], flutter: 0.083, ring: [58, 87, 131], wet: 0.8 }, concrete: { secs: 2.6, dull: 2600, slaps: [0.09, 0.17, 0.29], wet: 0.5 }, carpet: { secs: 0.7, dull: 1300, slaps: [0.012, 0.021], wet: 0.4 },
         metal: { secs: 3.6, dull: 3400, slaps: [0.021, 0.034, 0.055, 0.089], wet: 0.75, ring: [173, 291, 466] }, water: { secs: 4.8, dull: 5200, slaps: [0.03, 0.06, 0.11], wet: 0.8 },
         shop: { secs: 3, dull: 3000, slaps: [0.05, 0.12], wet: 0.5 }, ward: { secs: 2.4, dull: 3800, slaps: [0.018, 0.036, 0.054], wet: 0.6 }
     };
@@ -268,7 +275,8 @@ function synth(SR) {
             for (let i = 0; i < a.length; i++) { const t = i / a.length, k = 1 - Math.exp(-PI2 * r.dull * (1 - t * 0.85) / SR); y += k * (noise() - y); a[i] = y * Math.exp(-6.5 * t) * Math.min(1, i / (0.012 * SR)); }
             for (const s of r.slaps) { const at = Math.floor(s * rand(0.93, 1.07) * SR); for (let i = 0; i < 260 && at + i < a.length; i++) a[at + i] += noise() * 0.8 * Math.exp(-i / 60); }
             for (const f of r.ring || []) for (let i = 0; i < a.length; i++) a[i] += Math.sin(i / SR * PI2 * f) * 0.035 * Math.exp(-4 * i / a.length);
-            let e = 0; for (const v of a) e += v * v; const g = 1 / Math.sqrt(e); // every room equally loud
+            if (r.flutter) for (let n = 1; n < 9; n++) { const at = Math.floor(n * r.flutter * rand(0.985, 1.015) * SR), g = 0.75 * Math.pow(0.68, n); for (let i = 0; i < 700 && at + i < a.length; i++) a[at + i] += noise() * g * Math.exp(-i / 160); } // clap in a bare concrete hall: it answers, and answers
+        let e = 0; for (const v of a) e += v * v; const g = 1 / Math.sqrt(e); // every room equally loud
             for (let i = 0; i < a.length; i++) a[i] *= g;
             return a;
         });
@@ -282,7 +290,7 @@ function synth(SR) {
         names: Object.keys(BANK),
         build(name, small) { // a list of channels
             if (name === 'wind') return windBed();
-            if (name.startsWith('room_')) { const r = ROOMS[name.slice(5)]; return roomEcho(small ? { ...r, secs: Math.min(1.8, r.secs * 0.6) } : r); } // a long echo is heavy work for a phone, all the time
+            if (name.startsWith('room_')) { const r = ROOMS[name.slice(5)]; return roomEcho(small ? { ...r, secs: Math.min(2.1, r.secs * 0.62) } : r); } // a long echo is heavy work for a phone, all the time
             const d = BANK[name]();
             if (!/^idle_|babble|rising/.test(name)) for (let k = 0; k < 400; k++) d[d.length - 1 - k] *= k / 400; // no click at the end
             return [d];
@@ -291,8 +299,9 @@ function synth(SR) {
 }
 const SOUND_NAMES = synth(8000).names;
 const PI2 = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, noise = () => Math.random() * 2 - 1; // synth() has its own
-const VARIANTS = { stepConcrete: 5, stepCarpet: 5, stepMetal: 5, stepWater: 5, claw: 3, slamDoor: 3, bones: 4, drag: 4, drip: 4, squeak: 3, dig: 2, can: 3, lampPop: 2, crunch: 2, stab: 2, spiccato: 3, tick: 3 };
-const ROOM_WET = { bunker: 0.6, concrete: 0.5, carpet: 0.4, metal: 0.75, water: 0.8, shop: 0.5, ward: 0.6 };
+const VARIANTS = { stepConcrete: 5, stepCarpet: 5, stepMetal: 5, stepWater: 5, claw: 3, slamDoor: 3, bones: 4, drag: 4, drip: 4, knocks: 2, rubble: 2, squeak: 3, dig: 2, can: 3, lampPop: 2, crunch: 2, stab: 2, spiccato: 3, tick: 3 };
+const ROOM_SEND = { bunker: 1.9 }; // how much more of every sound goes into the echo here
+const ROOM_WET = { bunker: 0.8, concrete: 0.5, carpet: 0.4, metal: 0.75, water: 0.8, shop: 0.5, ward: 0.6 };
 
 // ---------- The workshop: builds sounds in the background, the most wanted first ----------
 class Workshop {
@@ -436,7 +445,7 @@ class AudioEngine {
             if (until <= t || (!loop && t > at + 0.35)) return;
             s.buffer = this.get(name);
             s.connect(g); g.connect(out || this.master);
-            if (!out && wet) { const w = this.gain(wet); g.connect(w); w.connect(this.echo); }
+            if (!out && wet) { const w = this.gain(Math.min(0.9, wet * (ROOM_SEND[this.room] || 1))); g.connect(w); w.connect(this.echo); }
             state = 'playing'; this.live.add(me);
             s.addEventListener('ended', () => { this.live.delete(me); g.disconnect(); });
             s.start(Math.max(at, t));
@@ -464,7 +473,7 @@ class AudioEngine {
         if (!this.ctx) return null;
         const d = Math.hypot(x - pos.x, z - pos.z), hidden = world && !world.clear(x, z, pos.x, pos.z), f = this.filter('lowpass', hidden ? 900 : 19000 / (1 + d / 25), 0.4);
         f.connect(this.panner(x, y, z));
-        const w = this.gain(clamp(0.14 + d * 0.012, 0, 0.5) / (1 + d / 22)); f.connect(w); w.connect(this.echo);
+        const w = this.gain(clamp(0.14 + d * 0.012, 0, 0.5) * (ROOM_SEND[this.room] || 1) / (1 + d / 22)); f.connect(w); w.connect(this.echo);
         return f;
     }
     setRoom(name) {

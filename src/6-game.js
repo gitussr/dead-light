@@ -643,9 +643,9 @@ function beginLevel(id) {
     everyone.forEach(p => { p.fx.fade = 1; p.fx.white = 0; });
     $('card').classList.remove('leaving');
     $('card').style.display = 'flex';
-    $('card-level').textContent = id === 'endless' ? 'NO WAY OUT' : d.final ? 'LEVEL !' : `LEVEL ${id}`;
+    $('card-level').textContent = id === 'endless' ? 'NO WAY OUT' : d.floor;
     haunt($('card-name'), d.name);
-    $('card-big').textContent = id === 'endless' ? '∞' : d.final ? '!' : id;
+    $('card-big').textContent = id === 'endless' ? '∞' : d.sign;
     $('card-text').replaceChildren(...(touchMode ? d.card.replace('Hold C to crouch in silence', 'Tap CROUCH to move in silence').replace('Hold SHIFT', 'Tap RUN').replace('SPACE', 'JUMP') : d.card).split('\n').filter(Boolean).map((line, i) => { const e = document.createElement('div'); e.textContent = line; e.style.animationDelay = `${0.9 + i * 0.35}s`; return e; }));
     hud(false);
     // Sculpting a creature takes about a second, so do it one at a time behind the card
@@ -866,7 +866,7 @@ function updateDeath(dt) {
         audio.play('crunch', { vol: 1.2, wet: 0.15 });
         if (standing().length) return;
         const rows = def().endless ? [['Sector', `${sector} / 999`], ['Best sector', bestSector], ['Fuses', count], ['Best fuses', bestFuses], ['Time', fmt(levelTime)], ['Best time', fmt(bestTime)]]
-            : [['Level', def().final ? '!' : levelId], [def().final ? 'Distance' : def().goalName, def().final ? `${Math.round(clamp(-pos.z, 0, RUN_LENGTH))} m` : `${count} / ${def().goal[1]}`]];
+            : [['Floor', def().floor], [def().final ? 'Distance' : def().goalName, def().final ? `${Math.round(clamp(-pos.z, 0, RUN_LENGTH))} m` : `${count} / ${def().goal[1]}`]];
         after(1.3, () => endScreen(epitaph(b.kind), s.reason, rows, '#ef4444', 'TRY AGAIN', levelId));
     }
 }
@@ -946,7 +946,7 @@ function nearestGoal() {
 function updateHud() {
     const d = def();
     const got = d.endless ? count - (sector - 1) * 5 : count, goal = d.endless ? 5 : d.final ? 0 : d.goal[1];
-    ui['hud-level'].textContent = d.endless ? `SECTOR ${sector} / 999` : d.final ? 'LEVEL !' : `LEVEL ${levelId} · ${d.name}`;
+    ui['hud-level'].textContent = d.endless ? `SECTOR ${sector} / 999` : `${d.floor} · ${d.name}`;
     ui['hud-obj'].textContent = d.final ? 'RUN' : escape && !d.endless ? 'REACH THE EXIT' : `${d.endless ? 'FUSES' : d.goalName} ${got} / ${goal}`;
     const pips = ui['hud-pips'];
     if (pips.childElementCount !== goal) pips.replaceChildren(...Array.from({ length: goal }, () => document.createElement('i')));
@@ -1459,7 +1459,7 @@ function showTitle() {
     setTeam(1);
     $('title-screen').classList.remove('hidden');
     $('continue-btn').style.display = unlocked ? '' : 'none';
-    $('continue-level').textContent = `Level ${LEVELS[unlocked].final ? '!' : unlocked}: ${LEVELS[unlocked].name}`;
+    $('continue-level').textContent = `${LEVELS[unlocked].floor}: ${LEVELS[unlocked].name}`;
     $('play-btn').classList.toggle('main', !unlocked); // the big choice is whatever comes next for you
     const locked = LEVELS.length - unlocked - 1;
     $('levels').hidden = !unlocked;
@@ -1467,7 +1467,7 @@ function showTitle() {
     $('locked-count').textContent = locked ? `· ${locked} locked` : '';
     $('level-select').replaceChildren(...LEVELS.slice(0, unlocked + 1).map((l, i) => {
         const b = document.createElement('button');
-        b.textContent = `${l.final ? '!' : i} ${l.name}`;
+        b.textContent = `${l.floor}: ${l.name}`;
         b.onclick = () => start(i, true);
         return b;
     }));
@@ -1508,7 +1508,7 @@ const shade = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 2.7), new THREE.MeshB
 shade.visible = false;
 scene.add(shade);
 const hall = { on: false, mx: 0.35, my: 0, x: 0.35, y: 0, next: 8, stage: 0, walk: null, wait: 3, part: 0, rest: 1.2, hit: 0, show: 0, line: 0, lineAt: 7 };
-const LINES = ['Six levels down there is a door.', 'You will not see them. They see your light.', 'Somebody has left you some coins.', 'If you hear whistling, hope it is loud.', 'Do not answer her too quickly.', 'The maze is different every time. You are not.'];
+const LINES = ['The only way out is on the roof.', 'You will not see them. They see your light.', 'Somebody has left you some coins.', 'If you hear whistling, hope it is loud.', 'Do not answer her too quickly.', 'The maze is different every time. You are not.'];
 document.addEventListener('pointermove', e => { hall.mx = e.clientX / innerWidth * 2 - 1; hall.my = 1 - e.clientY / innerHeight * 2; });
 function updateTitle(dt) {
     clock += dt; blackout -= dt;

@@ -301,7 +301,8 @@
         }
         .logo-art { width: 100%; max-height: 36vh; overflow: visible; font-family: 'Metal Mania', monospace; }
         .logo-light { animation: dying 6.5s steps(1) infinite; }
-        .logo-pupils { animation: stare 5s ease-in-out infinite; }
+        .logo-pupils { opacity: 0; animation: stare 5s ease-in-out infinite; }
+        #title-screen.dark .logo-pupils { opacity: .8; }
         @keyframes stare { 0%, 40%, 100% { transform: none; } 46%, 70% { transform: translateX(4px); } 76%, 90% { transform: translate(-3px, 2px); } }
         @keyframes dying { 0%, 62%, 66%, 71%, 100% { opacity: 1; } 60%, 64% { opacity: .2; } 68% { opacity: .45; } }
         #title-screen.dark .logo-dead, #title-screen.dark .logo-light { opacity: .14; animation: none; } /* in the dark only the eyes are left */
@@ -634,7 +635,7 @@
     <div class="hud" data-ui="hud">
         <div class="hud-top">
             <div class="hud-badge">
-                <div class="hud-label" data-ui="hud-level">LEVEL</div>
+                <div class="hud-label" data-ui="hud-level"></div>
                 <div class="hud-value" data-ui="hud-obj"></div>
                 <div class="hud-pips" data-ui="hud-pips"></div>
                 <div class="hud-sub">
@@ -710,49 +711,53 @@
     <div id="title-screen" class="overlay">
         <div class="menu-layout">
             <h1 class="title logo" aria-label="DEAD LIGHT">
-                <!-- The I in LIGHT is a bulb with something inside it -->
+                <!-- Old, worn letters, lit only by the bulb that is the I in LIGHT. Its glow happens to look like a face. (Letter shapes: Old Standard, OFL) -->
                 <svg class="logo-art" viewBox="0 0 560 400" preserveAspectRatio="xMinYMid" aria-hidden="true">
                   <defs>
-                    <linearGradient id="lg-blood" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="250"><stop offset="0" stop-color="#ff5a3c"/><stop offset=".45" stop-color="#d3140f"/><stop offset="1" stop-color="#6d0306"/></linearGradient>
-                    <radialGradient id="lg-lit" gradientUnits="userSpaceOnUse" cx="163" cy="292" r="400"><stop offset="0" stop-color="#fffbe0"/><stop offset=".3" stop-color="#ffd45e"/><stop offset=".68" stop-color="#f08a1c"/><stop offset="1" stop-color="#8f2c08"/></radialGradient>
-                    <radialGradient id="lg-halo"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".75"/><stop offset=".35" stop-color="#ffae2e" stop-opacity=".28"/><stop offset="1" stop-color="#ff7a10" stop-opacity="0"/></radialGradient>
-                    <radialGradient id="lg-glass" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#fffdf0"/><stop offset=".55" stop-color="#ffe9a6"/><stop offset="1" stop-color="#d9761a"/></radialGradient>
-                    <filter id="lg-soot" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.1"/></filter>
-                    <filter id="lg-torn" x="-5%" y="-10%" width="110%" height="125%"><feTurbulence type="fractalNoise" baseFrequency=".035 .06" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="9" xChannelSelector="R" yChannelSelector="G" result="t"/><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 7.1"/><feComposite in="t" operator="in"/></filter>
+                    <radialGradient id="lg-lit" gradientUnits="userSpaceOnUse" cx="163" cy="326" r="430"><stop offset="0" stop-color="#fff0cf"/><stop offset=".17" stop-color="#e6bf8c"/><stop offset=".42" stop-color="#a87c5c"/><stop offset=".72" stop-color="#925a48"/><stop offset="1" stop-color="#7d352b"/></radialGradient>
+                    <radialGradient id="lg-halo"><stop offset="0" stop-color="#ffc070" stop-opacity=".5"/><stop offset=".3" stop-color="#e07a28" stop-opacity=".17"/><stop offset="1" stop-color="#a03a10" stop-opacity="0"/></radialGradient>
+                    <radialGradient id="lg-glass" cx=".5" cy=".6" r=".62"><stop offset="0" stop-color="#ffdf9e"/><stop offset=".34" stop-color="#d98f3e"/><stop offset=".72" stop-color="#6b3212"/><stop offset="1" stop-color="#1d0b05"/></radialGradient>
+                    <linearGradient id="lg-cap"><stop offset="0" stop-color="#0b0605"/><stop offset=".32" stop-color="#7d6450"/><stop offset=".5" stop-color="#2e2018"/><stop offset="1" stop-color="#060303"/></linearGradient>
+                    <linearGradient id="lg-smoke" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070302" stop-opacity=".95"/><stop offset=".55" stop-color="#070302" stop-opacity="0"/></linearGradient>
+                    <clipPath id="lg-in"><path d="M150 272C150 288 126 300 126 334a37 39 0 0 0 74 0C200 300 176 288 176 272Z"/></clipPath>
+                    <filter id="lg-soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.5"/></filter>
+                    <filter id="lg-rot" x="-4%" y="-6%" width="108%" height="116%" color-interpolation-filters="sRGB">
+                      <feTurbulence type="fractalNoise" baseFrequency=".11 .08" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="t"/>
+                      <feTurbulence type="fractalNoise" baseFrequency=".16 .011" numOctaves="4" seed="21"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 0 0 0 6.25" result="scratch"/><feComposite in="t" in2="scratch" operator="in" result="u"/>
+                      <feTurbulence type="fractalNoise" baseFrequency=".028 .04" numOctaves="4" seed="3"/><feColorMatrix values="0 0 0 0 .05 0 0 0 0 .015 0 0 0 0 .01 0 0 4 0 -2.25" result="grime"/><feComposite in="grime" in2="u" operator="in" result="g"/><feMerge><feMergeNode in="u"/><feMergeNode in="g"/></feMerge>
+                    </filter>
                   </defs>
-                  <g class="logo-dead" filter="url(#lg-torn)" fill="url(#lg-blood)">
-                    <text x="8" y="190" font-size="222" textLength="500" lengthAdjust="spacingAndGlyphs">DEAD</text>
-                    <path d="M55 182C55.7 194 59.55 196 59.76 213.3L59.9 227C56.75 232.6 58.5 239.25 62 239.25C65.5 239.25 67.25 232.6 64.1 227L64.24 213.3C64.45 196 68.3 194 69 182ZM87 184C87.5 196 90.25 198 90.4 202.1L90.5 207C88.25 211 89.5 215.75 92 215.75C94.5 215.75 95.75 211 93.5 207L93.6 202.1C93.75 198 96.5 196 97 184ZM180 182C180.6 194 183.9 196 184.08 224.3L184.2 248C181.5 252.8 183 258.5 186 258.5C189 258.5 190.5 252.8 187.8 248L187.92 224.3C188.1 196 191.4 194 192 182ZM218 184C218.4 196 220.6 198 220.72 201L220.8 206C219 209.2 220 213 222 213C224 213 225 209.2 223.2 206L223.28 201C223.4 198 225.6 196 226 184ZM345 182C345.7 194 349.55 196 349.76 219.9L349.9 239C346.75 244.6 348.5 251.25 352 251.25C355.5 251.25 357.25 244.6 354.1 239L354.24 219.9C354.45 196 358.3 194 359 182ZM425 182C425.5 194 428.25 196 428.4 202.3L428.5 209C426.25 213 427.5 217.75 430 217.75C432.5 217.75 433.75 213 431.5 209L431.6 202.3C431.75 196 434.5 194 435 182ZM462 182C462.6 194 465.9 196 466.08 210L466.2 222C463.5 226.8 465 232.5 468 232.5C471 232.5 472.5 226.8 469.8 222L469.92 210C470.1 196 473.4 194 474 182Z"/>
+                  <path d="M163 -40V241" stroke="#050202" stroke-width="3.4"/><path d="M162.4 -40V241" stroke="#6b4a38" stroke-opacity=".6" stroke-width=".8"/>
+                  <g class="logo-dead" filter="url(#lg-rot)" fill="url(#lg-lit)" stroke="url(#lg-lit)" stroke-width="2">
+                    <path d="M8 190L8 182.1L21.1 182.1Q26.1 182.1 26.1 175.4L26.1 175.4L26.1 28.6Q26.1 25.1 24.9 23.5Q23.7 21.9 21.1 21.9L21.1 21.9L8 21.9L8 14L74.8 14Q90 14 102.6 25Q115.2 36 122.6 55.7Q130 75.3 130 100.5L130 100.5Q130 125.7 122.6 146.2Q115.2 166.8 102.5 178.4Q89.8 190 74.8 190L74.8 190L8 190ZM47.8 182.1L74.1 182.1Q86.9 182.1 95.1 170.3Q103.3 158.6 107 140.2Q110.6 121.8 110.6 100.5L110.6 100.5Q110.6 67.4 101.8 44.7Q92.9 21.9 74.1 21.9L74.1 21.9L47.8 21.9Q45.3 21.9 44.1 23.5Q42.9 25.1 42.9 28.6L42.9 28.6L42.9 175.4Q42.9 182.1 47.8 182.1L47.8 182.1ZM142 194L142 185.7L155.1 185.7Q160.1 185.7 160.1 178.8L160.1 178.8L160.1 25.2Q160.1 21.6 158.9 19.9Q157.7 18.3 155.1 18.3L155.1 18.3L142 18.3L142 10L243.8 10L244.5 74.6L240 74.6Q240 69.4 238.4 57Q236.9 44.6 232.3 34.8L232.3 34.8Q224.7 18.3 210.8 18.3L210.8 18.3L181.8 18.3Q179.2 18.3 178 19.9Q176.8 21.6 176.8 25.2L176.8 25.2L176.8 94.8L190.9 94.8Q200.2 94.8 204.3 81.3Q208.4 67.9 208.4 52.6L208.4 52.6L213.2 52.6L213.2 145.2L208.4 145.2Q208.4 129.9 204.3 116.5Q200.2 103 190.9 103L190.9 103L176.8 103L176.8 178.8Q176.8 185.7 181.8 185.7L181.8 185.7L211 185.7Q216.3 185.7 221.7 182.4Q227.2 179 231 172L231 172Q234.7 164.8 237.1 153.9Q239.4 143.1 240.3 134.2Q241.3 125.3 241.4 122.7L241.4 122.7L246 122.7L243.8 194L142 194ZM250 192L250 183.7L257 183.7Q268.2 183.7 273.3 164.9L273.3 164.9L314.1 8L318.8 8L360 172.4Q361.9 178.8 364.6 181.3Q367.2 183.7 371.4 183.7L371.4 183.7L382 183.7L382 192L323.2 192L323.2 183.7L335.7 183.7Q338.6 183.7 340.5 181.8Q342.4 179.9 342.4 177.3L342.4 177.3Q342.4 173.9 341.6 171.6L341.6 171.6L332.7 137.2L288.3 137.2L283.8 154.5Q281.1 164.9 281.1 169.5L281.1 169.5Q281.1 175.2 283.2 179.5Q285.3 183.7 290.4 183.7L290.4 183.7L302 183.7L302 192L250 192ZM310.9 50.1L290.4 128.9L330.6 128.9L310.9 50.1ZM392 194L392 185.9L405.4 185.9Q410.4 185.9 410.4 179.1L410.4 179.1L410.4 28.9Q410.4 25.4 409.2 23.7Q408 22.1 405.4 22.1L405.4 22.1L392 22.1L392 14L459.9 14Q475.3 14 488.2 25.3Q501 36.5 508.5 56.6Q516 76.7 516 102.5L516 102.5Q516 128.3 508.5 149.3Q501 170.2 488.1 182.1Q475.2 194 459.9 194L459.9 194L392 194ZM432.5 185.9L459.2 185.9Q472.2 185.9 480.5 173.9Q488.9 161.9 492.6 143.1Q496.3 124.2 496.3 102.5L496.3 102.5Q496.3 68.6 487.3 45.3Q478.3 22.1 459.2 22.1L459.2 22.1L432.5 22.1Q429.9 22.1 428.7 23.7Q427.5 25.4 427.5 28.9L427.5 28.9L427.5 179.1Q427.5 185.9 432.5 185.9L432.5 185.9Z"/>
+                    <path d="M22 382L22 374.4L34.8 374.4Q39.6 374.4 39.6 367.9L39.6 367.9L39.6 226.1Q39.6 222.7 38.5 221.2Q37.3 219.6 34.8 219.6L34.8 219.6L22 219.6L22 212L76.5 212L76.5 219.6L60.8 219.6Q58.3 219.6 57.2 221.2Q56 222.7 56 226.1L56 226.1L56 367.9Q56 374.4 60.8 374.4L60.8 374.4L78.8 374.4Q88.3 374.4 95.8 368.6Q103.3 362.9 107 351.9L107 351.9Q109.8 343.8 111.7 334.6Q113.6 325.4 114.5 319Q115.4 312.5 115.5 310.8L115.5 310.8L120 310.8L118.4 382L22 382ZM262.6 386Q247 386 235.6 374Q224.1 362 218.1 341.4Q212 320.8 212 295.6L212 295.6Q212 271.5 218.1 251.5Q224.3 231.6 235.7 219.8Q247 208 262.2 208L262.2 208Q270.2 208 277.2 212.8Q284.3 217.5 288.8 223L288.8 223Q293.1 228.2 294.6 228.2L294.6 228.2Q296 228.2 296.6 227Q297.3 225.8 298 223.2L298 223.2L301.4 209.9L305.9 209.9L306.7 283.7L301.6 283.7Q297.6 261.1 291.3 245.7Q285 230.4 277.5 223Q270 215.6 262.6 215.6L262.6 215.6Q250.1 215.6 243.3 225.5Q236.4 235.4 233.8 253Q231.1 270.6 231.1 297L231.1 297Q231.1 323.4 233.8 341Q236.4 358.6 243.3 368.5Q250.1 378.4 262.6 378.4L262.6 378.4Q269.3 378.4 275.4 372.1Q281.5 365.8 285.4 356Q289.3 346.3 289.3 336.7L289.3 336.7L289.3 315.3Q289.3 312 288.1 310.4Q287 308.9 284.4 308.9L284.4 308.9L264.4 308.9L264.4 301.3L324 301.3L324 308.9L310.8 308.9Q308.3 308.9 307.1 310.4Q305.9 312 305.9 315.3L305.9 315.3L305.9 384.8L300.2 384.8L300.2 363.2Q300.2 359.1 299.4 357.1Q298.7 355.1 297.1 355.1L297.1 355.1Q295.1 355.1 293.7 357Q292.2 358.9 290.8 362.2L290.8 362.2Q286.6 371 279 378.5Q271.4 386 262.6 386L262.6 386ZM334 384L334 376.3L345.8 376.3Q350.2 376.3 350.2 369.7L350.2 369.7L350.2 226.3Q350.2 219.7 345.8 219.7L345.8 219.7L334 219.7L334 212L381.5 212L381.5 219.7L369.7 219.7Q365.3 219.7 365.3 226.3L365.3 226.3L365.3 289.8L414.7 289.8L414.7 226.3Q414.7 219.7 410.3 219.7L410.3 219.7L398.5 219.7L398.5 212L446 212L446 219.7L434.2 219.7Q429.8 219.7 429.8 226.3L429.8 226.3L429.8 369.7Q429.8 376.3 434.2 376.3L434.2 376.3L446 376.3L446 384L398.5 384L398.5 376.3L410.3 376.3Q414.7 376.3 414.7 369.7L414.7 369.7L414.7 297.5L365.3 297.5L365.3 369.7Q365.3 376.3 369.7 376.3L369.7 376.3L381.5 376.3L381.5 384L334 384ZM471.6 386L471.6 378.1L486.6 378.1Q490.8 378.1 490.8 371.4L490.8 371.4L490.8 223.8Q490.8 220.4 489.9 218.8Q489 217.2 486.6 217.2L486.6 217.2L481 217.2Q471.2 217.2 464 233L464 233Q459.5 243.1 457.9 258.3Q456.4 273.5 456.4 280.7L456.4 280.7L452 280.7L453.2 210L542.8 210L544 280.7L539.6 280.7Q539.6 273.5 538.1 258.3Q536.5 243.1 532 233L532 233Q524.8 217.2 515 217.2L515 217.2L509.4 217.2Q507 217.2 506.1 218.8Q505.2 220.4 505.2 223.8L505.2 223.8L505.2 371.4Q505.2 378.1 509.4 378.1L509.4 378.1L524.4 378.1L524.4 386L471.6 386Z"/>
                   </g>
-                  <g class="logo-light">
-                    <circle class="logo-halo" cx="163" cy="296" r="150" fill="url(#lg-halo)"/>
-                    <g filter="url(#lg-torn)" fill="url(#lg-lit)">
-                      <text x="30" y="378" font-size="190" textLength="92" lengthAdjust="spacingAndGlyphs">L</text>
-                      <text x="204" y="378" font-size="190" textLength="330" lengthAdjust="spacingAndGlyphs">GHT</text>
-                    </g>
-                    <g><path d="M163 150V246" stroke="#1a0d08" stroke-width="5"/><path d="M163 150V246" stroke="#7a3a1c" stroke-width="1.5"/>
-                      <path d="M149 244h28l4 24h-36z" fill="#2b1a12" stroke="#a5602a" stroke-width="2"/><path d="M147 252h32M146 260h34" stroke="#a5602a" stroke-width="2"/>
-                      <path class="logo-bulb" d="M147 268C147 288 128 300 128 330a35 38 0 0 0 70 0C198 300 179 288 179 268Z" fill="url(#lg-glass)" stroke="#ffcf5a" stroke-width="3"/>
-                      <g fill="#160302" filter="url(#lg-soot)">
-                        <path d="M134 306C141 305 155 312 158 321C157 332 147 336 140 331C133 326 131 314 134 306Z"/><path d="M192 306C185 305 171 312 168 321C169 332 179 336 186 331C193 326 195 314 192 306Z"/>
-                        <path d="M163 328l-5 10 4-1 1 2 1-2 4 1z"/><path d="M137 341C146 347 180 347 189 341C188 356 178 366 163 366C148 366 138 356 137 341Z"/>
+                  <g>
+                      <path d="M150 272C150 288 126 300 126 334a37 39 0 0 0 74 0C200 300 176 288 176 272Z" fill="#0d0504e6"/>
+                      <g class="logo-light"><circle class="logo-halo" cx="163" cy="330" r="165" fill="url(#lg-halo)"/><path d="M150 272C150 288 126 300 126 334a37 39 0 0 0 74 0C200 300 176 288 176 272Z" fill="url(#lg-glass)"/></g>
+                      <g clip-path="url(#lg-in)">
+                        <g filter="url(#lg-soft)" fill="#0c0302"><path d="M126 300h17c-6 14-5 30 0 42 3 12 8 22 16 32h-33ZM200 300h-16c6 14 5 30-1 42-3 12-7 22-15 32h32Z" opacity=".8"/><path d="M147 322c4-3 10-1 12 4s-1 9-5 9-8-3-8-7 0-5 1-6ZM180 320c-4-3-10 0-11 5s1 9 5 9 8-4 8-8-1-5-2-6Z" opacity=".95"/><path d="M164 346c4 0 6 6 5.5 13s-3 11-6 11-5.5-5-5-12 2-12 5.5-12Z" opacity=".9"/><path d="M161 341l2.5-4 2.5 4Z" opacity=".5"/></g>
+                        <path d="M150 272C150 288 126 300 126 334a37 39 0 0 0 74 0C200 300 176 288 176 272Z" fill="url(#lg-smoke)"/>
                       </g>
-                      <path d="M143 344l3 8 4-7 3 10 4-9 4 9 3-9 4 9 3-10 4 9 3-8 3 6 2-7ZM150 362l4-8 4 9 4-8 4 8 4-8 4 7-6 3h-12Z" fill="#ffe9a6"/>
-                      <path d="M181 276l-6 12 7 6-8 12M175 288l-7 3M182 294l7 1" fill="none" stroke="#7a2c08" stroke-width="1.6"/>
-                    </g>
+                      <path d="M158 274l-9 29M168 274l9 28" fill="none" stroke="#2a140a" stroke-width="1"/>
+                      <path class="logo-light" d="M149 303c3 6 5 7 7 5s3 6 6 5 3-6 6-4 6-1 9-7" fill="none" stroke="#fff3d2" stroke-width="1.7"/>
+                      <path d="M150 272C150 288 126 300 126 334a37 39 0 0 0 74 0C200 300 176 288 176 272Z" fill="none" stroke="#c98a52" stroke-opacity=".42" stroke-width="1.1"/>
+                      <path d="M134 338c-2-15 4-27 12-37" fill="none" stroke="#fff0da" stroke-opacity=".4" stroke-width="2.4" stroke-linecap="round"/>
+                      <path d="M196 318l-13 8 3 9-12 9M183 326l-9-5M186 335l10 4M174 344l1 11" fill="none" stroke="#080302" stroke-width=".8"/>
+                      <path d="M149 240h28l3 6-2 27q-15 6-30 0l-2-27z" fill="url(#lg-cap)"/><path d="M147 251q16 5 32 0M147 259q16 5 32 0M148 267q15 5 30 0" fill="none" stroke="#000" stroke-opacity=".7" stroke-width="2"/>
                   </g>
-                  <g class="logo-pupils" fill="#ff2a12"><circle cx="148" cy="322" r="2.6"/><circle cx="178" cy="322" r="2.6"/></g>
+                  <g class="logo-pupils" fill="#e9dccb"><circle cx="152" cy="325" r="1.5"/><circle cx="176" cy="324" r="1.5"/></g>
                 </svg>
             </h1>
-            <div class="subtitle" id="title-text">You fell out of the world. Six levels down there is a door.</div>
+            <div class="subtitle" id="title-text">You fell out of the world. The only way out is on the roof.</div>
             <div class="menu-actions">
                 <div class="btn-row" id="title-buttons">
                     <button id="continue-btn" class="btn main">CONTINUE<small id="continue-level"></small></button>
-                    <button id="play-btn" class="btn">NEW GAME<small>Six levels to escape</small></button>
+                    <button id="play-btn" class="btn">NEW GAME<small>From underground to the roof top</small></button>
                     <button id="endless-btn" class="btn">ENDLESS MAZE<small>New layout every time</small></button>
                 </div>
                 <details id="levels" hidden>
-                    <summary>CHOOSE LEVEL <span id="locked-count"></span></summary>
+                    <summary>CHOOSE FLOOR <span id="locked-count"></span></summary>
                     <div id="level-select"></div>
                 </details>
             </div>
@@ -1095,6 +1100,13 @@
                 phone: () => { const a = track(4.4); for (let i = 0; i < a.length; i++) { const t = i / SR, on = t % 2.2 < 1.1 ? 1 : 0; a[i] = (Math.sin(PI2 * 1180 * t) + Math.sin(PI2 * 1490 * t)) * (Math.sin(PI2 * 21 * t) > 0 ? 1 : 0.15) * on; } return level(filtered(a, 1500, 900)); },
                 chime: () => { const a = track(3.4); [[0, 466], [0.55, 370], [1.1, 311]].forEach(([at, f]) => mixIn(a, struck(1.8, [[f, 0.6, 1], [f * 2.01, 0.3, 0.3]], 0.001, 0.05), at)); let w = 0; const b = track(3.4); for (let i = 0; i < b.length; i++) { w = i + Math.sin(i / SR * 5) * 90; b[i] = a[clamp(Math.floor(w), 0, a.length - 1)]; } return level(filtered(b, 1100, 1300)); },
                 howl: () => throat(3.4, { f0: [[0, 210], [0.25, 430], [0.7, 405], [1, 190]], forms: [OH, [420, 780, 2300, 3200], OH], amp: [[0, 0], [0.25, 1], [0.7, 0.8], [1, 0]], breath: 0.15, jitter: 0.01, drive: 0.7 }),
+                // --- under the ground ---
+                overhead: () => { // something very heavy crosses the floor above
+                    const a = track(5.5); for (let i = 0; i < 5; i++) { const at = 0.3 + i * 0.85 + rand(-0.08, 0.08), g = Math.sin((i + 0.7) / 5.4 * Math.PI); mixIn(a, boom(0.7, 105, 38), at, g); mixIn(a, crackle(0.5, 5, 500, 1500, 0.004), at + 0.06, g * 0.1); }
+                    return layer(5.5, [lowpassed(a, 520)], [air(5.3, 95, 70, [[0, 0], [0.5, 1], [1, 0]]), 0, 0.35]);
+                },
+                knocks: () => { const a = track(2.6), f = rand(0.9, 1.1); for (const [at, g] of [[0, 1], [0.42, 0.8], [0.84, 0.9]]) mixIn(a, struck(1.3, [[163 * f, 0.22, 1], [371 * f, 0.18, 0.7], [655 * f, 0.12, 0.4], [1240 * f, 0.05, 0.2]], 0.004, 0.5), at, g); return level(a); }, // three times, on a pipe
+                rubble: () => layer(1.8, [crackle(1.7, 22, 420, 1900, 0.004), 0, 0.8], [air(1.5, [[0, 1900], [1, 700]], 1300, [[0, 0], [0.08, 0.7], [1, 0]]), 0, 0.3], [boom(0.25, 120, 60), 0.02, 0.5]), // the ceiling lets go of a little of itself
                 gust: () => air(4.5, [[0, 260], [0.4, 640], [0.6, 480], [1, 240]], 190, [[0, 0], [0.4, 1], [1, 0]]),
                 drum: () => layer(0.9, [boom(0.75, 125, 44)], [struck(0.4, [[88, 0.16, 1], [143, 0.1, 0.6]], 0.008, 0.7), 0, 0.6]),
                 // --- the orchestra. Pitches: choir 220, cello 110, piano 110, brass 55, box 440 ---
@@ -1131,7 +1143,7 @@
 
             // The shape of each place: length of the echo, how dull it is, and how it bounces
             const ROOMS = {
-                bunker: { secs: 1.9, dull: 1700, slaps: [0.013, 0.024, 0.041], wet: 0.6 }, concrete: { secs: 2.6, dull: 2600, slaps: [0.09, 0.17, 0.29], wet: 0.5 }, carpet: { secs: 0.7, dull: 1300, slaps: [0.012, 0.021], wet: 0.4 },
+                bunker: { secs: 3.4, dull: 2100, slaps: [0.019, 0.037, 0.061], flutter: 0.083, ring: [58, 87, 131], wet: 0.8 }, concrete: { secs: 2.6, dull: 2600, slaps: [0.09, 0.17, 0.29], wet: 0.5 }, carpet: { secs: 0.7, dull: 1300, slaps: [0.012, 0.021], wet: 0.4 },
                 metal: { secs: 3.6, dull: 3400, slaps: [0.021, 0.034, 0.055, 0.089], wet: 0.75, ring: [173, 291, 466] }, water: { secs: 4.8, dull: 5200, slaps: [0.03, 0.06, 0.11], wet: 0.8 },
                 shop: { secs: 3, dull: 3000, slaps: [0.05, 0.12], wet: 0.5 }, ward: { secs: 2.4, dull: 3800, slaps: [0.018, 0.036, 0.054], wet: 0.6 }
             };
@@ -1141,7 +1153,8 @@
                     for (let i = 0; i < a.length; i++) { const t = i / a.length, k = 1 - Math.exp(-PI2 * r.dull * (1 - t * 0.85) / SR); y += k * (noise() - y); a[i] = y * Math.exp(-6.5 * t) * Math.min(1, i / (0.012 * SR)); }
                     for (const s of r.slaps) { const at = Math.floor(s * rand(0.93, 1.07) * SR); for (let i = 0; i < 260 && at + i < a.length; i++) a[at + i] += noise() * 0.8 * Math.exp(-i / 60); }
                     for (const f of r.ring || []) for (let i = 0; i < a.length; i++) a[i] += Math.sin(i / SR * PI2 * f) * 0.035 * Math.exp(-4 * i / a.length);
-                    let e = 0; for (const v of a) e += v * v; const g = 1 / Math.sqrt(e); // every room equally loud
+                    if (r.flutter) for (let n = 1; n < 9; n++) { const at = Math.floor(n * r.flutter * rand(0.985, 1.015) * SR), g = 0.75 * Math.pow(0.68, n); for (let i = 0; i < 700 && at + i < a.length; i++) a[at + i] += noise() * g * Math.exp(-i / 160); } // clap in a bare concrete hall: it answers, and answers
+                let e = 0; for (const v of a) e += v * v; const g = 1 / Math.sqrt(e); // every room equally loud
                     for (let i = 0; i < a.length; i++) a[i] *= g;
                     return a;
                 });
@@ -1155,7 +1168,7 @@
                 names: Object.keys(BANK),
                 build(name, small) { // a list of channels
                     if (name === 'wind') return windBed();
-                    if (name.startsWith('room_')) { const r = ROOMS[name.slice(5)]; return roomEcho(small ? { ...r, secs: Math.min(1.8, r.secs * 0.6) } : r); } // a long echo is heavy work for a phone, all the time
+                    if (name.startsWith('room_')) { const r = ROOMS[name.slice(5)]; return roomEcho(small ? { ...r, secs: Math.min(2.1, r.secs * 0.62) } : r); } // a long echo is heavy work for a phone, all the time
                     const d = BANK[name]();
                     if (!/^idle_|babble|rising/.test(name)) for (let k = 0; k < 400; k++) d[d.length - 1 - k] *= k / 400; // no click at the end
                     return [d];
@@ -1164,8 +1177,9 @@
         }
         const SOUND_NAMES = synth(8000).names;
         const PI2 = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, noise = () => Math.random() * 2 - 1; // synth() has its own
-        const VARIANTS = { stepConcrete: 5, stepCarpet: 5, stepMetal: 5, stepWater: 5, claw: 3, slamDoor: 3, bones: 4, drag: 4, drip: 4, squeak: 3, dig: 2, can: 3, lampPop: 2, crunch: 2, stab: 2, spiccato: 3, tick: 3 };
-        const ROOM_WET = { bunker: 0.6, concrete: 0.5, carpet: 0.4, metal: 0.75, water: 0.8, shop: 0.5, ward: 0.6 };
+        const VARIANTS = { stepConcrete: 5, stepCarpet: 5, stepMetal: 5, stepWater: 5, claw: 3, slamDoor: 3, bones: 4, drag: 4, drip: 4, knocks: 2, rubble: 2, squeak: 3, dig: 2, can: 3, lampPop: 2, crunch: 2, stab: 2, spiccato: 3, tick: 3 };
+        const ROOM_SEND = { bunker: 1.9 }; // how much more of every sound goes into the echo here
+        const ROOM_WET = { bunker: 0.8, concrete: 0.5, carpet: 0.4, metal: 0.75, water: 0.8, shop: 0.5, ward: 0.6 };
 
         // ---------- The workshop: builds sounds in the background, the most wanted first ----------
         class Workshop {
@@ -1309,7 +1323,7 @@
                     if (until <= t || (!loop && t > at + 0.35)) return;
                     s.buffer = this.get(name);
                     s.connect(g); g.connect(out || this.master);
-                    if (!out && wet) { const w = this.gain(wet); g.connect(w); w.connect(this.echo); }
+                    if (!out && wet) { const w = this.gain(Math.min(0.9, wet * (ROOM_SEND[this.room] || 1))); g.connect(w); w.connect(this.echo); }
                     state = 'playing'; this.live.add(me);
                     s.addEventListener('ended', () => { this.live.delete(me); g.disconnect(); });
                     s.start(Math.max(at, t));
@@ -1337,7 +1351,7 @@
                 if (!this.ctx) return null;
                 const d = Math.hypot(x - pos.x, z - pos.z), hidden = world && !world.clear(x, z, pos.x, pos.z), f = this.filter('lowpass', hidden ? 900 : 19000 / (1 + d / 25), 0.4);
                 f.connect(this.panner(x, y, z));
-                const w = this.gain(clamp(0.14 + d * 0.012, 0, 0.5) / (1 + d / 22)); f.connect(w); w.connect(this.echo);
+                const w = this.gain(clamp(0.14 + d * 0.012, 0, 0.5) * (ROOM_SEND[this.room] || 1) / (1 + d / 22)); f.connect(w); w.connect(this.echo);
                 return f;
             }
             setRoom(name) {
@@ -3291,43 +3305,43 @@
         const LEVELS = [
             {
                 pace: { wake: [45, 85, 130, 180], scare: [70, 100], again: [50, 80], found: 0.2, girl: [130, 180], chase: 1, trap: 0 },
-                name: 'THE COMPOUND', build: buildCompound, roof: 2.55, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
+                name: 'THE COMPOUND', floor: 'UNDERGROUND', sign: 'B', build: buildCompound, roof: 2.55, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
                 card: 'Find five fuses. Hide in lockers.\nFaint whistle: he is close.\nRising note: look away.',
-                fog: 0x040504, density: 0.075, ambient: [0x9fb0a0, 0.2], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 140, room: 'bunker', vol: 0.24, air: 0.6, airFreq: 150, far: [['groan', 1], ['drip', 1.1], ['slamDoor', 0.6], ['drag', 0.7], ['creakDoor', 0.5], ['steam', 0.25]] },
+                fog: 0x040504, density: 0.075, ambient: [0x9fb0a0, 0.2], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 130, room: 'bunker', vol: 0.26, air: 0.75, airFreq: 105, far: [['drip', 1.3], ['drip', 1.3], ['overhead', 1], ['knocks', 0.8], ['rubble', 0.8], ['slamDoor', 0.7], ['groan', 0.9], ['drag', 0.7]] },
                 escape: { time: 60, text: 'THE DOOR IS OPEN. IT KNOWS WHERE YOU ARE.' }, scrawls: ['NO WAY UP', 'IT HEARS YOU RUN'],
                 notes: ['Day 3. The door wants five fuses and there are always five fuses. Nobody put them there.\n\nWhen the siren starts it stops looking for you. It just comes.', 'It lost me when I got into the locker. It stood outside for a long time. I could hear it smelling the door.']
             },
             {
                 pace: { wake: [25, 45, 70, 95], scare: [45, 65], again: [38, 60], found: 0.4, girl: [90, 130], chase: 2, trap: 0.3 },
-                name: 'THE LOBBY', build: buildLobby, kinds: ['still', 'mary', 'still', 'kuchisake'], mirrors: 7, goal: ['breaker', 4], goalName: 'BREAKERS', needText: 'PULL 4 BREAKERS',
+                name: 'THE LOBBY', floor: 'GROUND FLOOR', sign: 'G', build: buildLobby, kinds: ['still', 'mary', 'still', 'kuchisake'], mirrors: 7, goal: ['breaker', 4], goalName: 'BREAKERS', needText: 'PULL 4 BREAKERS',
                 card: 'Pull four breakers.\nWatch the Still One and it cannot move.\nStay away from mirrors.',
                 fog: 0x2a2410, density: 0.045, ambient: [0xffe9a8, 0.34], step: 'carpet', bed: { notes: [120, 240.6, 361], cut: 520, room: 'carpet', vol: 0.1, air: 0.7, airFreq: 180, far: [['phone', 0.35], ['lampPop', 0.6], ['creakDoor', 0.6], ['stepCarpet', 1], ['sob', 0.5], ['childLaugh', 0.35]] },
                 escape: { time: 55, text: 'THE LIGHTS ARE GOING OUT. THERE IS MORE THAN ONE.', dark: true, extra: 2 }, scrawls: ['DONT BLINK', 'ITS A STATUE', 'KEEP LOOKING'],
                 notes: ['Six hundred million square miles of wet carpet, and I keep finding my own footprints.', 'I counted the statue in this room. One. I turned around to write that down.\n\nIt has moved its arms.']
             },
             {
-                name: 'THE PIPES', build: buildPipes, roof: 2.75, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
+                name: 'THE PIPES', floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
                 card: 'Turn four valves.\nThe Listener is blind, but hears every step.\nHold C to crouch in silence.',
                 fog: 0x0c0603, density: 0.075, ambient: [0xc08060, 0.2], step: 'metal', bed: { notes: [36, 54.5, 73], cut: 210, room: 'metal', vol: 0.2, air: 1.1, airFreq: 420, far: [['groan', 1], ['stepMetal', 1], ['steam', 0.4], ['drip', 1], ['slamDoor', 0.7], ['drag', 0.8]] },
                 escape: { time: 60, text: 'THE PIPES HAVE BURST. GET OUT BEFORE IT FILLS.', flood: true }, scrawls: ['SHHH', 'CROUCH', 'IT HAS NO EYES'],
                 notes: ['It has no eyes. It grew over them. I walked right past it on my hands and knees and it turned its head to follow my breathing.', 'Turn the valve, then MOVE. It comes to where the noise was, not to where you are.']
             },
             {
-                name: 'THE POOLROOMS', build: buildPools, kinds: ['drowned', 'smiling', 'mary', 'drowned'], mirrors: 6, goal: ['key', 5], goalName: 'KEYS', needText: 'NEEDS 5 KEYS',
+                name: 'THE POOLROOMS', floor: 'SECOND FLOOR', sign: '2', build: buildPools, kinds: ['drowned', 'smiling', 'mary', 'drowned'], mirrors: 6, goal: ['key', 5], goalName: 'KEYS', needText: 'NEEDS 5 KEYS',
                 card: 'Find five keys.\nWatch the water.\nStand still. Any ripples are not yours.',
                 fog: 0x0a2226, density: 0.04, ambient: [0x9fe8f0, 0.32], step: 'water', bed: { notes: [65, 98.2, 130.4], wave: 'sine', cut: 600, room: 'water', vol: 0.12, air: 0.35, airFreq: 700, far: [['drip', 1.2], ['drip', 1.2], ['stepWater', 0.9], ['childLaugh', 0.45], ['sob', 0.6], ['groan', 0.5]] },
                 escape: { time: 60, text: 'THE WATER HAS TURNED. RUN.', blood: true }, scrawls: ['WATCH THE WATER', 'SHE IS UNDER IT'],
                 notes: ['The water is warm. That is the worst part. It is exactly as warm as a person.', 'There are five keys on the hooks by the shower. There are six wet footprints. She only has the one good leg.']
             },
             {
-                name: 'THE SUPERMARKET', build: buildMarket, kinds: ['silbon', 'kuchisake', 'mary', 'smiling'], mirrors: 7, start: [0, 26.5], goal: ['fuse', 6], goalName: 'FUSES', needText: 'NEEDS 6 FUSES',
+                name: 'THE SUPERMARKET', floor: 'THIRD FLOOR', sign: '3', build: buildMarket, kinds: ['silbon', 'kuchisake', 'mary', 'smiling'], mirrors: 7, start: [0, 26.5], goal: ['fuse', 6], goalName: 'FUSES', needText: 'NEEDS 6 FUSES',
                 card: 'Find six fuses.\nLights falter where they walk.\nJump over freezers and carts. They cannot.',
                 fog: 0x120708, density: 0.036, ambient: [0xd09a90, 0.3], step: 'concrete', bed: { notes: [60, 120.4, 180.8], cut: 300, room: 'shop', vol: 0.13, air: 0.7, airFreq: 260, far: [['chime', 0.6], ['glass', 0.4], ['creakDoor', 0.6], ['groan', 0.6], ['drag', 0.8], ['snip', 0.6]] },
                 escape: { time: 60, text: 'THE SHOP IS NOW CLOSING.' }, scrawls: ['AM I PRETTY', 'DONT LOOK AT HER', 'LISTEN FOR THE WHISTLE'],
                 notes: ['She asked if she was pretty. My sister said yes. My brother said no.\n\nI said "so-so" and she just stood there, thinking.', 'You know the whistle: do re mi fa so la si. If it hurts your ears, relax, he is far off.\n\nIt was very, very quiet tonight.']
             },
             {
-                name: 'RUN', build: buildCorridor, kinds: ['stalker', 'drowned', 'listener', 'still', 'silbon', 'mary', 'smiling', 'kuchisake'], start: [0, 6], centre: [0, -RUN_LENGTH / 2 + 6], goalName: 'RUN', needText: '',
+                name: 'RUN', floor: 'ROOF TOP', sign: 'R', build: buildCorridor, kinds: ['stalker', 'drowned', 'listener', 'still', 'silbon', 'mary', 'smiling', 'kuchisake'], start: [0, 6], centre: [0, -RUN_LENGTH / 2 + 6], goalName: 'RUN', needText: '',
                 card: 'Hold SHIFT to run. SPACE jumps the beds.\nDo not look back.', final: true,
                 fog: 0x180303, density: 0.034, ambient: [0xff8070, 0.2], step: 'concrete', bed: { notes: [55, 58.3, 82.4], cut: 420, room: 'ward', vol: 0.24, air: 0.8, far: [['slamDoor', 1], ['scream_mary', 0.5], ['scream_stalker', 0.5], ['groan', 1]] },
                 escape: { time: 60, text: 'RUN' }, scrawls: [], notes: []
@@ -4003,9 +4017,9 @@
             everyone.forEach(p => { p.fx.fade = 1; p.fx.white = 0; });
             $('card').classList.remove('leaving');
             $('card').style.display = 'flex';
-            $('card-level').textContent = id === 'endless' ? 'NO WAY OUT' : d.final ? 'LEVEL !' : `LEVEL ${id}`;
+            $('card-level').textContent = id === 'endless' ? 'NO WAY OUT' : d.floor;
             haunt($('card-name'), d.name);
-            $('card-big').textContent = id === 'endless' ? '∞' : d.final ? '!' : id;
+            $('card-big').textContent = id === 'endless' ? '∞' : d.sign;
             $('card-text').replaceChildren(...(touchMode ? d.card.replace('Hold C to crouch in silence', 'Tap CROUCH to move in silence').replace('Hold SHIFT', 'Tap RUN').replace('SPACE', 'JUMP') : d.card).split('\n').filter(Boolean).map((line, i) => { const e = document.createElement('div'); e.textContent = line; e.style.animationDelay = `${0.9 + i * 0.35}s`; return e; }));
             hud(false);
             // Sculpting a creature takes about a second, so do it one at a time behind the card
@@ -4226,7 +4240,7 @@
                 audio.play('crunch', { vol: 1.2, wet: 0.15 });
                 if (standing().length) return;
                 const rows = def().endless ? [['Sector', `${sector} / 999`], ['Best sector', bestSector], ['Fuses', count], ['Best fuses', bestFuses], ['Time', fmt(levelTime)], ['Best time', fmt(bestTime)]]
-                    : [['Level', def().final ? '!' : levelId], [def().final ? 'Distance' : def().goalName, def().final ? `${Math.round(clamp(-pos.z, 0, RUN_LENGTH))} m` : `${count} / ${def().goal[1]}`]];
+                    : [['Floor', def().floor], [def().final ? 'Distance' : def().goalName, def().final ? `${Math.round(clamp(-pos.z, 0, RUN_LENGTH))} m` : `${count} / ${def().goal[1]}`]];
                 after(1.3, () => endScreen(epitaph(b.kind), s.reason, rows, '#ef4444', 'TRY AGAIN', levelId));
             }
         }
@@ -4306,7 +4320,7 @@
         function updateHud() {
             const d = def();
             const got = d.endless ? count - (sector - 1) * 5 : count, goal = d.endless ? 5 : d.final ? 0 : d.goal[1];
-            ui['hud-level'].textContent = d.endless ? `SECTOR ${sector} / 999` : d.final ? 'LEVEL !' : `LEVEL ${levelId} · ${d.name}`;
+            ui['hud-level'].textContent = d.endless ? `SECTOR ${sector} / 999` : `${d.floor} · ${d.name}`;
             ui['hud-obj'].textContent = d.final ? 'RUN' : escape && !d.endless ? 'REACH THE EXIT' : `${d.endless ? 'FUSES' : d.goalName} ${got} / ${goal}`;
             const pips = ui['hud-pips'];
             if (pips.childElementCount !== goal) pips.replaceChildren(...Array.from({ length: goal }, () => document.createElement('i')));
@@ -4819,7 +4833,7 @@
             setTeam(1);
             $('title-screen').classList.remove('hidden');
             $('continue-btn').style.display = unlocked ? '' : 'none';
-            $('continue-level').textContent = `Level ${LEVELS[unlocked].final ? '!' : unlocked}: ${LEVELS[unlocked].name}`;
+            $('continue-level').textContent = `${LEVELS[unlocked].floor}: ${LEVELS[unlocked].name}`;
             $('play-btn').classList.toggle('main', !unlocked); // the big choice is whatever comes next for you
             const locked = LEVELS.length - unlocked - 1;
             $('levels').hidden = !unlocked;
@@ -4827,7 +4841,7 @@
             $('locked-count').textContent = locked ? `· ${locked} locked` : '';
             $('level-select').replaceChildren(...LEVELS.slice(0, unlocked + 1).map((l, i) => {
                 const b = document.createElement('button');
-                b.textContent = `${l.final ? '!' : i} ${l.name}`;
+                b.textContent = `${l.floor}: ${l.name}`;
                 b.onclick = () => start(i, true);
                 return b;
             }));
@@ -4868,7 +4882,7 @@
         shade.visible = false;
         scene.add(shade);
         const hall = { on: false, mx: 0.35, my: 0, x: 0.35, y: 0, next: 8, stage: 0, walk: null, wait: 3, part: 0, rest: 1.2, hit: 0, show: 0, line: 0, lineAt: 7 };
-        const LINES = ['Six levels down there is a door.', 'You will not see them. They see your light.', 'Somebody has left you some coins.', 'If you hear whistling, hope it is loud.', 'Do not answer her too quickly.', 'The maze is different every time. You are not.'];
+        const LINES = ['The only way out is on the roof.', 'You will not see them. They see your light.', 'Somebody has left you some coins.', 'If you hear whistling, hope it is loud.', 'Do not answer her too quickly.', 'The maze is different every time. You are not.'];
         document.addEventListener('pointermove', e => { hall.mx = e.clientX / innerWidth * 2 - 1; hall.my = 1 - e.clientY / innerHeight * 2; });
         function updateTitle(dt) {
             clock += dt; blackout -= dt;
