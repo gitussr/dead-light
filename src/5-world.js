@@ -8,7 +8,7 @@ class World {
         scene.add(this.group);
         this.batches = new Map();
         this.colliders = []; // solid boxes, seen from above: { minX, maxX, minZ, maxZ, tall }
-        this.fixtures = [];
+        this.fixtures = []; this.pipes = [];
         this.faces = [];     // free stretches of wall: { x, z, nx, nz }
         this.spots = [];     // open floor
         this.usables = [];
@@ -41,6 +41,7 @@ class World {
         if (solid) this.colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, tall: tall && !low, low, top: y + h / 2 });
     }
     pipe(ax, ay, az, bx, by, bz, r, mat = MAT.pipe) {
+        if (r >= 0.04) this.pipes.push([new THREE.Vector3(ax, ay, az), new THREE.Vector3(bx, by, bz), r]); // they ring when they are shot
         const a = new THREE.Vector3(ax, ay, az), dir = new THREE.Vector3(bx, by, bz).sub(a), len = dir.length();
         const geo = new THREE.CylinderGeometry(r, r, len, r < 0.025 ? 5 : 8);
         geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize())));
@@ -267,7 +268,7 @@ class World {
         const top = new THREE.Mesh(B(0.84, 0.1, 0.54), MAT.rustMetal); top.position.set(0, 0.05, 0.25); lid.add(top);
         this.piece(g, B(0.12, 0.15, 0.05), new THREE.MeshStandardMaterial({ color: 0xffc94a, emissive: 0x6a4708, roughness: 0.4 }), 0, 0.33, 0.27);
         this.solidOnFace(f, 0.32, 0.8, 0.5);
-        const u = { x: f.x + f.nx * 0.7, z: f.z + f.nz * 0.7, hold: 0, box: true, lid, text: () => u.open ? null : bag.key ? 'UNLOCK THE BOX' : 'LOCKED BOX — FIND THE SMALL KEY', use: () => openBox(u) };
+        const u = { x: f.x + f.nx * 0.7, z: f.z + f.nz * 0.7, hold: 0, box: true, at: { x: f.x + f.nx * 0.32, z: f.z + f.nz * 0.32 }, lid, text: () => u.open ? null : bag.key ? 'UNLOCK THE BOX' : 'LOCKED BOX — FIND THE SMALL KEY', use: () => openBox(u) };
         this.usables.push(u);
     }
     vending(f) {

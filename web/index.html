@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>DEAD LIGHT</title>
+    <meta name="author" content="Chiranjit Karmakar">
+    <meta name="copyright" content="© 2026 Chiranjit Karmakar">
     <meta name="theme-color" content="#150203">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -48,6 +50,9 @@
             position: absolute; top: 50%; left: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px;
             border-radius: 50%; background: rgba(255,255,255,0.65); pointer-events: none; z-index: 10; display: none;
         }
+
+        .crosshair.armed { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: #ff3b26; box-shadow: 0 0 6px #ff3b26aa; }
+        #touch-fire { display: none; } .armed #touch-fire { display: block; position: absolute; right: 4px; bottom: calc(100% + 8px); border-color: #ff7a5c; color: #ffd8c8; }
 
         /* Text over the game stands on a shadow that fades out sideways, never in a box */
         #toast, .prompt, .question { background: radial-gradient(ellipse 50% 60% at center, rgba(0,0,0,0.78), rgba(0,0,0,0.5) 50%, transparent 100%); }
@@ -268,13 +273,14 @@
         #rotate-screen p { margin: 0 0 24px; font-size: 17px; color: #ecdcc4; }
         #upright-btn { min-height: 48px; padding: 10px 22px; border: 1px solid #f6e7cf66; border-radius: 4px; background: none; color: #f6e7cf; font: 600 16px/1.2 Barlow, sans-serif; cursor: pointer; }
 
+        .made-by { margin-top: 6px; font-size: 12px; letter-spacing: .04em; color: #b7a894; text-shadow: 0 1px 3px #000; } .made-by a { color: #e2c9a6; text-underline-offset: 3px; } .made-by a:is(:hover, :focus-visible) { color: #ff7a5c; }
         #title-screen:not(.lit) .menu-layout > * { opacity: 0; }
         #title-screen.lit .logo { animation: ghost 2s ease-out backwards 0.2s; }
         #title-screen.lit #title-text { animation: ghost 1.3s ease-out backwards 0.5s; }
         #toast .letter { animation-duration: 0.55s; } /* these are gone again within a second */
         #title-screen.lit #title-buttons .btn { animation: ghost 0.9s ease-out backwards 0.7s; }
         #title-screen.lit #title-buttons .btn + .btn { animation-delay: 0.85s; } #title-screen.lit #title-buttons .btn + .btn + .btn { animation-delay: 1s; }
-        #title-screen.lit :is(.menu-tools, #title-stats, #levels) { animation: ghost 0.9s ease-out backwards 1.15s; }
+        #title-screen.lit :is(.menu-tools, #title-stats, #levels, .made-by) { animation: ghost 0.9s ease-out backwards 1.15s; }
         #pause-screen > :not(.title), #gameover-screen > :not(.title) { animation: ghost 0.7s ease-out backwards 0.35s; }
         #gameover-screen > .btn-row { animation-delay: 0.8s; }
         #gate small { animation: ghost 1.6s ease-out backwards 1.5s; }
@@ -680,6 +686,7 @@
         <div id="touch-choices"></div>
         <button id="touch-pause" class="touch-btn" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"/></svg></button>
         <div id="touch-actions">
+            <button class="touch-btn" data-key="Fire" id="touch-fire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1.500"/></svg>FIRE</button>
             <button class="touch-btn" data-key="KeyF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8v4l-2 3.5V21a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V9.5L8 6zM8 6h8M12 13v2.5" transform="rotate(45 12 12)"/></svg>LIGHT</button>
             <button class="touch-btn" data-key="Space"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V4M6.5 9.5 12 4l5.5 5.500M5 21h14"/></svg>JUMP</button>
             <button class="touch-btn" data-key="KeyE" id="touch-use">USE</button>
@@ -771,6 +778,7 @@
                         <span class="key-chip">E : Use / Hide / Search</span>
                         <span class="key-chip">1 / 2 : Buy</span>
                         <span class="key-chip">F : Flashlight</span>
+                        <span class="key-chip">CLICK : Shoot, if you find a gun</span>
                         <span class="key-chip">M : Music</span>
                         <span class="key-chip">V : CRT lines</span>
                         <span class="key-chip">ESC : Pause</span>
@@ -784,10 +792,12 @@
                         <span class="key-chip">ENTER : Use</span>
                         <span class="key-chip">8 / 9 : Buy</span>
                         <span class="key-chip">COMMA : Flashlight</span>
+                        <span class="key-chip">L : Shoot</span>
                     </div>
                 </details>
             </div>
             <div id="title-stats"></div>
+            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a></p>
         </div>
     </div>
 
@@ -814,7 +824,7 @@
     <script>
 // The web version comes in parts, so the player sees the loader at once and how far along it is.
 // A download that goes quiet for a while is dropped and asked for again
-const SIZES = {'three.js': 603445, 'game.js': 503765, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
+const SIZES = {'three.js': 603445, 'game.js': 551337, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
 let themeFile = null, caughtFile = null, shoutFile = null; // the title music and the voice clips, which nobody has to wait for
 // Blood creeping along as the game loads. It is a map of how thick the blood lies: thick is nearly black, thin is red,
 // and the slope of the surface catches the light of the bulb

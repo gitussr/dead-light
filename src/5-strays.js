@@ -14,7 +14,7 @@ function layStrays(w, start, n) {
         g.position.set(spot.x, 0, spot.z); g.rotation.y = Math.atan2(f.nx, f.nz) - side * 0.35; w.add(g);
         const d = { g, kind, good, bad, x: spot.x, z: spot.z, yaw: g.rotation.y, state: 'wait', t: rand(0, 9), look: 0, cry: rand(1, 5), barks: 0, out: at(1.1, 0) };
         w.strays.push(d);
-        w.usables.push({ x: d.out.x, z: d.out.z, hold: 1.5, noise: 0, soft: true, text: () => d.state === 'wait' && !escape ? `PET THE ${CRY[kind].name}` : null, use: () => { d.state = 'love'; d.t = 0; d.who = P; audio.play(CRY[kind].glad, { vol: 0.5, rate: kind === 'dog' ? 1.25 : 1 }); showToast('IT STOPS SHIVERING', 1500); } });
+        w.usables.push({ x: d.out.x, z: d.out.z, hold: 1.5, noise: 0, soft: true, text: () => d.state === 'afraid' ? 'IT IS AFRAID OF YOU NOW' : d.state === 'wait' && !escape ? `PET THE ${CRY[kind].name}` : null, use: () => { if (d.state !== 'wait') return; d.state = 'love'; d.t = 0; d.who = P; audio.play(CRY[kind].glad, { vol: 0.5, rate: kind === 'dog' ? 1.25 : 1 }); showToast('IT STOPS SHIVERING', 1500); } });
     }
     w.toSave = w.strays.filter(d => !d.bad).length;
 }
@@ -34,9 +34,11 @@ function updateStray(d, dt) {
         d.look += ((far < 5 ? 1 : 0) - d.look) * Math.min(1, dt * 3);
         a.g.position.x = shake; a.g.rotation.z = shake * 3 + loved * Math.sin(clock * (cat ? 2.2 : 9)) * (cat ? 0.03 : 0.04); a.g.scale.y = 1 + Math.sin(clock * (loved ? 4 : 9)) * 0.008;
         a.head.rotation.set((cat ? 0.3 : 0.36) - d.look * (cat ? 0.75 : 0.85) - loved * 0.1 + shake * 6, clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -0.8, 0.8) * d.look, Math.sin(clock * 0.9 + d.z) * 0.08 + loved * 0.2);
+        if (d.cower || d.state === 'afraid') { a.head.rotation.x = 0.55; a.g.scale.y = 0.86; a.g.position.x = Math.sin(clock * 81) * 0.006; }
         a.jaw.rotation.x = cat ? 0 : loved * (0.16 + 0.07 * Math.sin(clock * 17)); if (a.tail) a.tail.rotation.y = loved * Math.sin(clock * (cat ? 2 : 15)) * (cat ? 0.25 : 0.5) + shake * 9;
     }
     if (gameState !== 'playing' || phase !== 'play') return;
+    if (d.state === 'afraid') return;
     if (d.state === 'wait') {
         if ((d.cry -= dt) < 0) { d.cry = rand(4, 9); if (far < 17) audio.play(voice.sad, { out: audio.at(d.x, d.z, 0.3), vol: 1, rate: rand(0.95, 1.2) }); }
     } else if (d.state === 'friend') { // once you look away it goes to wait for you at the exit

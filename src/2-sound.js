@@ -272,13 +272,21 @@ function synth(SR) {
             return loopable(level(a), 0.5);
         },
         tick: () => layer(0.16, [struck(0.14, [[1240, 0.012, 1], [2350, 0.008, 0.6], [310, 0.02, 0.6]], 0.002, 0.7)]),
+        pour: () => layer(2.6, [bubbles(2.3, 170, 500, 1900), 0.05, 0.75], [air(2.5, [[0, 1500], [0.5, 2100], [1, 1400]], 1300, [[0, 0], [0.1, 0.8], [0.6, 1], [0.9, 0.7], [1, 0]]), 0, 0.4], [bubbles(2.3, 26, 180, 420), 0.1, 0.5]), // a thin stream, falling into its own puddle
+        boyScream: () => layer(1.9, [throat(1.7, { f0: [[0, 520], [0.1, 1150], [0.6, 1420], [1, 700]], forms: [[850, 1650, 3200, 4300], OPEN, EE], amp: [[0, 0], [0.04, 1], [0.8, 0.8], [1, 0]], rough: 0.75, roughHz: 66, breath: 0.25, jitter: 0.03, drive: 2.1 }), 0, 1], [throat(1.6, { f0: [[0, 62], [1, 44]], forms: [GROWL, OH], amp: [[0, 0], [0.1, 1], [1, 0]], rough: 0.7, sub: 0.7, breath: 0.2, drive: 2 }), 0.05, 0.5]),
+        gunshot: () => { const n = air(0.5, [[0, 2600], [0.2, 900], [1, 300]], 2200, [[0, 1], [0.05, 0.7], [0.25, 0.18], [1, 0]]); return layer(1, [n, 0, 1], [boom(0.42, 190, 36), 0, 1], [struck(0.12, [[3100, 0.01, 1], [1400, 0.02, 0.7]], 0.001, 0.9), 0, 0.7], [air(0.9, 420, 380, [[0, 0], [0.06, 0.6], [1, 0]]), 0.03, 0.35]); },
+        gunLoad: () => layer(0.5, [struck(0.12, [[1800, 0.02, 1], [3300, 0.012, 0.6]], 0.001, 0.7), 0, 0.8], [struck(0.16, [[950, 0.03, 1], [2400, 0.016, 0.7]], 0.001, 0.7), 0.2, 1]),
+        casing: () => { const a = track(1); [0, 0.21, 0.35, 0.44, 0.5].forEach((t, i) => mixIn(a, struck(0.3, [[4200, 0.07, 1], [6900, 0.04, 0.6], [2750, 0.05, 0.4]], 0.0008, 0.2), t, 1 / (1 + i * 0.7), 1 + i * 0.03)); return level(a); }, // small brass, on concrete
+        clang: () => struck(2.6, [[212, 0.9, 0.8], [447, 0.8, 1], [803, 0.55, 0.8], [1290, 0.4, 0.6], [2110, 0.2, 0.4]], 0.002, 0.5),
         // --- spoken ---
+        childBang: () => speak('bAAn', { whisper: 0.12, slow: 1.5, f0: [[0, 420], [0.3, 520], [1, 330]] }), youDropped: () => speak('yu_drapt_SIs', { slow: 1.45 }),
+        five: () => speak('faIv', { slow: 1.7 }), four: () => speak('foR', { slow: 1.8 }), three: () => speak('trii', { slow: 1.7 }), two: () => speak('tuu', { slow: 1.7 }), one: () => speak('wUn', { slow: 2 }),
         behindYou: () => speak('bIhaInd_yu', { slow: 1.25 }), iSeeYou: () => speak('aI_si_yu', { slow: 1.5 }), dontRun: () => speak('dont_rUUn', { slow: 1.2 }), turnAround: () => speak('tRn_Uraund', { slow: 1.15 }), letMeIn: () => speak('lEt_mi_In', { slow: 1.35 }), comeHere: () => speak('kUm_hiR', { slow: 1.4 }),
         bloodyMary: () => speak('blUdi_mERi__blUdi_mERi', { slow: 1.1 }),
         amIPretty: () => speak('Am_aI_prIIti', { whisper: 0.22, slow: 1.3, f0: [[0, 205], [0.6, 235], [0.85, 330], [1, 300]], rough: 0.15 }),
         evenLikeThis: () => speak('ivEn_laIk_SIs', { whisper: 0.12, slow: 1.35, f0: [[0, 180], [0.7, 260], [1, 420]], rough: 0.7 })
     };
-    SOUNDS.v = [[300, 1300, 2400], 0.4, [5000, 0.15]];
+    SOUNDS.f = [[320, 1300, 2400], 0, [5400, 0.35]]; SOUNDS.v = [[300, 1300, 2400], 0.4, [5000, 0.15]];
     function buzz(secs, g) { const a = track(secs); for (let i = 0; i < a.length; i++) { const t = i / SR; a[i] = Math.sign(Math.sin(PI2 * 100 * t)) * (Math.random() < 0.5 ? 1 : 0.2) * (1 - i / a.length) * g; } return a; }
     for (const k in SCREAMS) { BANK['scream_' + k] = SCREAMS[k]; BANK['idle_' + k] = () => loopable(IDLES[k] ? IDLES[k]() : IDLES.stalker(), 0.4); }
     BANK.babble = () => { const a = track(8), lines = ['bIhaInd_yu', 'aI_si_yu', 'dont_rUUn', 'lEt_mi_In', 'kUm_hiR', 'tRn_Uraund'].map(t => speak(t, { slow: 1.2 })); for (let i = 0; i < 22; i++) mixIn(a, pick(lines), rand(0, 6.6), rand(0.25, 1), rand(0.75, 1.3)); return loopable(level(a), 0.8); };

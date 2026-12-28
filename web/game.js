@@ -308,13 +308,21 @@ function synth(SR) {
             return loopable(level(a), 0.5);
         },
         tick: () => layer(0.16, [struck(0.14, [[1240, 0.012, 1], [2350, 0.008, 0.6], [310, 0.02, 0.6]], 0.002, 0.7)]),
+        pour: () => layer(2.6, [bubbles(2.3, 170, 500, 1900), 0.05, 0.75], [air(2.5, [[0, 1500], [0.5, 2100], [1, 1400]], 1300, [[0, 0], [0.1, 0.8], [0.6, 1], [0.9, 0.7], [1, 0]]), 0, 0.4], [bubbles(2.3, 26, 180, 420), 0.1, 0.5]), // a thin stream, falling into its own puddle
+        boyScream: () => layer(1.9, [throat(1.7, { f0: [[0, 520], [0.1, 1150], [0.6, 1420], [1, 700]], forms: [[850, 1650, 3200, 4300], OPEN, EE], amp: [[0, 0], [0.04, 1], [0.8, 0.8], [1, 0]], rough: 0.75, roughHz: 66, breath: 0.25, jitter: 0.03, drive: 2.1 }), 0, 1], [throat(1.6, { f0: [[0, 62], [1, 44]], forms: [GROWL, OH], amp: [[0, 0], [0.1, 1], [1, 0]], rough: 0.7, sub: 0.7, breath: 0.2, drive: 2 }), 0.05, 0.5]),
+        gunshot: () => { const n = air(0.5, [[0, 2600], [0.2, 900], [1, 300]], 2200, [[0, 1], [0.05, 0.7], [0.25, 0.18], [1, 0]]); return layer(1, [n, 0, 1], [boom(0.42, 190, 36), 0, 1], [struck(0.12, [[3100, 0.01, 1], [1400, 0.02, 0.7]], 0.001, 0.9), 0, 0.7], [air(0.9, 420, 380, [[0, 0], [0.06, 0.6], [1, 0]]), 0.03, 0.35]); },
+        gunLoad: () => layer(0.5, [struck(0.12, [[1800, 0.02, 1], [3300, 0.012, 0.6]], 0.001, 0.7), 0, 0.8], [struck(0.16, [[950, 0.03, 1], [2400, 0.016, 0.7]], 0.001, 0.7), 0.2, 1]),
+        casing: () => { const a = track(1); [0, 0.21, 0.35, 0.44, 0.5].forEach((t, i) => mixIn(a, struck(0.3, [[4200, 0.07, 1], [6900, 0.04, 0.6], [2750, 0.05, 0.4]], 0.0008, 0.2), t, 1 / (1 + i * 0.7), 1 + i * 0.03)); return level(a); }, // small brass, on concrete
+        clang: () => struck(2.6, [[212, 0.9, 0.8], [447, 0.8, 1], [803, 0.55, 0.8], [1290, 0.4, 0.6], [2110, 0.2, 0.4]], 0.002, 0.5),
         // --- spoken ---
+        childBang: () => speak('bAAn', { whisper: 0.12, slow: 1.5, f0: [[0, 420], [0.3, 520], [1, 330]] }), youDropped: () => speak('yu_drapt_SIs', { slow: 1.45 }),
+        five: () => speak('faIv', { slow: 1.7 }), four: () => speak('foR', { slow: 1.8 }), three: () => speak('trii', { slow: 1.7 }), two: () => speak('tuu', { slow: 1.7 }), one: () => speak('wUn', { slow: 2 }),
         behindYou: () => speak('bIhaInd_yu', { slow: 1.25 }), iSeeYou: () => speak('aI_si_yu', { slow: 1.5 }), dontRun: () => speak('dont_rUUn', { slow: 1.2 }), turnAround: () => speak('tRn_Uraund', { slow: 1.15 }), letMeIn: () => speak('lEt_mi_In', { slow: 1.35 }), comeHere: () => speak('kUm_hiR', { slow: 1.4 }),
         bloodyMary: () => speak('blUdi_mERi__blUdi_mERi', { slow: 1.1 }),
         amIPretty: () => speak('Am_aI_prIIti', { whisper: 0.22, slow: 1.3, f0: [[0, 205], [0.6, 235], [0.85, 330], [1, 300]], rough: 0.15 }),
         evenLikeThis: () => speak('ivEn_laIk_SIs', { whisper: 0.12, slow: 1.35, f0: [[0, 180], [0.7, 260], [1, 420]], rough: 0.7 })
     };
-    SOUNDS.v = [[300, 1300, 2400], 0.4, [5000, 0.15]];
+    SOUNDS.f = [[320, 1300, 2400], 0, [5400, 0.35]]; SOUNDS.v = [[300, 1300, 2400], 0.4, [5000, 0.15]];
     function buzz(secs, g) { const a = track(secs); for (let i = 0; i < a.length; i++) { const t = i / SR; a[i] = Math.sign(Math.sin(PI2 * 100 * t)) * (Math.random() < 0.5 ? 1 : 0.2) * (1 - i / a.length) * g; } return a; }
     for (const k in SCREAMS) { BANK['scream_' + k] = SCREAMS[k]; BANK['idle_' + k] = () => loopable(IDLES[k] ? IDLES[k]() : IDLES.stalker(), 0.4); }
     BANK.babble = () => { const a = track(8), lines = ['bIhaInd_yu', 'aI_si_yu', 'dont_rUUn', 'lEt_mi_In', 'kUm_hiR', 'tRn_Uraund'].map(t => speak(t, { slow: 1.2 })); for (let i = 0; i < 22; i++) mixIn(a, pick(lines), rand(0, 6.6), rand(0.25, 1), rand(0.75, 1.3)); return loopable(level(a), 0.8); };
@@ -1572,6 +1580,567 @@ class Creature {
         if (n === 0) b.head.rotation.x = -0.5;
     }
 }
+// ---------- The boy in the corner ----------
+// He stands with his face to the wall, in a wet nightshirt, and something black runs out of him onto a dead rat. You hear it first. Do not put your light on him
+function layBoy(w, start) {
+    const f = w.takeFace(f => !f.outer && dist2(f, start) > 13) || w.takeFace(farFrom(start, 11)); if (!f) return;
+    const m = boyMesh(), g = m.g, x = f.x + f.nx * 0.5, z = f.z + f.nz * 0.5, yaw = Math.atan2(-f.nx, -f.nz);
+    g.position.set(x, 0, z); g.rotation.y = yaw; w.add(g); m.setMouth(0.12); m.head.rotation.x = 0.3; g.updateMatrixWorld(true);
+    const lip = m.head.localToWorld(m.face.clone().add(new THREE.Vector3(0, -0.05, 0.02))), top = lip.y; // it comes out of his mouth
+    const black = new THREE.MeshStandardMaterial({ color: 0x020202, roughness: 0.08 });
+    const X = lip.x, Z = lip.z, stream = w.add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.013, 1, 7).translate(0, -0.5, 0), black)); stream.position.set(X, top, Z); stream.scale.y = top - 0.05;
+    const pool = w.add(new THREE.Mesh(new THREE.CircleGeometry(0.42, 28).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x030304, roughness: 0.05 }))), v = pool.geometry.attributes.position; pool.position.set(X + f.nx * 0.2, 0.012, Z + f.nz * 0.2); for (let i = 1; i < v.count; i++) { const k = 0.72 + 0.5 * noise3(v.getX(i) * 6 + 9, 1, v.getZ(i) * 6 + 9); v.setX(i, v.getX(i) * k); v.setZ(i, v.getZ(i) * k); }
+    const parts = ratParts(1), rat = new THREE.Group(); for (const [geo, mat, y, zz] of [[parts.body, RAT_MAT.hide, 0, 0], [parts.tail, RAT_MAT.bare, 0.048, -0.112]]) { const pale = mat.clone(); pale.color.multiplyScalar(2.6); const m = new THREE.Mesh(geo, pale); m.position.set(0, y, zz); rat.add(m); }
+    rat.rotation.set(0, rand(0, 6), 1.55); rat.position.set(X + f.nx * 0.1, 0.07, Z + f.nz * 0.1); rat.scale.setScalar(1.7); // grey, so it shows in the black
+    w.add(rat);
+    w.boy = { m, p: g.position, state: 'pour', t: 0, yaw, stream, pour: 0, seed: rand(0, 9), turn: 0 };
+}
+function updateBoy(dt) {
+    const e = world.boy; if (!e || e.state === 'gone') return;
+    const m = e.m, g = m.g, d = dist2(e.p, pos); e.t += dt;
+    if (escape) { g.visible = e.stream.visible = false; e.state = 'gone'; if (e.sound) { audio.fade(e.sound.g, 0, 0.1); e.sound.s.stop(audio.ctx.currentTime + 0.6); e.sound = null; } return; }
+    g.visible = d < 26; e.stream.visible = g.visible && e.state === 'pour'; e.stream.scale.x = e.stream.scale.z = 0.8 + 0.3 * noise3(clock * 14, e.seed, 1);
+    if (e.state === 'pour' || e.state === 'turn') {
+        const on = e.state === 'turn' ? smooth(0.5, 1.9, e.t) : 0, open = e.state === 'turn' ? smooth(1.7, 4.1, e.t) : 0, sway = Math.sin(clock * 0.8 + e.seed) * 0.02, jerk = on > 0 && on < 1 ? Math.floor(on * 9) / 9 : on; // it turns in clicks
+        g.rotation.z = sway * 0.6; m.armL.rotation.x = m.armR.rotation.x = -sway; m.legL.rotation.x = m.legR.rotation.x = 0;
+        m.head.rotation.set(0.3 * (1 - on) - open * 0.14, e.turn * jerk, on * 0.12 + open * Math.sin(clock * 39) * 0.02); m.setMouth(e.state === 'pour' ? 0.12 : lerp(0.12, 1, open)); // wider, and wider
+    }
+    if (gameState !== 'playing' || phase !== 'play') return;
+    if (e.state === 'pour') {
+        if (audio.ctx && d < 15 && (e.pour -= dt) < 0) { e.pour = 2.2; e.sound = audio.play('pour', { out: audio.at(e.p.x, e.p.z, 0.2), vol: 1.3, rate: rand(0.94, 1.06) }); }
+        const me = P;
+        for (const q of standing()) { usePlayer(q); const n = dist2(e.p, pos); if (n < 1.3 || n < 11 && P.light && P.flashFail <= 0 && facing(e.p) > 0.96 && world.clear(e.p.x, e.p.z, pos.x, pos.z)) { const a = Math.atan2(pos.x - e.p.x, pos.z - e.p.z) - e.yaw; e.turn = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(e.turn) < 0.4) e.turn = 0.4; e.state = 'turn'; e.t = 0; e.who = P; e.from = { x: pos.x, z: pos.z }; if (e.sound) audio.fade(e.sound.g, 0, 0.04); audio.hush(4.5); break; } }
+        usePlayer(me);
+    } else if (e.state === 'turn') {
+        const out = () => audio.at(e.p.x, e.p.z, 1.1);
+        if (!e.crack && e.t > 0.5) { e.crack = true; for (let i = 0; i < 4; i++) audio.play('bones', { out: out(), vol: 1.2, rate: rand(1, 1.4), delay: i * 0.33 }); }
+        if (!e.croak && e.t > 1.9) { e.croak = true; const me = P; usePlayer(e.who); fright(46, 1.6); P.sanity = Math.max(1, P.sanity - 8); usePlayer(me); audio.play('creakDoor', { out: out(), vol: 0.9, rate: 0.6 }); audio.play('idle_grudge', { out: out(), vol: 1.4, rate: 1.35 })?.s.stop(audio.ctx.currentTime + 2.4); }
+        if (e.t > 4.4) {
+            e.state = 'flee'; e.t = 0; g.rotation.z = 0; audio.play('boyScream', { out: out(), vol: 1.7 });
+            const away = [...world.spots].filter(s => world.nearestCell(s.x, s.z) >= 0).sort((a, c) => dist2(c, e.from) - dist2(a, e.from)).slice(0, 12).sort((a, c) => dist2(a, e.p) - dist2(c, e.p))[0]; e.home = away; e.field = away && world.field(away.x, away.z);
+            for (const f of world.fixtures) if (!calm && !f.always && dist2(f, e.p) < 9) f.out = rand(0.3, 1);
+        }
+    } else {
+        const to = e.field && world.follow(e.field, e.p.x, e.p.z, 5) || e.home || e.p, dx = to.x - e.p.x, dz = to.z - e.p.z, l = Math.hypot(dx, dz) || 1, step = Math.min(l, 7.4 * dt);
+        e.p.x += dx / l * step; e.p.z += dz / l * step; world.push(e.p, 0.3); const a = Math.atan2(dx, dz) - g.rotation.y; g.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 14); e.run = (e.run || 0) + step * 5; const w = Math.sin(e.run); m.legL.rotation.x = w * 0.8; m.legR.rotation.x = -w * 0.8; m.armL.rotation.x = -w * 0.7; m.armR.rotation.x = w * 0.7; m.head.rotation.y *= Math.exp(-dt * 5); g.position.y = Math.abs(Math.cos(e.run)) * 0.03;
+        if ((e.foot = (e.foot || 0) + step) > 0.62) { e.foot = 0; audio.play('stepGoo', { out: audio.at(e.p.x, e.p.z, 0.1), vol: 1.1, rate: rand(1.3, 1.6) }); } // small bare wet feet
+        if (e.t > 6 || e.t > 0.7 && !world.clear(e.p.x, e.p.z, pos.x, pos.z) || l < 0.1) { e.state = 'gone'; g.visible = false; if (d < 25) after(1.2, () => audio.play('childLaugh', { out: audio.at(e.p.x, e.p.z, 1), vol: 0.8, rate: 0.85 })); }
+    }
+}
+// All profiles and paint coordinates are in mm. The face is measured from the eye line.
+const BOY = (() => {
+    const {PI,sin,cos,sqrt,abs,min,max,pow,exp} = Math, tau=2*PI;
+    const sat = x=>clamp(x,0,1), bell = x=>exp(-x*x);
+    const spot = (x,y,w,h)=>bell(x/w)*bell(y/h);
+    const palette={}, mats={}, V=THREE.Vector3;
+    const rgb=c=>typeof c==='number' ? palette[c] || (palette[c]=new THREE.Color(c).convertSRGBToLinear().toArray()) : c;
+    function mix(c,d,t) {
+        c=rgb(c); d=rgb(d);
+        return [lerp(c[0],d[0],t),lerp(c[1],d[1],t),lerp(c[2],d[2],t)];
+    }
+    function tint(c,t) {
+        c=rgb(c);
+        return [c[0]*t,c[1]*t,c[2]*t];
+    }
+    function material(name,roughness,extra) {
+        mats[name]=new THREE.MeshStandardMaterial(Object.assign({vertexColors:true,side:THREE.DoubleSide,roughness},extra));
+    }
+    const moving={morphTargets:true,morphNormals:true};
+    material('skin',.79,moving);
+    material('flesh',.79);
+    material('neck',.84,moving);
+    material('hair',.37,{metalness:.34});
+    material('eye',.22,{metalness:.93});
+    material('glint',.29,{emissive:0xb6d1db});
+    material('void',1,{...moving,metalness:1});
+    material('wet',.29,{...moving,metalness:.57});
+    material('enamel',.54,moving);
+    material('shirt',.98,moving);
+    material('cotton',.98);
+    material('stain',.55,{metalness:.74});
+    function sample(path,t) {
+        let f=sat(t)*(path.length-1), i=min(path.length-2,Math.floor(f));
+        f-=i;
+        const a=path[max(0,i-1)], b=path[i], c=path[i+1], d=path[min(path.length-1,i+2)];
+        return b.map((v,j)=>v+.5*f*(c[j]-a[j]+f*(2*a[j]-5*v+4*c[j]-d[j]+f*(3*(v-c[j])+d[j]-a[j]))));
+    }
+    const roots={g:[0,0,0],head:[0,896,12],armL:[-105,834,0],armR:[105,834,0],legL:[-54,509,0],legR:[54,509,0]};
+    let cache;
+    function bake() {
+        let seed=7302;
+        const rnd=(a=0,b=1)=>lerp(a,b,(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+        const batches={}, sides=[-1,1];
+        let B;
+        function use(part,mat) {
+            const key=part+mat;
+            B=batches[key] || (batches[key]={part,mat,p:[],c:[],f:[],targets:[]});
+        }
+        function put(x,y,z,c,...ends) {
+            const dy=B.part==='head'?104:0;
+            B.p.push(x,y+dy,z);
+            c=rgb(c);
+            B.c.push(c[0],c[1],c[2]);
+            for(let j=0;j<ends.length;j++) {
+                const p=ends[j];
+                (B.targets[j]||(B.targets[j]=[])).push(p[0],p[1]+dy,p[2]);
+            }
+        }
+        function grid(n,m,loop,draw,flip=false,skip) {
+            const stride=loop?n:n+1, start=B.p.length/3;
+            for(let j=0;j<=m;j++) for(let i=0;i<stride;i++) {
+                draw(i/n,j/m,i,j);
+                if(j===m||i===n||skip&&skip(i,j)) continue;
+                const a=start+j*stride+i,b=a+1-(i===stride-1?stride:0);
+                if(flip) B.f.push(a,a+stride,b,b,a+stride,b+stride);
+                else B.f.push(a,b,a+stride,b,b+stride,a+stride);
+            }
+        }
+        function orb(x,y,z,w,h,d,c,n=10,m=6,tilt=0) {
+            grid(n,m,true,(u,v)=>{
+                const a=tau*u,b=PI*(v-.5),l=sin(a)*cos(b),r=cos(a)*cos(b);
+                put(x+w*l,y+h*sin(b)+l*tilt,z+d*r,typeof c==='function'?c(l,sin(b),r):c);
+            });
+        }
+        function tube(path,c,n=7,m=path.length*2) {
+            const A=new V(1,0,0),D=new V(),S=new V();
+            let p;
+            grid(n,m,true,(u,t,i)=>{
+                if(!i) {
+                    p=sample(path,t);
+                    const a=sample(path,t-.002),b=sample(path,t+.002);
+                    D.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();
+                    if(abs(A.dot(D))>.999) A.set(0,0,1);
+                    S.crossVectors(A,D).normalize();
+                    A.crossVectors(D,S).normalize();
+                }
+                const l=sin(tau*u)*p[3],r=cos(tau*u)*(p[4]??p[3]);
+                put(p[0]+l*A.x+r*S.x,p[1]+l*A.y+r*S.y,p[2]+l*A.z+r*S.z,typeof c==='function'?c(t,u):c);
+            },true);
+        }
+
+        // Cross sections of the skull, from the chin up to the crown.
+        const skull=[[-96,0,66,66],[-93,18,49,79],[-88,32,29,84],[-80,43,8,87],
+            [-70,53,-11,88],[-54,61,-32,90],[-40,66,-54,90],[-28,69,-72,89],
+            [-14,73,-88,88],[0,75,-96,87],[17,76,-100,91],[35,78,-101,91],
+            [55,78,-97,87],[76,72,-86,77],[92,61,-69,63],[103,42,-49,44],[110,0,-6,-6]];
+        function section(y) {
+            let i=0;
+            while(i<skull.length-2 && skull[i+1][0]<y) i++;
+            return sample(skull,(i+sat((y-skull[i][0])/(skull[i+1][0]-skull[i][0])))/(skull.length-1));
+        }
+        function relief(x,y) {
+            const l=abs(x),e=l-32;
+            let z= -12*spot(e,y,23,16) + 4.3*spot(e,y-15-.05*e,25,7);
+            z+=5*spot(l-43,y+18,18,12)-7*spot(l-43,y+43,12,16);
+            z+=11*spot(x,y+9,7.5,21)+17*spot(x,y+23,8,7)+10*spot(l-10,y+25,4.8,5);
+            z-=3*spot(l-7,y+29,3,2.5);
+            z+=2*spot(l-4,y+36,2,7)-2.4*spot(l-16+.5*(y+28),y+38,3,11);
+            z+=3*spot(x,y+46,22,10)-2*spot(x,y+64,20,5)+2*spot(x,y+78,20,9);
+            return z;
+        }
+        function depth(x,y,r=section(y)) {
+            const p=sat(abs(x)/max(.01,r[1])), c=sqrt(1-p*p);
+            const front=lerp((r[2]+r[3])/2,r[3],c);
+            return front+smooth(-85,-24,y)*c*p*p*22+relief(x,y)*smooth(0,.55,c);
+        }
+        function pallor(x,y,z) {
+            const e=abs(x)-32,g=noise3(.068*x,.085*y,.08*z), grain=rnd(.91,1.05);
+            let c=mix(0x9ca5a4,0xf3eee0,.23+.69*g);
+            if(z>24) {
+                const d=Math.hypot(e/23,(y+3+.025*e)/18)+.39*(g-.5);
+                c=mix(c,0x655968,.97*smooth(1.85,.7,d));
+                c=mix(c,0x1a1720,smooth(1.03,.48,d));
+                c=mix(c,0x716775,.78*spot(abs(x)-42,y+42,13,18));
+                c=mix(c,0x605862,.48*spot(abs(x)-12,y+22,4.5,7));
+                c=mix(c,0x827578,.85*spot(x,y+30,16,5));
+                c=mix(c,0x53484b,.8*spot(abs(x)-8,y+29,5,2));
+                c=mix(c,0x6a6668,.5*smooth(19,43,y+g*7));
+            }
+            return tint(c,grain*(.32+.31*smooth(-5,79,z)));
+        }
+        const angle=1.01;
+        function skullPoint(a,y,r=section(y)) {
+            const x=r[1]*sin(a),ct=cos(a);
+            const z=ct>0?depth(x,y,r):lerp((r[2]+r[3])/2,r[2],-ct);
+            const w=smooth(-28,-80,y)*smooth(-.2,.77,ct);
+            return [[x,y,z],[x*(1+w*.055),y-145*w,z+w*(42+8*ct)]];
+        }
+        const rows=[-96,-93,-90,-86,-83];
+        for(let i=0;i<=18;i++) rows.push(lerp(-80,-28,i/18));
+        rows.push(-26,-24,-22,-20,-18,-16,-14,-12,-10,-8,-6,-4,-2,0,2,4,6,8,10,13,16,20,25,32,41,52,65,77,87,95,102,107,110);
+        const arcs=[];
+        for(let i=0;i<28;i++) arcs.push(lerp(-angle,angle,i/28)-.105*sin(tau*(i/28-.5)));
+        for(let i=0;i<32;i++) arcs.push(lerp(angle,tau-angle,i/32));
+        use('head','skin');
+        let row;
+        grid(arcs.length,rows.length-1,true,(u,v,i,j)=>{
+            if(!i) row=section(rows[j]);
+            const [p,q]=skullPoint(arcs[i],rows[j],row);
+            put(...p,pallor(...p),q);
+        },false,(i,j)=>i<28&&j>=5&&j<23);
+
+        // The lip and the outer jaw share a ring. Trace the rim clockwise from upper left.
+        const rim=[];
+        function spoke(i,j,b) {
+            const a=arcs[i], y=rows[j],outer=skullPoint(a,y);
+            const s=sin(b),c=cos(b),l=abs(s);
+            const shut=[20*s,-49+.68*c-1.5*l*l+.45*sin(s*6)-.48*bell(s*5),94-4*l*l];
+            const open=[39*s*(1+.14*c)+1.35*(1-c)+.9*sin(7*b),-119+80*c+2*s,97-10*l*l+43*pow(.5-.5*c,2)+2*s];
+            rim.push({outer,shut,open,s,c});
+        }
+        for(let i=0;i<28;i++) spoke(i,23,lerp(-1.06,1.06,i/28));
+        for(let i=0;i<18;i++) spoke(28,23-i,lerp(1.06,PI-1.06,i/18));
+        for(let i=0;i<28;i++) spoke(28-i,5,lerp(PI-1.06,PI+1.06,i/28));
+        for(let i=0;i<18;i++) spoke(0,5+i,lerp(PI+1.06,tau-1.06,i/18));
+        const steps=[0,.035,.085,.15,.22,.31,.41,.52,.64,.76,.88,1];
+        function ink(x,y) {
+            const h=-y-49;
+            let f=0;
+            for(const [p,w,k] of [[-16,2.1,25],[-11,3.6,51],[-4,1.6,34],[4,2.8,51],[14,1.2,39],[19,1.3,14]]) {
+                f=max(f,bell((x-p-sin(h*.21+p)*.82)/(w*(1.5-.93*sat(h/k))))*smooth(k,k-6,h));
+            }
+            return f*smooth(-1,3,h);
+        }
+        grid(rim.length,steps.length-1,true,(u,v,i,j)=>{
+            const {shut,open,outer,s,c}=rim[i],t=steps[j],l=abs(s);
+            const x=lerp(shut[0],outer[0][0],t),y=lerp(shut[1],outer[0][1],t);
+            const roll=(2.95*bell((t-.115)/.095)-1.1*bell((t-.27)/.09))*smooth(0,.05,t);
+            const z=lerp(shut[2],depth(x,y),smooth(0,.43,t))+roll*(1-.73*l*l)-1.25*spot(x,y+44,2,3);
+            const q=open.map((p,k)=>lerp(p,outer[1][k],t));
+            q[2]+=roll+sin(PI*t)*(sin(s*32+c*11)*1.4*l-6*bell((t-.63)/.3)*l);
+            const taut=bell((t-.44)/.31)*l*l;
+            let col=mix(0x483d46,pallor(x,y,z),smooth(.07,.36,t));
+            col=tint(col,1-.35*taut+.17*taut*sin(s*32+c*11));
+            col=mix(col,0x130f16,smooth(.132,0,t));
+            col=mix(col,0x09080b,sat(ink(x,y)*1.38));
+            put(x,y,z,col,q);
+        });
+        use('head','void');
+        grid(rim.length,5,true,(u,t,i)=>{
+            const {shut,open}=rim[i];
+            const q=[open[0]*(1-t*t),lerp(open[1],-111,t*t),lerp(open[2],85,t)];
+            put(shut[0]*(1-t*t),lerp(shut[1],-49,t*t),shut[2]-t*22,0x040305,q);
+        },true);
+        use('head','wet');
+        // The tip curls back just inside the lower lip.
+        const tongue=[[-99,5,75,1],[-115,10,82,3],[-140,17,98,6],[-166,21,121,9],
+            [-181,19,138,8],[-186,14,144,6],[-188,8,146,4],[-188,0,145,0]];
+        grid(20,18,true,(u,v)=>{
+            const [y,w,z,d]=sample(tongue,v),s=sin(u*tau),c=cos(u*tau);
+            const groove=bell(6*s)*smooth(.12,.47,v)*(1-v**6);
+            put(w*s*.65,-49,78,tint(0x17121a,.12+v*.62-.19*groove),
+                [w*s-4*sin(v*6-1),y+3.7*s+2*groove,z+d*c-2.4*groove+sin(s*9)*.74]);
+        });
+        // Roll the dark gum in behind the upper lip.
+        grid(32,5,false,(u,t)=>{
+            const a=(u-.5)*1.84,x=42*sin(a);
+            put(x*.48,-49,90,tint(0x120d12,t),[x,-120+80*cos(a)+t*6+sin(5*a)*.6,
+                96-10*sin(a)**2+2*sin(t*PI)+1.6*sin(a)-t*1.5]);
+        });
+        use('head','enamel');
+        for(const [x,len] of [[-26,6],[-17,7],[-6,9],[4,8],[15,5],[26,6]]) {
+            const top=-119+80*sqrt(1-(x/42)**2)+x*.05;
+            grid(9,6,true,(u,t)=>{
+                const d=.98-.14*t-.83*smooth(.81,1,t),a=sin(u*tau)*d;
+                put(x*.4,-49,87,tint(0x403a39,.12+.71*t),[x+4.7*a,top+2-t*(len+2)-a*x*.059,95-9*(x/38)**2+2.6*cos(u*tau)*d+x*.04]);
+            },true);
+        }
+
+        for(const s of sides) {
+            use('head','eye');
+            const eyeY=s*.6;
+            function eyelid(sn,cs) {
+                return (cs>0?8.7+s*.54:7.2)*cs*(.56+.44*abs(cs))-.95*sn*sn+.7*sn;
+            }
+            grid(36,8,true,(u,t)=>{
+                const a=tau*u,l=sin(a),c=cos(a),x=l*16*t,h=eyelid(l,c)*t;
+                const z=71.3-x*.38+12.7*sqrt(sat(1-(x/17.4)**2-(h/11.6)**2));
+                put(s*(32+x),eyeY+h,z,0x030204);
+            },s<0);
+            use('head','glint');
+            orb(32*s+2.2,eyeY+1.9,83.81-s*.84,1,.92,.65,0xd3ecff,7,4);
+            use('head','flesh');
+            // Taut lids and a second crease below the eye.
+            grid(36,7,true,(u,t,i,j)=>{
+                const a=tau*u,cs=cos(a),sn=sin(a);
+                const h=eyelid(sn,cs),l=sn*16;
+                const x=s*(32+l+sn*t*9),y=eyeY+h+cs*t*(cs>0?10:13);
+                const z=71.3-l*.38+12.7*sqrt(sat(1-(l/17.4)**2-(h/11.6)**2));
+                const f=[0,1.05,.04,-1.3,.35,-.16,.24,-1.9][j]*abs(cs);
+                const base=depth(x,y);
+                const col=mix(j<2?0x190f15:0x352632,pallor(x,y,base),smooth(.24,.91,t));
+                put(x,y,j===0?z:lerp(z,base,smooth(0,.78,t))+f,
+                    tint(col,(.79+.36*sin(a*6+1)*sin(t*3))*(j===3?.53:1)));
+            },s<0);
+            orb(s*7.7,-28,depth(8,-28)+1.2,3.3,1.6,1.85,0x30282b,10,6,s*.5);
+            orb(s*73,-11,-2,11,23,14,(a,b,c)=>mix(0x706263,0xb1a59f,.4+.42*b),12,9,s*4);
+            orb(s*81,-10,0,4,14,9,0x655458);
+            tube([[s*79,-24,6,1],[s*85,-13,6,2],[s*86,1,1,3],[s*82,5,-7,3],[s*79,-6,-12,3],[s*77,-23,-9,1]],0xb0a39a,6,13);
+            tube([[s*82,-21,4,.3],[s*85,-13,-4,2],[s*85,-5,-3,1.7],[s*84,0,2,.5]],0x948783,5,9);
+            // Small capillaries at the temples and below the orbits.
+            function vein(path,w) {
+                grid(1,path.length*4,false,(u,t)=>{
+                    const [a,y]=sample(path,t),x=s*(a+(u-.5)*w*(1-t*.83)+.42*sin(t*31+s));
+                    const z=depth(x,y);
+                    put(x,y,z+.55,mix(pallor(x,y,z),0x364765,.76-.31*t));
+                });
+            }
+            vein([[54,5],[58,9],[57,15],[61,19],[60,27],[55,33]],1.2);
+            vein([[57,15],[51,16],[48,19],[40,20]],.74);
+            vein([[44,-11],[46,-17],[43,-22],[45,-24],[43,-28]],1.35);
+            vein([[46,-17],[51,-18],[54,-22]],.74);
+            vein([[24,-13],[22,-19],[24,-21],[21,-24],[20,-27]],.83);
+            vein([[29,32],[31,26],[27,21],[29,17]],.82);
+        }
+        use('head','hair');
+        function lock(a,t,add,cut) {
+            const c=cos(a);
+            const end=lerp(-46,34,smooth(-.42,.66,c))+5*sin(4*a)+4.5*sin(9*a)+2*sin(16*a)+cut;
+            const b=t*Math.acos((end-17)/101);
+            const y=17+101*cos(b),r=section(min(110,max(-37,y-8*smooth(0,88,y))));
+            const f=smooth(118,111,y),w=r[1]+(5+add)*f;
+            const z=(r[2]+r[3])*.5+((r[3]-r[2])*.5+(5+add)*f)*c+19*(1-c*c)*max(0,c);
+            return [w*sin(a)+5*(1-t),y,z-4*bell((y+39)/36)+.34*sin(26*a)];
+        }
+        grid(64,18,true,(u,t,i)=>{
+            const a=u*tau+.39*(1-t);
+            put(...lock(a,t,1.1*sin(32*a),sin(i*53)*3),tint(0x181615,rnd(.32,1.22)));
+        });
+        for(let i=0;i<108;i++) {
+            const a=i*2.39996,start=rnd(.08,.58),end=rnd(-18,3),thick=rnd(1.3,3.8);
+            const width=rnd(.01,.067),drift=rnd(.05,.61),col=tint(0x241f1d,rnd(.31,1.4));
+            grid(2,9,false,(u,v)=>{
+                const t=lerp(start,1,v),l=(u-.5)*2;
+                const b=a+drift*(1-t)+l*width*(1-.88*v**5)+.04*sin(t*6+a*3);
+                put(...lock(b,t,thick*(1-l*l*.53)+1.25*sin(v*PI),end+abs(l)*2),tint(col,1-.6*abs(l)));
+            },true);
+        }
+        for(let i=0;i<125;i++) {
+            const a=rnd(-2.56,2.56),end=rnd(-23,2),drift=rnd(-.12,.46);
+            const w=rnd(.0025,.012),col=tint(0x211e1d,rnd(.35,1.7)),start=rnd(.24,.78);
+            grid(1,8,false,(u,v)=>{
+                const t=lerp(start,1,v),b=a+(u-.5)*w*(1-v*v)+drift*(1-t)+.036*sin(t*9+a);
+                put(...lock(b,t,3.8+.67*sin(v*8),end),col);
+            });
+        }
+        // The base stays tucked into the collar while the upper folds twist.
+        use('g','neck');
+        grid(32,16,true,(u,v)=>{
+            const a=tau*u,y=855+100*v,f=sin(39*v+2*sin(2*a)+a*3);
+            const r=38+10*(v-.5)**2+1.8*f+2*sin(a*6+v*4);
+            const twist=.97*smooth(.19,.96,v);
+            const turn=b=>[sin(b)*r,y+1.8*f*twist,10+cos(b)*r];
+            put(sin(a)*r,y,10+cos(a)*r,tint(0x696264,.33+.15*f+.12*sin(a*6+v*4)),
+                turn(a+twist),turn(a-twist));
+        });
+
+
+        // Folds radiate from the collar and straighten towards the soaked edge.
+        const gown=[[181,138,101,0],[186,139,102,0],[195,137,100,0],[243,135,97,-1],
+            [341,131,92,-3],[476,127,88,-4],[620,120,83,-5],[734,113,78,-6],
+            [791,115,77,-7],[827,123,70,-6],[846,116,64,-4],[858,98,57,-1],
+            [868,69,49,4],[874,44,40,8],[863,30,28,10]];
+        function cotton(x,y,z,fold,damp=0) {
+            const stain=noise3(x*.019,y*.012,z*.021), grit=noise3(x*.081,y*.074,z*.07);
+            const dirt=smooth(.46,.76,.62*stain+.38*grit);
+            let c=mix(0xc3bfaf,0x665942,dirt);
+            c=mix(c,0x211f1e,damp);
+            return tint(c,(.62+fold*.235)*rnd(.72,1.1)*(.61+.57*grit));
+        }
+        function cloth(a,t,p=sample(gown,t)) {
+            const [y,w,d,z]=p,s=sin(a),c=cos(a);
+            const b=a+.039*sin(y*.011+3*a)+.09*sin(2*a+y*.003);
+            const f=.55*sin(13*b)+.41*sin(19*b+2.1)+.38*sin(8*b+.6)+.21*sin(27*b+y*.009);
+            const h=smooth(460,175,y),top=smooth(740,880,y);
+            const drape=f*(5+4*h-3*top)+4*sin(6*a+y*.024)*top+2*sin(3*a+y*.035)+3*sin(y*.086+4*sin(a*3))*bell((y-776)/67)+1.2*sin(26*b+2*sin(9*b));
+            const hem=h*(6*sin(5*a)+4*sin(12*b)+9*s);
+            return [s*(w+drape),y+hem,z+c*(d+drape),f];
+        }
+        function walk(x,y,z,c,sign) {
+            const r=max(0,530-y),w=r*smooth(0,181,r);
+            const k=pow(smooth(-.07,.88,c*sign),.71);
+            return [x*(1+w*.00033),y+w*(.06+.307*k),z+sign*w*.708*k];
+        }
+        use('g','shirt');
+        grid(78,52,true,(u,t,i,j)=>{
+            if(!i) row=sample(gown,t);
+            const a=tau*u,c=cos(a),[x,y,z,f]=cloth(a,t,row);
+            const d=noise3(x*.033,y*.016,z*.04);
+            let col=cotton(x,y,z,f,smooth(303,202,y+94*(d-.49)));
+            col=tint(col,(1-.45*smooth(776,875,y))*(1-.53*abs(sin(a))**6*smooth(350,690,y))*(j===2?.42:j===3?1.14:1));
+            if(c>0) {
+                const stain=bell((x+8*sin(y*.021))/(17+24*d))*smooth(513,801,y+d*68);
+                col=mix(col,0x171514,sat(stain*1.61));
+            }
+            put(x,y,z,col,walk(x,y,z,c,1),walk(x,y,z,c,-1));
+        },true);
+        // A folded band around the neck, two turned-down points and a narrow placket.
+        use('g','cotton');
+        grid(38,6,true,(u,t)=>{
+            const a=tau*u,w=45+16*t+sin(a*8+2*t)*1.85;
+            put(w*sin(a),889-28*t-5*cos(a)+sin(a*9),9+(w-2)*cos(a),
+                tint(0xada699,(.47+.22*t+.14*sin(a*11))*(t===0?.43:1)*(1-.97*smooth(.83,1,cos(a)))));
+        });
+        for(const s of sides) {
+            grid(15,10,false,(u,t)=>{
+                const a=s*(.035+1.6*u+.14*t),r=46+t*(30-8*u)+2*sin(7*u+4*t);
+                const y=885+3*s-30*t+u*7-18*t*bell((u-.22)*6)-5*sin(PI*t+u*8);
+                const edge=min(1-t,u,1-u);
+                put(r*sin(a),y,10+r*cos(a)+4*sin(t*PI)+4*t,
+                    tint(0xb4ae9c,(.59+.22*cos(u*9+t*5))*(.06+.94*smooth(.04,.36,u+.035*sin(t*10)))*(edge<.02?.62:1)*rnd(.79,1.13)));
+            });
+        }
+        grid(4,20,false,(u,v)=>{
+            const x=14*(u-.5),[a,y,z]=cloth(x/120,.53+.36*v);
+            put(a,y,z+2+sin(u*PI),tint(0x28221f,.3+.57*u));
+        });
+        for(const t of [.58,.654,.745]) {
+            const [x,y,z]=cloth(0,t);
+            orb(x,y,z+4,4.2,4.2,1.8,0x39342c,8,4);
+        }
+        use('g','stain');
+        for(let j=0;j<14;j++) {
+            const a=rnd(-.26,.22),end=rnd(.4,.69),w=rnd(.006,.057);
+            grid(2,22,false,(u,v)=>{
+                const b=a+(u-.5)*w*(1-v**4)+.035*sin(j+v*9)+.012*sin(v*28);
+                const [x,y,z]=cloth(b,lerp(.9,end,v));
+                put(x,y,z+2.1,tint(0x080708,.8+.44*v));
+            });
+        }
+
+        for(const s of sides) {
+            const name=s<0?'L':'R';
+            use('arm'+name,'cotton');
+            const sleeve=[[-344,29,28,45,23],[-340,30,29,45,22],[-321,29,28,45,19],
+                [-318,34,34,45,19],[-304,37,36,45,17],[-260,35,38,44,7],
+                [-208,37,40,41,-5],[-181,39,39,40,-11],[-159,39,43,38,-10],
+                [-113,39,43,35,-6],[-65,41,46,28,-3],[-30,44,48,19,-2],
+                [-5,45,49,10,0],[14,36,40,3,0],[21,25,30,-4,0],[24,0,0,-13,0]];
+            grid(24,36,true,(u,t,i)=>{
+                if(!i) row=sample(sleeve,t);
+                const [y,w,d,x,z]=row,a=u*tau;
+                const r=sin(a*6+y*.04+s*.58)+.6*sin(a*10+t*7)+1.5*sin(y*.23+sin(a)*3)*bell((y+186)/46);
+                const f=r*(1.58+1.6*bell((y+300)/28))*smooth(24,0,y);
+                const X=s*(x+sin(a)*(w+f)),Y=y+3*cos(a*3+y*.05)+4*sin(t*15+s),Z=z+cos(a)*(d+f);
+                const c=cotton(X,Y,Z,r,smooth(-284,-349,Y)*.66);
+                put(X,Y,Z,tint(c,(.7+.35*sin(a))*(abs(y+321)<3||abs(y+340)<1?.43:1)));
+            },s<0);
+            use('arm'+name,'flesh');
+            const hand=(t,u)=>tint(mix(0xaaa99d,0x51484b,smooth(.22,.96,t)),rnd(.61,.9)*(.75-.21*cos(tau*u)));
+            tube([[s*45,-322,20,19,20],[s*46,-344,23,15,17],[s*48,-372,27,13,25],
+                [s*49,-391,29,10,26],[s*49,-400,29,6,19]],hand,12,10);
+            for(let i=0;i<4;i++) {
+                const z=11+i*12,len=[38,48,52,46][i],d=-394-len;
+                tube([[s*49,-388,z,6.6],[s*(49+i*.6),-406,z+i-2,5.7],
+                    [s*45,d+11,z+2*i-4,4.9],[s*(38+2*i),d,z+2*i-3,4.4],
+                    [s*(35+2*i),d-2,z+2*i-3,.2]],hand,7,10);
+            }
+            tube([[s*46,-364,40,9],[s*41,-378,54,8],[s*36,-395,59,6],[s*32,-402,57,4],[s*31,-404,56,.3]],hand,8,10);
+
+            use('leg'+name,'flesh');
+            const leg=[[34,22,26,-2],[56,19,23,-5],[79,18,20,-4],[126,22,24,-7],
+                [173,26,31,-10],[203,29,32,-9],[250,27,28,0],[326,22,23,0]];
+            function dirt(x,y,z) {
+                const d=noise3(x*.12,y*.1,z*.1);
+                return tint(mix(0x524843,0xa4a69d,smooth(-8,69,y+42*(d-.5))),
+                    rnd(.68,1.06)*(.43+.66*d)*(1-.79*smooth(134,191,y)));
+            }
+            grid(18,14,true,(u,t,i)=>{
+                if(!i) row=sample(leg,t);
+                const [y,w,h,z]=row,x=sin(tau*u)*w,l=z+cos(tau*u)*h;
+                put(x,y-509,l,dirt(x,y,l));
+            });
+            const foot=[[-38,0,29,29],[-34,18,8,45],[-20,24,1,58],[0,24,0,63],[26,22,5,52],
+                [49,27,3,40],[75,32,0,30],[91,32,1,24],[100,26,4,18],[103,0,10,10]];
+            grid(16,16,true,(u,t,i)=>{
+                if(!i) row=sample(foot,t);
+                const [z,w,lo,hi]=row,x=sin(tau*u)*w+s*.085*z,y=lerp(lo,hi,.5+.5*cos(tau*u));
+                put(x,max(0,y)-509,z,dirt(x,y,z));
+            });
+            for(let j=0;j<5;j++) {
+                const w=[9,7,6.6,6,5.5][j],x=s*(-15+13*j),z=109-1.36*j*j;
+                orb(x,w-509,z,w,w,17-j,(a,b,c)=>dirt(x+a*8,w+w*b,z+12*c),8,6);
+                orb(x,1.83*w-509,z+5,w*.65,1.4,w*.77,0x807465,6,4);
+            }
+        }
+
+
+        // Bake normals at both ends so animating the rig only changes weights.
+        return Object.values(batches).map(({part,mat,p,c,f,targets})=>{
+            const geo=new THREE.BufferGeometry();
+            const position=a=>new THREE.Float32BufferAttribute(a,3);
+            const scaled=a=>position(a.map(v=>v*.001));
+            geo.setIndex(f);
+            geo.setAttribute('color',position(c));
+            // A second open pose pulls the stretched jaw up and over the shoulder.
+            if(part==='head'&&targets.length) {
+                const turned=targets[0].slice();
+                for(let i=0;i<turned.length;i+=3) {
+                    const k=smooth(-3,-104,turned[i+1]);
+                    turned[i+1]+=k*49;
+                    turned[i+2]+=k*67;
+                }
+                targets.push(turned);
+            }
+            if(targets.length) {
+                geo.morphAttributes.position=targets.map(scaled);
+                geo.morphAttributes.normal=geo.morphAttributes.position.map(attr=>{
+                    geo.setAttribute('position',attr);
+                    geo.deleteAttribute('normal');
+                    geo.computeVertexNormals();
+                    return geo.attributes.normal;
+                });
+            }
+            geo.setAttribute('position',scaled(p));
+            geo.deleteAttribute('normal');
+            geo.computeVertexNormals();
+            return {part,mat,geo};
+        });
+    }
+    return function() {
+        const rig={}, mouth=[];
+        let hem,neck;
+        for(const part in roots) {
+            const group=rig[part]=new THREE.Group();
+            group.position.fromArray(roots[part]).multiplyScalar(.001);
+            if(part!=='g') rig.g.add(group);
+        }
+        for(const {part,mat,geo} of cache||(cache=bake())) {
+            const mesh=new THREE.Mesh(geo,mats[mat]);
+            mesh.castShadow=mat!=='glint';
+            rig[part].add(mesh);
+            if(mat==='shirt') hem=mesh.morphTargetInfluences;
+            else if(mat==='neck') neck=mesh.morphTargetInfluences;
+            else if(mesh.morphTargetInfluences) mouth.push(mesh.morphTargetInfluences);
+        }
+        const {g,head,legL,legR}=rig;
+        let gape=0, lastTurn=0;
+        function pose(turn) {
+            for(const weights of mouth) {
+                weights[0]=gape*(1-turn);
+                weights[1]=gape*turn;
+            }
+            lastTurn=turn;
+        }
+        const overShoulder=()=>smooth(.39,.96,abs(sin(head.rotation.y)));
+        g.updateMatrixWorld=function(force) {
+            const turn=overShoulder();
+            if(turn!==lastTurn) pose(turn);
+            neck[0]=sat(head.rotation.y/PI);
+            neck[1]=sat(-head.rotation.y/PI);
+            const a=legL.rotation.x,b=legR.rotation.x;
+            hem[0]=sat(-min(a,b)/.9);
+            hem[1]=sat(max(a,b)/.9);
+            THREE.Group.prototype.updateMatrixWorld.call(this,force);
+        };
+        rig.face=new V(0,.087,.088);
+        rig.setMouth=k=>{gape=sat(k); pose(overShoulder());};
+        return rig;
+    };
+})();
+function boyMesh() {
+    return BOY();
+}
 // ---------- The girl who looks round corners ----------
 // Seldom: a white face leans out from behind a wall and looks. Then she drops over backwards and is gone on hands and feet,
 // belly up, head hanging. Now and then she does not go away, she comes. A locker saves you, if you reach one
@@ -1729,6 +2298,117 @@ function updateGrudge(dt) {
 function waitForGrudge(dt) {
     if (escape || def().final || blackout > 0 || P.hidden || P.question || phantom?.mode || hunters.some(h => h.state === 'chase')) return;
     if ((grudge.wait -= dt) < 0 && !startPeep()) grudge.wait = 1.5;
+}
+// ---------- The gun ----------
+// You never see it: only a dot to aim with, a flash and a bang. It kills rats. It does not kill what is already dead
+let gun = null, gunSafe = null, gunFound = false; // gunSafe: what you had when this floor began, for TRY AGAIN
+const GUN_SAY = ['', 'one', 'two', 'three', 'four', 'five'];
+const gunHere = id => id === 'endless' || (typeof id === 'number' && id > 0 && !LEVELS[id].final); // never Underground: that floor stays simple
+function findGun() {
+    gunFound = true;
+    gun = { who: P.id, left: 6, wait: 0.6, flash: 0, fake: Math.random() < 0.2, told: {}, back: false }; // one time in five there never was a gun
+    audio.play('gunLoad', { vol: 0.8 }); readNote('6 BULLETS.\nMAKE THEM COUNT.\n\nIT WORKS. I TRYED IT ON A RAT.');
+    const r = world.rats?.find(r => !r.home); if (r) placeRat(r, 3, 7); // something to practise on
+    armed();
+}
+function armed() { const me = P; everyone.forEach(p => { p.ui.crosshair.classList.toggle('armed', Boolean(gun) && gun.who === p.id); }); document.body.classList.toggle('armed', Boolean(gun)); usePlayer(me); }
+function gunFrom(saved) { gun = saved ? { ...saved, wait: 0, flash: 0, told: { ...saved.told } } : null; armed(); }
+const gunTell = (key, text, ms = 2600) => { if (gun.told[key]) return; gun.told[key] = true; after(0.9, () => showToast(text, ms)); };
+function aimRay(far = 45) { // where the shot goes, and how far until a wall
+    const o = pos.clone(), d = camera.getWorldDirection(new THREE.Vector3()); let end = far;
+    for (let t = 0.4; t < far; t += 0.2) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (y < 0 || y > (world.ceiling || 9) || !world.clear(o.x, o.z, x, z)) { end = t; break; } }
+    return { o, d, end };
+}
+function rayNear({ o, d, end }, x, y, z, r) { // how far along the ray it passes this ball, or nothing
+    const t = (x - o.x) * d.x + (y - o.y) * d.y + (z - o.z) * d.z; if (t < 0.2 || t > end + 0.5) return Infinity;
+    return Math.hypot(o.x + d.x * t - x, o.y + d.y * t - y, o.z + d.z * t - z) < r + t * 0.006 ? t : Infinity;
+}
+function rayBody(ray, p, tall = 1.95, wide = 0.45) { // something standing up
+    const { o, d, end } = ray, flat = Math.hypot(d.x, d.z) || 1e-6, t = ((p.x - o.x) * d.x + (p.z - o.z) * d.z) / (flat * flat), y = o.y + d.y * t;
+    return t > 0.2 && t < end + 0.4 && y > -0.1 && y < tall && Math.hypot(o.x + d.x * t - p.x, o.z + d.z * t - p.z) < wide ? t : Infinity;
+}
+function rayPipe(ray, [a, b, r]) { // the closest the shot comes to a pipe
+    const u = new THREE.Vector3().subVectors(b, a), w = new THREE.Vector3().subVectors(ray.o, a), A = u.dot(u), B = u.dot(ray.d), C = u.dot(w), D = ray.d.dot(w), q = A - B * B, s = clamp(q < 1e-5 ? 0 : (C - B * D) / q, 0, 1), on = a.clone().addScaledVector(u, s), t = on.clone().sub(ray.o).dot(ray.d);
+    return t > 0.4 && t < ray.end + 0.6 && ray.o.clone().addScaledVector(ray.d, t).distanceTo(on) < r + 0.05 ? [t, on] : [Infinity];
+}
+function gunTarget() {
+    const ray = aimRay(), hits = [], add = (t, what, thing, at) => { if (t < Infinity) hits.push({ t, what, thing, at }); };
+    for (const r of world.rats || []) if (r.g.visible) add(rayNear(ray, r.p.x, r.p.y + 0.06, r.p.z, 0.17), 'rat', r);
+    for (const d of world.strays || []) if (d.g.visible && ['wait', 'friend', 'afraid'].includes(d.state)) add(rayNear(ray, d.x, 0.24, d.z, 0.27), 'stray', d);
+    for (const h of hunters) if (!h.busy && h.grace <= 0) add(rayBody(ray, h.p), 'ghost', h);
+    if (grudge?.mode && grudge.mode !== 'kill') add(rayBody(ray, grudge.p), 'her', grudge);
+    if (phantom?.mode === 'stand' || phantom?.mode === 'behind') add(rayBody(ray, phantom.body.group.position), 'phantom', phantom);
+    if (world.eater?.body.group.visible) add(rayBody(ray, world.eater.p, 1.3, 0.7), 'eater', world.eater);
+    for (const u of world.usables) if (u.box && !u.open) add(rayNear(ray, u.at.x, 0.3, u.at.z, 0.34), 'lock', u);
+    for (const f of world.fixtures) if (f.mode !== 'dead' && f.level > 0.05) add(rayNear(ray, f.x, f.y, f.z, def().final ? 0.5 : 0.4), 'lamp', f);
+    for (const p of world.pipes) { const [t, at] = rayPipe(ray, p); add(t, 'pipe', p, at); }
+    return { ray, hit: hits.sort((a, b) => a.t - b.t)[0] };
+}
+function shoot() {
+    if (!gun || gun.who !== P.id || P.hidden || P.noteOpen || P.question || gun.wait > 0) return;
+    gun.wait = 0.42;
+    if (hushed || strayBusy()) { audio.play('gunLoad', { vol: 0.4, rate: 1.5, wet: 0 }); return; } // it will not fire in there
+    if (gun.fake && (P.sanity < 45 || gun.left <= 3)) { // it was never there
+        gun = null; armed(); audio.hush(3); audio.play('tick', { vol: 0.9, wet: 0 }); audio.play('childBang', { vol: 1, delay: 0.75, wet: 0.3 }); after(1.5, () => showToast('YOU ARE HOLDING NOTHING', 3200, true)); P.sanity = Math.max(1, P.sanity - 8); return;
+    }
+    if (!gun.left) { audio.play('tick', { vol: 0.8, wet: 0.2 }); return; }
+    const { ray, hit } = gunTarget(), at = hit ? ray.o.clone().addScaledVector(ray.d, hit.t) : null;
+    gun.left--; gun.flash = 0.13; gun.triple = null;
+    audio.play('gunshot', { vol: 1.2, rate: rand(0.95, 1.05), wet: 0.9 }); audio.deafen(1.4);
+    if (!calm) P.shake = Math.max(P.shake, 0.5); P.pitch = Math.min(1.4, P.pitch + 0.035); P.bpm = Math.min(188, P.bpm + 18);
+    if (hit?.what === 'pipe') { // the one clever use: the noise is over there
+        const p = hit.at; audio.play('clang', { out: audio.at(p.x, p.z, p.y), vol: 1.6, rate: rand(0.85, 1.15) }); makeNoise(p.x, p.z, 60); gunTell('pipe', 'THE PIPE RINGS. THEY GO TO THE SOUND, NOT TO YOU');
+    } else { makeNoise(pos.x, pos.z, 60); if (hit?.what !== 'ghost') gunTell('loud', 'EVERYTHING ON THIS FLOOR HEARD THAT'); }
+    // The flash shows what is really there: one, with two more beside it
+    const near = hit?.what === 'ghost' ? hit.thing : hunters.filter(h => !h.busy && h.grace <= 0 && h.role !== 'runner' && dist2(h.p, pos) < 13 && facing(h.p) > 0.7 && sees(h.p, pos))[0];
+    if (near) {
+        const s = { x: -(near.p.z - pos.z), z: near.p.x - pos.x }, l = Math.hypot(s.x, s.z) || 1; gun.triple = { h: near, extra: [] }; near.body.group.visible = true;
+        for (const [b, k] of [[phantom && !phantom.mode ? phantom.body : null, 1.1], [grudge && !grudge.mode ? grudge.body : null, -1.2]]) if (b) { const x = near.p.x + s.x / l * k, z = near.p.z + s.z / l * k; if (world.blocked(x, z, 0.3)) continue; b.group.position.set(x, 0, z); b.group.rotation.set(0, Math.atan2(pos.x - x, pos.z - z), 0); b.group.visible = true; gun.triple.extra.push(b); }
+    }
+    if (hit) gunHit(hit, at);
+    // Someone is counting
+    const left = gun.left, side = pick([-1, 1]); after(hit?.what === 'ghost' ? 2.6 : 1.3, () => left ? audio.ear(GUN_SAY[left], side, 0.8, 0) : audio.ear('childLaugh', side, 0.6, 0));
+}
+function gunHit({ what, thing }, at) {
+    if (what === 'rat') {
+        world.rats = world.rats.filter(r => r !== thing); thing.g.rotation.set(0, thing.yaw, 1.5); thing.p.y = thing.home ? thing.p.y : 0.03; thing.g.scale.set(1.15, 0.6, 1.1);
+        const m = world.add(new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75).rotateX(-Math.PI / 2), rawMats().blood)); m.position.set(thing.p.x, thing.p.y - 0.015, thing.p.z); m.rotation.y = rand(0, 6);
+        audio.play('squeak', { out: audio.at(thing.p.x, thing.p.z, 0.1), vol: 0.9, rate: 0.7 }); audio.play('stepGoo', { out: audio.at(thing.p.x, thing.p.z, 0.1), vol: 1.6 }); addScore(20);
+        if (Math.random() < 0.4) after(0.5, () => { addCoins(1); showToast('IT HAD EATEN A COIN. +1', 1800); }); else gunTell('rat', 'ONE SHOT. THIS GUN WORKS');
+    } else if (what === 'stray') {
+        if (thing.bad) { // it only smiles
+            thing.good.g.visible = false; thing.bad.g.visible = true; thing.bad.g.scale.setScalar(1); thing.bad.head.rotation.set(-0.25, 0, 0.5); thing.bad.jaw.rotation.set(0.3, 0, 0); audio.hush(2); audio.play('childLaugh', { out: audio.at(thing.x, thing.z, 0.3), vol: 1.1, rate: 0.7 });
+            after(1.1, () => { if (thing.state === 'wait') { thing.good.g.visible = true; thing.bad.g.visible = false; thing.bad.g.scale.setScalar(thing.kind === 'cat' ? 1.75 : 1.45); } }); return;
+        }
+        // The shot goes wide. It runs, and the others heard
+        audio.play(CRY[thing.kind].sad, { out: audio.at(thing.x, thing.z, 0.3), vol: 1.5, rate: 1.4 }); P.sanity = Math.max(1, P.sanity - 50); P.flashFail = Math.max(P.flashFail, 0.7); thing.state = 'gone'; after(0.15, () => { thing.g.visible = false; });
+        for (const d of world.strays) if (d.state === 'wait' && !d.bad) d.state = 'afraid'; after(1.2, () => showToast('IT TRUSTED YOU. SANITY -50%', 3200, true));
+    } else if (what === 'lock') { const key = bag.key; bag.key = true; audio.play('clang', { out: audio.at(at.x, at.z, 0.4), vol: 1, rate: 1.7 }); openBox(thing); bag.key = key; }
+    else if (what === 'lamp') {
+        thing.mode = 'dead'; thing.level = 0; audio.play('lampPop', { out: audio.at(thing.x, thing.z, thing.y), vol: 1.5 });
+        if (def().final) { blackout = 5; for (const h of hunters) h.lost = 4; after(0.5, () => showToast('THE LIGHTS GO OUT. THEY CANNOT FIND YOU. RUN', 2600)); }
+    } else if (what === 'ghost') {
+        if (thing.role === 'runner') { audio.play('childLaugh', { vol: 0.5, rate: 0.7 }); return; }
+        // It stops. It tilts its head. Then it comes
+        thing.shot = 1.5; thing.body.twitch = [0, 0.2, 1.1]; audio.hush(1.7); audio.play('bones', { out: audio.at(thing.p.x, thing.p.z, 1.6), vol: 1.3, rate: 0.7, delay: 0.5 });
+        if (!gun.back) { gun.back = true; const f = forward(), x = pos.x - f.x * 1.2, z = pos.z - f.z * 1.2; audio.play('casing', { out: audio.at(x, z, 0.1), vol: 1.5, delay: 0.95 }); after(3.6, () => audio.ear('youDropped', pick([-1, 1]), 0.9, 0)); }
+    } else if (what === 'her') { if (thing.mode === 'peep') { thing.hunt = true; thing.mode = 'drop'; thing.t = 0; audio.scream(thing.p.x, thing.p.z, 1.2, 'grudge'); } }
+    else if (what === 'phantom' || what === 'eater') audio.play('childLaugh', { out: audio.at(at.x, at.z, 1.5), vol: 1, rate: 0.75 });
+}
+function updateGun(dt) { // runs after the creatures have moved, for whoever holds it
+    if (!gun) return;
+    const me = P; usePlayer(everyone[gun.who]); gun.wait -= dt;
+    if (gun.flash > 0) {
+        gun.flash -= dt; const on = gun.flash > 0, f = forward();
+        P.glow = on ? { x: pos.x + f.x * 0.5, y: pos.y - 0.1, z: pos.z + f.z * 0.5, color: 0xffe0b0, range: 26, power: calm ? 1.2 : 2.6 } : null;
+        if (gun.triple) { gun.triple.h.body.group.visible = on; if (!on) { gun.triple.extra.forEach(b => { b.group.visible = false; }); gun.triple = null; } }
+    }
+    // Point it at a frightened animal, and it knows
+    if ((gun.look = (gun.look || 0) - dt) < 0 && P.state === 'up' && world.strays?.length) {
+        gun.look = 0.15; const ray = aimRay(9);
+        for (const d of world.strays) { const was = d.cower; d.cower = !d.bad && d.state !== 'gone' && gun.left > 0 && rayNear(ray, d.x, 0.24, d.z, 0.3) < Infinity; if (d.cower && !was && !(clock < d.cried)) { d.cried = clock + 4; audio.play(CRY[d.kind].sad, { out: audio.at(d.x, d.z, 0.3), vol: 1, rate: 1.35 }); } }
+    }
+    usePlayer(me);
 }
 // ---------- The hospital: wards, a wash room, an autopsy room and a morgue, and everything that rots in them ----------
 const fewer = matchMedia('(pointer: coarse)').matches ? 0.5 : 1; // phones get half the flies, maggots and rain
@@ -2154,7 +2834,7 @@ function makeSwarms(w) {
 }
 const swarmM = new THREE.Matrix4(), swarmE = new THREE.Euler(), swarmQ = new THREE.Quaternion(), swarmS = new THREE.Vector3(), swarmP = new THREE.Vector3();
 function updateSwarms(dt) {
-    const w = world; updateEater(dt); updateStrays(dt);
+    const w = world; updateEater(dt); updateStrays(dt); updateBoy(dt);
     for (const s of w.swings) { const near = Math.hypot(s.g.position.x - pos.x, s.g.position.z - pos.z) < 14; if (near) { s.g.rotation.z = Math.sin(clock * 1.7 + s.seed) * 0.07 + Math.sin(clock * 0.6 + s.seed) * 0.05; s.g.rotation.x = Math.sin(clock * 1.3 + s.seed * 2) * 0.06; } }
     for (const b of w.bodies) b.g.visible = Math.hypot(b.x - pos.x, b.z - pos.z) < 26;
     if (!w.flies) return;
@@ -3169,7 +3849,7 @@ function layStrays(w, start, n) {
         g.position.set(spot.x, 0, spot.z); g.rotation.y = Math.atan2(f.nx, f.nz) - side * 0.35; w.add(g);
         const d = { g, kind, good, bad, x: spot.x, z: spot.z, yaw: g.rotation.y, state: 'wait', t: rand(0, 9), look: 0, cry: rand(1, 5), barks: 0, out: at(1.1, 0) };
         w.strays.push(d);
-        w.usables.push({ x: d.out.x, z: d.out.z, hold: 1.5, noise: 0, soft: true, text: () => d.state === 'wait' && !escape ? `PET THE ${CRY[kind].name}` : null, use: () => { d.state = 'love'; d.t = 0; d.who = P; audio.play(CRY[kind].glad, { vol: 0.5, rate: kind === 'dog' ? 1.25 : 1 }); showToast('IT STOPS SHIVERING', 1500); } });
+        w.usables.push({ x: d.out.x, z: d.out.z, hold: 1.5, noise: 0, soft: true, text: () => d.state === 'afraid' ? 'IT IS AFRAID OF YOU NOW' : d.state === 'wait' && !escape ? `PET THE ${CRY[kind].name}` : null, use: () => { if (d.state !== 'wait') return; d.state = 'love'; d.t = 0; d.who = P; audio.play(CRY[kind].glad, { vol: 0.5, rate: kind === 'dog' ? 1.25 : 1 }); showToast('IT STOPS SHIVERING', 1500); } });
     }
     w.toSave = w.strays.filter(d => !d.bad).length;
 }
@@ -3189,9 +3869,11 @@ function updateStray(d, dt) {
         d.look += ((far < 5 ? 1 : 0) - d.look) * Math.min(1, dt * 3);
         a.g.position.x = shake; a.g.rotation.z = shake * 3 + loved * Math.sin(clock * (cat ? 2.2 : 9)) * (cat ? 0.03 : 0.04); a.g.scale.y = 1 + Math.sin(clock * (loved ? 4 : 9)) * 0.008;
         a.head.rotation.set((cat ? 0.3 : 0.36) - d.look * (cat ? 0.75 : 0.85) - loved * 0.1 + shake * 6, clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -0.8, 0.8) * d.look, Math.sin(clock * 0.9 + d.z) * 0.08 + loved * 0.2);
+        if (d.cower || d.state === 'afraid') { a.head.rotation.x = 0.55; a.g.scale.y = 0.86; a.g.position.x = Math.sin(clock * 81) * 0.006; }
         a.jaw.rotation.x = cat ? 0 : loved * (0.16 + 0.07 * Math.sin(clock * 17)); if (a.tail) a.tail.rotation.y = loved * Math.sin(clock * (cat ? 2 : 15)) * (cat ? 0.25 : 0.5) + shake * 9;
     }
     if (gameState !== 'playing' || phase !== 'play') return;
+    if (d.state === 'afraid') return;
     if (d.state === 'wait') {
         if ((d.cry -= dt) < 0) { d.cry = rand(4, 9); if (far < 17) audio.play(voice.sad, { out: audio.at(d.x, d.z, 0.3), vol: 1, rate: rand(0.95, 1.2) }); }
     } else if (d.state === 'friend') { // once you look away it goes to wait for you at the exit
@@ -3500,7 +4182,7 @@ class World {
         scene.add(this.group);
         this.batches = new Map();
         this.colliders = []; // solid boxes, seen from above: { minX, maxX, minZ, maxZ, tall }
-        this.fixtures = [];
+        this.fixtures = []; this.pipes = [];
         this.faces = [];     // free stretches of wall: { x, z, nx, nz }
         this.spots = [];     // open floor
         this.usables = [];
@@ -3533,6 +4215,7 @@ class World {
         if (solid) this.colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, tall: tall && !low, low, top: y + h / 2 });
     }
     pipe(ax, ay, az, bx, by, bz, r, mat = MAT.pipe) {
+        if (r >= 0.04) this.pipes.push([new THREE.Vector3(ax, ay, az), new THREE.Vector3(bx, by, bz), r]); // they ring when they are shot
         const a = new THREE.Vector3(ax, ay, az), dir = new THREE.Vector3(bx, by, bz).sub(a), len = dir.length();
         const geo = new THREE.CylinderGeometry(r, r, len, r < 0.025 ? 5 : 8);
         geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize())));
@@ -3759,7 +4442,7 @@ class World {
         const top = new THREE.Mesh(B(0.84, 0.1, 0.54), MAT.rustMetal); top.position.set(0, 0.05, 0.25); lid.add(top);
         this.piece(g, B(0.12, 0.15, 0.05), new THREE.MeshStandardMaterial({ color: 0xffc94a, emissive: 0x6a4708, roughness: 0.4 }), 0, 0.33, 0.27);
         this.solidOnFace(f, 0.32, 0.8, 0.5);
-        const u = { x: f.x + f.nx * 0.7, z: f.z + f.nz * 0.7, hold: 0, box: true, lid, text: () => u.open ? null : bag.key ? 'UNLOCK THE BOX' : 'LOCKED BOX — FIND THE SMALL KEY', use: () => openBox(u) };
+        const u = { x: f.x + f.nx * 0.7, z: f.z + f.nz * 0.7, hold: 0, box: true, at: { x: f.x + f.nx * 0.32, z: f.z + f.nz * 0.32 }, lid, text: () => u.open ? null : bag.key ? 'UNLOCK THE BOX' : 'LOCKED BOX — FIND THE SMALL KEY', use: () => openBox(u) };
         this.usables.push(u);
     }
     vending(f) {
@@ -4219,6 +4902,7 @@ function addCoins(n) { bag.coins = Math.min(999, bag.coins + n); addScore(n * 10
 const LOOT = ['key', 3, 2, 2, 1, 'battery', 'scare', 'empty'];
 function searchDrawer(u) {
     audio.play('drawer', { out: audio.at(u.x, u.z, 0.9), vol: 1 });
+    if (u.loot === 'gun') { findGun(); return; }
     if (u.loot === 'key') { bag.key = true; audio.pickup(false); showToast('A SMALL KEY. SOMETHING HERE IS LOCKED.', 2600); }
     else if (u.loot === 'battery') { if (!P.battery) P.light = true; P.battery = Math.min(100, P.battery + 33.4); audio.pickup(false); showToast('BATTERY +1 CELL'); }
     else if (u.loot === 'empty') showToast('EMPTY. SOMEONE WAS HERE FIRST.');
@@ -4352,6 +5036,13 @@ class Hunter {
     update(dt) {
         this.grace -= dt;
         if (this.busy) return;
+        if (this.lost > 0) { this.lost -= dt; this.threat = 'SEARCHING'; this.body.group.visible = false; return; } // somebody shot the lights out
+        if (this.shot > 0) { // and somebody shot this
+            this.shot -= dt; this.threat = 'IT IS LOOKING AT YOU'; this.body.group.visible = false; this.body.group.rotation.y = Math.atan2(pos.x - this.p.x, pos.z - this.p.z);
+            if (this.shot <= 0 && this.role !== 'still') { this.known = { x: pos.x, z: pos.z }; this.enter('chase'); this.timer = 4; this.fury = 5; audio.scream(this.p.x, this.p.z, 1.1, this.kind); }
+            return;
+        }
+        this.fury = Math.max(0, (this.fury || 0) - dt);
         const soft = ease();
         if (!this.awake && this.grace <= 0) { // it never starts hunting right on top of you
             if (def().pace && !escape && (this.late = (this.late || 0) + dt) < 30 && dist2(this.p, pos) < 18) this.grace = 0.01; else this.awake = true;
@@ -4421,7 +5112,7 @@ class Hunter {
         }
         const own = this.role === 'runner' ? null : this.ability(d, los, dt);
         if (own !== null) speed = own + (own ? bonus : 0);
-        if (this.state === 'chase') speed *= soft.speed;
+        if (this.state === 'chase') speed *= soft.speed * (this.fury > 0 ? 1.18 : 1);
         if (target && speed) moved = this.walkTo(target, speed, dt);
         const chasing = this.state === 'chase';
         this.threat = chasing ? 'HUNTED' : this.state === 'investigate' ? 'SEARCHING' : 'UNSEEN';
@@ -4767,6 +5458,7 @@ function buildLevel(id, tries = 0) {
     if (!d.endless) world.exit(d.final ? world.faces[0] : world.takeFace(outer));
     if (!d.final) {
         if (typeof id === 'number' && d.step !== 'water') layStrays(world, start, id === 0 ? 4 : 2);
+        if (d.step !== 'water' && Math.random() < 0.5) layBoy(world, start);
         if (typeof id === 'number' && !quietDone && d.step !== 'water' && Math.random() < 0.45) layQuiet(world, start);
         for (let i = 0; i < 9; i++) { const f = world.takeFace(farFrom(start, 4)); if (f) world.locker(f); }
         const spots = shuffle(world.spots.filter(s => dist2(s, start) > 9)).sort((a, b) => Boolean(a.always) - Boolean(b.always)); // these are taken from the end
@@ -4787,10 +5479,11 @@ function buildLevel(id, tries = 0) {
         for (let i = 0; i < (d.endless ? 3 : 1); i++) { const f = world.takeFace(farFrom(start, i ? 20 : 6)); if (f) world.vending(f); }
         const chest = world.takeFace(farFrom(start, 12));
         if (chest) world.lockedBox(chest);
-        for (const loot of LOOT) { const f = world.takeFace(farFrom(start, 5)); if (f) world.drawers(f, loot); } // the key goes first, so it always has a drawer
+        for (const loot of LOOT.map(l => l === 'empty' && gunHere(id) && !gunFound && (id !== 1 || Math.random() < 0.7) ? 'gun' : l)) { const f = world.takeFace(farFrom(start, 5)); if (f) world.drawers(f, loot); } // the key goes first, so it always has a drawer
         for (let i = 0; i < (d.mirrors || 0); i++) { const f = world.takeFace(farFrom(start, 5)); if (f) world.mirror(f); }
         [...d.scrawls, ...cast.filter(k => !d.kinds.includes(k)).map(k => GUESTS[k])].forEach((t, i) => { const f = world.takeFace(f => i ? true : dist2(f, start) < 14) || world.takeFace(); if (f) world.scrawl(f, t); });
         for (const lie of liesFor(cast.length ? cast : d.kinds)) { const f = world.takeFace(farFrom(start, 9)); if (f) world.scrawl(f, lie, ['12,6,8', '4,2,3', '24,10,12'], true); }
+        if (gunHere(id)) for (const [t, evil] of [['GUNS ONLEY MAKE THEM ANGRY'], ['SHOOT IT IN THE HED', true]]) { const f = world.takeFace(farFrom(start, 6)); if (f) evil ? world.scrawl(f, t, ['12,6,8', '4,2,3'], true) : world.scrawl(f, t); }
         if (!d.endless) d.notes.forEach((t, i) => { const f = world.takeFace(f => i ? true : dist2(f, start) < 16) || world.takeFace(); if (f) world.note(f, t); });
     }
     if (id !== 'title' && !d.final) world.cobwebs();
@@ -4837,6 +5530,7 @@ function spawnHunter(kind, role) {
 }
 
 function beginLevel(id) {
+    gunSafe = gun && { ...gun, told: { ...gun.told }, triple: null };
     audio.hushCaught();
     shade.visible = false;
     const d = id === 'endless' ? SECTORS : LEVELS[id];
@@ -4859,7 +5553,7 @@ function beginLevel(id) {
     const voices = [...kinds, ...guest].flatMap(k => ['scream_' + k, 'idle_' + k]);
     const must = ['room_' + d.bed.room, 'wind', 'step' + d.step[0].toUpperCase() + d.step.slice(1), 'heart', 'slamHit', 'stab', 'ringing', 'claw', 'crunch', ...voices];
     audio.prepare(must, 1);
-    audio.prepare([...(d.step === 'water' || d.final ? [] : ['whimper', 'meow', 'purr', 'snarl', 'bark', 'yowl']), 'blood', 'scream_grudge', 'flies', 'stepGoo', 'gnaw', ...(d.final ? ['thunder'] : []), 'locker', 'pickup', 'charge', 'riser', 'pant', 'gasp', 'earBreath', 'slamDoor', 'can', 'drum', 'tick', 'spiccato', 'brass', 'rising', 'cello', 'box', 'piano', 'pianoBack', 'choir', ...d.bed.far.map(q => q[0])], 2);
+    audio.prepare(['gunshot', 'gunLoad', 'casing', 'clang', 'childLaugh', 'childBang', 'youDropped', ...GUN_SAY.slice(1), ...(d.step === 'water' || d.final ? [] : ['pour', 'boyScream', 'whimper', 'meow', 'purr', 'snarl', 'bark', 'yowl']), 'blood', 'scream_grudge', 'flies', 'stepGoo', 'gnaw', ...(d.final ? ['thunder'] : []), 'locker', 'pickup', 'charge', 'riser', 'pant', 'gasp', 'earBreath', 'slamDoor', 'can', 'drum', 'tick', 'spiccato', 'brass', 'rising', 'cello', 'box', 'piano', 'pianoBack', 'choir', ...d.bed.far.map(q => q[0])], 2);
     audio.prepare(['scream_stalker', 'scream_mary', ...SOUND_NAMES.filter(n => !/^(scream|idle)_/.test(n))], 4);
     after(0.8, () => {
         buildLevel(id);
@@ -5162,12 +5856,13 @@ function updateHud() {
     ui['bag-bars-box'].hidden = !bag.bars; ui['bag-key'].hidden = !bag.key;
     ui['hud-score'].textContent = score ? `${score} PTS` : '';
     ui['hud-extra'].textContent = d.endless ? bloodMoon > 0 ? `BLOOD MOON ${Math.ceil(bloodMoon)}s` : `${hunters.length} MONSTERS` : world.toSave ? `STRAYS ${world.saved}/${world.toSave}` : '';
+    if (gun && gun.who === P.id) ui['hud-extra'].textContent += `${ui['hud-extra'].textContent ? ' · ' : ''}${gun.left ? `${gun.left} BULLET${gun.left > 1 ? 'S' : ''}` : 'EMPTY GUN'}`;
     ui['timer-hud'].textContent = fmt(d.endless ? levelTime : runTime);
-    const order = ['UNSEEN', 'SEARCHING', 'KEEP LOOKING', 'IT IS MOVING', 'HUNTED'];
+    const order = ['UNSEEN', 'SEARCHING', 'KEEP LOOKING', 'IT IS MOVING', 'IT IS LOOKING AT YOU', 'HUNTED'];
     const threat = P.hidden && !hunters.some(h => h.sawHide) ? 'HIDDEN' : order[Math.max(0, ...hunters.map(h => order.indexOf(h.threat)))];
     const level = Math.max(0, order.indexOf(threat));
     ui['hud-threat-text'].textContent = threat;
-    ui['hud-threat'].style.setProperty('--open', [0.06, 0.4, 0.6, 0.85, 1.1][level]);
+    ui['hud-threat'].style.setProperty('--open', [0.06, 0.4, 0.6, 0.85, 1.1, 1.1][level]);
     ui['hud-threat'].className = 'hud-threat' + (level > 2 ? ' seen' : level ? ' near' : '');
     const bars = clamp(Math.ceil(5 - nearestGoal() / 9), 0, 5);
     ui['hud-signal'].querySelectorAll('i').forEach((b, i) => b.classList.toggle('on', i < bars));
@@ -5473,6 +6168,7 @@ function tick(dt) {
             usePlayer(up.reduce((a, b) => dist2(h.p, b.cam.position) < dist2(h.p, a.cam.position) ? b : a));
             h.update(dt);
         }
+        updateGun(dt);
         if (standing().length && phase === 'play') {
             usePlayer(pick(standing()));
             updateDirector(dt);
@@ -5575,10 +6271,12 @@ function press(e) { // a real key, or a touch button standing in for one
     if (P.state !== 'up') return;
     if (P.question) { const a = (second ? ['Digit8', 'Digit9', 'Digit0'] : ['Digit1', 'Digit2', 'Digit3']).indexOf(e.code); if (a >= 0) answer(a); }
     else if (P.holdTarget && P.holdTarget.shop) { const a = (second ? ['Digit8', 'Digit9'] : ['Digit1', 'Digit2']).indexOf(e.code); if (a >= 0) buy(a); }
+    if (e.code === (team.length > 1 && gun?.who === 1 ? 'KeyL' : 'Fire')) { const me = P; if (gun) usePlayer(everyone[gun.who]); if (P.state === 'up') shoot(); usePlayer(me); }
     if (e.code === (second ? 'Comma' : 'KeyF') && P.battery > 0) { P.light = !P.light; audio.click(); }
     if (e.code === (second ? 'Enter' : 'KeyE')) pressUse();
     if (e.code === (second ? 'Period' : 'Space') && !P.air && !P.hidden && P.stamina > 6) { P.air = 0.01; P.fall = 5.2; if (!def().final) P.stamina -= 6; }
 }
+addEventListener('mousedown', e => { if (e.button === 0 && !touchMode && document.pointerLockElement && gun?.who === 0) press({ code: 'Fire' }); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', releaseKeys);
 addEventListener('resize', resize);
@@ -5660,6 +6358,7 @@ function updateTouch() { // the USE button lights up when there is something to 
 
 // ---------- Menus ----------
 function start(id, fresh = false) {
+    if (fresh) { gunFound = false; gunSafe = null; } gunFrom(gunSafe); if (!gunSafe) gunFound = false;
     score = fresh ? 0 : levelScore;
     if (fresh) { quietDone = false; savedPets = 0; runTime = 0; runFromStart = id === 0; }
     pending = id;
@@ -5810,6 +6509,7 @@ function nextHint() { // [name, text, seconds before the same one may come back]
     if (P.sanity < 35) return ['sanity', 'WATER STEADIES YOUR MIND', 60];
     if (world.quiet && !quietDone && dist2(world.quiet.out, pos) < 8) return ['quiet', 'A ROOM WITH NO SOUND. IT PAYS THOSE WHO STAY', 1e9];
     if (world.strays?.some(d => d.state === 'wait' && dist2(d, pos) < 12)) return ['stray', world.saved ? 'ANOTHER STRAY IS CRYING. IS IT SHIVERING?' : 'SOMETHING SMALL IS CRYING NEARBY. PET IT TO SAVE IT', 70];
+    if (gun && gun.who === P.id && gun.left === 6) return ['gun', `${touchMode ? 'TAP FIRE' : P.id ? 'PRESS L' : 'CLICK'} TO SHOOT. POINT THE DOT AT A RAT`, 1e9];
     if (nearestGoal() < 9) return ['near', `FULL SIGNAL: ${FIND[d.goal[0]]} IS VERY CLOSE`, 70];
     const calmTips = [['signal', `SIGNAL BARS RISE NEAR ${FIND[d.goal[0]]}`], ['liars', 'THE DEAD WRITE ON WALLS TOO. THEY LIE, IN BLACK'], ['walk', 'WALK. RUNNING IS HEARD FROM FAR AWAY'], ['coins', 'DRAWERS HOLD COINS. A PROTEIN BAR BRINGS YOU BACK ONCE']];
     const tip = calmTips.find(t => !P.hint.told[t[0]]);

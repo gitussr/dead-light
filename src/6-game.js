@@ -30,6 +30,7 @@ function addCoins(n) { bag.coins = Math.min(999, bag.coins + n); addScore(n * 10
 const LOOT = ['key', 3, 2, 2, 1, 'battery', 'scare', 'empty'];
 function searchDrawer(u) {
     audio.play('drawer', { out: audio.at(u.x, u.z, 0.9), vol: 1 });
+    if (u.loot === 'gun') { findGun(); return; }
     if (u.loot === 'key') { bag.key = true; audio.pickup(false); showToast('A SMALL KEY. SOMETHING HERE IS LOCKED.', 2600); }
     else if (u.loot === 'battery') { if (!P.battery) P.light = true; P.battery = Math.min(100, P.battery + 33.4); audio.pickup(false); showToast('BATTERY +1 CELL'); }
     else if (u.loot === 'empty') showToast('EMPTY. SOMEONE WAS HERE FIRST.');
@@ -163,6 +164,13 @@ class Hunter {
     update(dt) {
         this.grace -= dt;
         if (this.busy) return;
+        if (this.lost > 0) { this.lost -= dt; this.threat = 'SEARCHING'; this.body.group.visible = false; return; } // somebody shot the lights out
+        if (this.shot > 0) { // and somebody shot this
+            this.shot -= dt; this.threat = 'IT IS LOOKING AT YOU'; this.body.group.visible = false; this.body.group.rotation.y = Math.atan2(pos.x - this.p.x, pos.z - this.p.z);
+            if (this.shot <= 0 && this.role !== 'still') { this.known = { x: pos.x, z: pos.z }; this.enter('chase'); this.timer = 4; this.fury = 5; audio.scream(this.p.x, this.p.z, 1.1, this.kind); }
+            return;
+        }
+        this.fury = Math.max(0, (this.fury || 0) - dt);
         const soft = ease();
         if (!this.awake && this.grace <= 0) { // it never starts hunting right on top of you
             if (def().pace && !escape && (this.late = (this.late || 0) + dt) < 30 && dist2(this.p, pos) < 18) this.grace = 0.01; else this.awake = true;
@@ -232,7 +240,7 @@ class Hunter {
         }
         const own = this.role === 'runner' ? null : this.ability(d, los, dt);
         if (own !== null) speed = own + (own ? bonus : 0);
-        if (this.state === 'chase') speed *= soft.speed;
+        if (this.state === 'chase') speed *= soft.speed * (this.fury > 0 ? 1.18 : 1);
         if (target && speed) moved = this.walkTo(target, speed, dt);
         const chasing = this.state === 'chase';
         this.threat = chasing ? 'HUNTED' : this.state === 'investigate' ? 'SEARCHING' : 'UNSEEN';
@@ -578,6 +586,7 @@ function buildLevel(id, tries = 0) {
     if (!d.endless) world.exit(d.final ? world.faces[0] : world.takeFace(outer));
     if (!d.final) {
         if (typeof id === 'number' && d.step !== 'water') layStrays(world, start, id === 0 ? 4 : 2);
+        if (d.step !== 'water' && Math.random() < 0.5) layBoy(world, start);
         if (typeof id === 'number' && !quietDone && d.step !== 'water' && Math.random() < 0.45) layQuiet(world, start);
         for (let i = 0; i < 9; i++) { const f = world.takeFace(farFrom(start, 4)); if (f) world.locker(f); }
         const spots = shuffle(world.spots.filter(s => dist2(s, start) > 9)).sort((a, b) => Boolean(a.always) - Boolean(b.always)); // these are taken from the end
@@ -598,10 +607,11 @@ function buildLevel(id, tries = 0) {
         for (let i = 0; i < (d.endless ? 3 : 1); i++) { const f = world.takeFace(farFrom(start, i ? 20 : 6)); if (f) world.vending(f); }
         const chest = world.takeFace(farFrom(start, 12));
         if (chest) world.lockedBox(chest);
-        for (const loot of LOOT) { const f = world.takeFace(farFrom(start, 5)); if (f) world.drawers(f, loot); } // the key goes first, so it always has a drawer
+        for (const loot of LOOT.map(l => l === 'empty' && gunHere(id) && !gunFound && (id !== 1 || Math.random() < 0.7) ? 'gun' : l)) { const f = world.takeFace(farFrom(start, 5)); if (f) world.drawers(f, loot); } // the key goes first, so it always has a drawer
         for (let i = 0; i < (d.mirrors || 0); i++) { const f = world.takeFace(farFrom(start, 5)); if (f) world.mirror(f); }
         [...d.scrawls, ...cast.filter(k => !d.kinds.includes(k)).map(k => GUESTS[k])].forEach((t, i) => { const f = world.takeFace(f => i ? true : dist2(f, start) < 14) || world.takeFace(); if (f) world.scrawl(f, t); });
         for (const lie of liesFor(cast.length ? cast : d.kinds)) { const f = world.takeFace(farFrom(start, 9)); if (f) world.scrawl(f, lie, ['12,6,8', '4,2,3', '24,10,12'], true); }
+        if (gunHere(id)) for (const [t, evil] of [['GUNS ONLEY MAKE THEM ANGRY'], ['SHOOT IT IN THE HED', true]]) { const f = world.takeFace(farFrom(start, 6)); if (f) evil ? world.scrawl(f, t, ['12,6,8', '4,2,3'], true) : world.scrawl(f, t); }
         if (!d.endless) d.notes.forEach((t, i) => { const f = world.takeFace(f => i ? true : dist2(f, start) < 16) || world.takeFace(); if (f) world.note(f, t); });
     }
     if (id !== 'title' && !d.final) world.cobwebs();
@@ -648,6 +658,7 @@ function spawnHunter(kind, role) {
 }
 
 function beginLevel(id) {
+    gunSafe = gun && { ...gun, told: { ...gun.told }, triple: null };
     audio.hushCaught();
     shade.visible = false;
     const d = id === 'endless' ? SECTORS : LEVELS[id];
@@ -670,7 +681,7 @@ function beginLevel(id) {
     const voices = [...kinds, ...guest].flatMap(k => ['scream_' + k, 'idle_' + k]);
     const must = ['room_' + d.bed.room, 'wind', 'step' + d.step[0].toUpperCase() + d.step.slice(1), 'heart', 'slamHit', 'stab', 'ringing', 'claw', 'crunch', ...voices];
     audio.prepare(must, 1);
-    audio.prepare([...(d.step === 'water' || d.final ? [] : ['whimper', 'meow', 'purr', 'snarl', 'bark', 'yowl']), 'blood', 'scream_grudge', 'flies', 'stepGoo', 'gnaw', ...(d.final ? ['thunder'] : []), 'locker', 'pickup', 'charge', 'riser', 'pant', 'gasp', 'earBreath', 'slamDoor', 'can', 'drum', 'tick', 'spiccato', 'brass', 'rising', 'cello', 'box', 'piano', 'pianoBack', 'choir', ...d.bed.far.map(q => q[0])], 2);
+    audio.prepare(['gunshot', 'gunLoad', 'casing', 'clang', 'childLaugh', 'childBang', 'youDropped', ...GUN_SAY.slice(1), ...(d.step === 'water' || d.final ? [] : ['pour', 'boyScream', 'whimper', 'meow', 'purr', 'snarl', 'bark', 'yowl']), 'blood', 'scream_grudge', 'flies', 'stepGoo', 'gnaw', ...(d.final ? ['thunder'] : []), 'locker', 'pickup', 'charge', 'riser', 'pant', 'gasp', 'earBreath', 'slamDoor', 'can', 'drum', 'tick', 'spiccato', 'brass', 'rising', 'cello', 'box', 'piano', 'pianoBack', 'choir', ...d.bed.far.map(q => q[0])], 2);
     audio.prepare(['scream_stalker', 'scream_mary', ...SOUND_NAMES.filter(n => !/^(scream|idle)_/.test(n))], 4);
     after(0.8, () => {
         buildLevel(id);
@@ -973,12 +984,13 @@ function updateHud() {
     ui['bag-bars-box'].hidden = !bag.bars; ui['bag-key'].hidden = !bag.key;
     ui['hud-score'].textContent = score ? `${score} PTS` : '';
     ui['hud-extra'].textContent = d.endless ? bloodMoon > 0 ? `BLOOD MOON ${Math.ceil(bloodMoon)}s` : `${hunters.length} MONSTERS` : world.toSave ? `STRAYS ${world.saved}/${world.toSave}` : '';
+    if (gun && gun.who === P.id) ui['hud-extra'].textContent += `${ui['hud-extra'].textContent ? ' · ' : ''}${gun.left ? `${gun.left} BULLET${gun.left > 1 ? 'S' : ''}` : 'EMPTY GUN'}`;
     ui['timer-hud'].textContent = fmt(d.endless ? levelTime : runTime);
-    const order = ['UNSEEN', 'SEARCHING', 'KEEP LOOKING', 'IT IS MOVING', 'HUNTED'];
+    const order = ['UNSEEN', 'SEARCHING', 'KEEP LOOKING', 'IT IS MOVING', 'IT IS LOOKING AT YOU', 'HUNTED'];
     const threat = P.hidden && !hunters.some(h => h.sawHide) ? 'HIDDEN' : order[Math.max(0, ...hunters.map(h => order.indexOf(h.threat)))];
     const level = Math.max(0, order.indexOf(threat));
     ui['hud-threat-text'].textContent = threat;
-    ui['hud-threat'].style.setProperty('--open', [0.06, 0.4, 0.6, 0.85, 1.1][level]);
+    ui['hud-threat'].style.setProperty('--open', [0.06, 0.4, 0.6, 0.85, 1.1, 1.1][level]);
     ui['hud-threat'].className = 'hud-threat' + (level > 2 ? ' seen' : level ? ' near' : '');
     const bars = clamp(Math.ceil(5 - nearestGoal() / 9), 0, 5);
     ui['hud-signal'].querySelectorAll('i').forEach((b, i) => b.classList.toggle('on', i < bars));
@@ -1284,6 +1296,7 @@ function tick(dt) {
             usePlayer(up.reduce((a, b) => dist2(h.p, b.cam.position) < dist2(h.p, a.cam.position) ? b : a));
             h.update(dt);
         }
+        updateGun(dt);
         if (standing().length && phase === 'play') {
             usePlayer(pick(standing()));
             updateDirector(dt);
@@ -1386,10 +1399,12 @@ function press(e) { // a real key, or a touch button standing in for one
     if (P.state !== 'up') return;
     if (P.question) { const a = (second ? ['Digit8', 'Digit9', 'Digit0'] : ['Digit1', 'Digit2', 'Digit3']).indexOf(e.code); if (a >= 0) answer(a); }
     else if (P.holdTarget && P.holdTarget.shop) { const a = (second ? ['Digit8', 'Digit9'] : ['Digit1', 'Digit2']).indexOf(e.code); if (a >= 0) buy(a); }
+    if (e.code === (team.length > 1 && gun?.who === 1 ? 'KeyL' : 'Fire')) { const me = P; if (gun) usePlayer(everyone[gun.who]); if (P.state === 'up') shoot(); usePlayer(me); }
     if (e.code === (second ? 'Comma' : 'KeyF') && P.battery > 0) { P.light = !P.light; audio.click(); }
     if (e.code === (second ? 'Enter' : 'KeyE')) pressUse();
     if (e.code === (second ? 'Period' : 'Space') && !P.air && !P.hidden && P.stamina > 6) { P.air = 0.01; P.fall = 5.2; if (!def().final) P.stamina -= 6; }
 }
+addEventListener('mousedown', e => { if (e.button === 0 && !touchMode && document.pointerLockElement && gun?.who === 0) press({ code: 'Fire' }); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', releaseKeys);
 addEventListener('resize', resize);
@@ -1471,6 +1486,7 @@ function updateTouch() { // the USE button lights up when there is something to 
 
 // ---------- Menus ----------
 function start(id, fresh = false) {
+    if (fresh) { gunFound = false; gunSafe = null; } gunFrom(gunSafe); if (!gunSafe) gunFound = false;
     score = fresh ? 0 : levelScore;
     if (fresh) { quietDone = false; savedPets = 0; runTime = 0; runFromStart = id === 0; }
     pending = id;

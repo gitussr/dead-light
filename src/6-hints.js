@@ -14,6 +14,7 @@ function nextHint() { // [name, text, seconds before the same one may come back]
     if (P.sanity < 35) return ['sanity', 'WATER STEADIES YOUR MIND', 60];
     if (world.quiet && !quietDone && dist2(world.quiet.out, pos) < 8) return ['quiet', 'A ROOM WITH NO SOUND. IT PAYS THOSE WHO STAY', 1e9];
     if (world.strays?.some(d => d.state === 'wait' && dist2(d, pos) < 12)) return ['stray', world.saved ? 'ANOTHER STRAY IS CRYING. IS IT SHIVERING?' : 'SOMETHING SMALL IS CRYING NEARBY. PET IT TO SAVE IT', 70];
+    if (gun && gun.who === P.id && gun.left === 6) return ['gun', `${touchMode ? 'TAP FIRE' : P.id ? 'PRESS L' : 'CLICK'} TO SHOOT. POINT THE DOT AT A RAT`, 1e9];
     if (nearestGoal() < 9) return ['near', `FULL SIGNAL: ${FIND[d.goal[0]]} IS VERY CLOSE`, 70];
     const calmTips = [['signal', `SIGNAL BARS RISE NEAR ${FIND[d.goal[0]]}`], ['liars', 'THE DEAD WRITE ON WALLS TOO. THEY LIE, IN BLACK'], ['walk', 'WALK. RUNNING IS HEARD FROM FAR AWAY'], ['coins', 'DRAWERS HOLD COINS. A PROTEIN BAR BRINGS YOU BACK ONCE']];
     const tip = calmTips.find(t => !P.hint.told[t[0]]);

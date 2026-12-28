@@ -8,6 +8,8 @@ A first-person horror game that runs in the browser. Open `index.html` and play.
 - The writing on the walls is badly spelled, half of it is backwards, and the red writing is good advice. The black writing, scratched in with nails, is by the dead, and it lies
 - Small hints on the screen say what to do next
 - Frightened dogs and cats sit in dark corners. Pet them to save them: it calms your mind, and they go and wait for you by the exit. One of them may not be a pet. The real ones shiver
+- Above the Underground a drawer may hold a gun with six bullets. It kills rats, opens a padlock, and a ringing pipe draws them away. It does nothing at all to the dead, except make them angry
+- If you hear something pouring, there may be a boy with his face to the wall. He does not like the light
 - On one of the floors there is a quiet room. It locks for two minutes, and all you hear is your own body
 - With the flashlight off your eyes get used to the dark and see a little, in blue. It saves the battery and hides you, but it wears down your sanity
 - Dying makes a floor a little easier each time, up to four times
@@ -33,7 +35,12 @@ On a phone or tablet the touch controls appear by themselves: left thumb moves, 
 | E | Use, hide, read, search |
 | 1 / 2 | Buy a drink / protein bar at a vending machine |
 | F | Flashlight |
+| Click | Shoot, once you have found the gun |
 | M | Music on or off |
 | Esc | Pause |
 
 To change the game, edit the files in `src/` and run `sh build.sh`.
+
+---
+
+© 2026. Developed by [Chiranjit Karmakar](https://chiranjitkarmakar.com)
