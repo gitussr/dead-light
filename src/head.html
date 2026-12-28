@@ -393,8 +393,22 @@
         @media (max-width: 350px) { .fusebox { gap: 7px; padding: 20px 8px; } .fuse { min-height: 88px; padding: 4px 9px; gap: 2px 9px; } .fuse:not(.volume) { grid-template-columns: 40px 1fr auto; } .fuse > svg { width: 40px; height: 40px; } .fuse b { font-size: 20px; } .fuse small { margin-top: 2px; font-size: 13px; line-height: 1.2; } }
         @media (orientation: landscape) and (max-height: 500px) { .fusebox { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 7px; padding: 20px 18px; } .fuse { min-height: 84px; padding: 4px 12px; } .fuse b { font-size: 20px; } .fuse small { margin-top: 2px; font-size: 12px; } .fuse > svg { width: 40px; height: 40px; } .fuse:not(.volume) { grid-template-columns: 40px 1fr auto; } .fuse.volume { grid-template-columns: 40px 160px 1fr; } .fuse.volume input { grid-column: 3; grid-row: 1; } .lamps { margin: 0 0 4px; } .lamps i { height: 9px; } }
         @media (prefers-reduced-motion: reduce) { .lever::after, .shout { transition: none; } }
-        .keys { display: grid; grid-template-columns: max-content 1fr; gap: 8px 22px; text-align: left; font-size: 16px; line-height: 1.35; } .keys dt { font-weight: 600; color: #ffc98a; } .keys dd { margin: 0; color: #f0dccd; }
-        #p2-keys h3 { margin: 18px 0 8px; text-align: left; font: 400 24px/1 'Metal Mania', monospace; letter-spacing: 1px; color: #e6cdb0; }
+        /* How to play: the same steel plate, with your hands on the game, the buttons themselves, and three rules */
+        .cell { min-width: 0; padding: 12px; text-align: left; background: linear-gradient(#120c0b, #1c1412); border-radius: 4px; box-shadow: inset 0 3px 10px #000, 0 1px 0 #6f6055; }
+        .cell b { display: block; font: 400 21px/1.05 'Metal Mania', monospace; letter-spacing: 1px; color: #ffe2c0; } .cell small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.25; color: #d3b8a4; }
+        .rules { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .rules .cell { display: flex; align-items: center; gap: 14px; } .rules svg { flex: none; width: 46px; height: 46px; overflow: visible; }
+        .hands { grid-column: 1 / -1; display: grid; place-items: center; } .hands svg { width: 100%; max-width: 430px; overflow: visible; } .hands text { font: 400 17px 'Metal Mania', monospace; letter-spacing: 1px; fill: #ffe2c0; text-anchor: middle; } .hands small { margin-top: 6px; text-align: center; text-wrap: balance; }
+        .hands .walk { animation: walkThumb 3s ease-in-out infinite; } @keyframes walkThumb { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(0, -13px); } 65% { transform: translate(11px, -5px); } }
+        .hands .see { animation: seeThumb 3s ease-in-out infinite; } @keyframes seeThumb { 0%, 100% { transform: translateX(-20px); } 50% { transform: translateX(24px); } }
+        .presses { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 8px; } .presses .cell { display: flex; align-items: center; gap: 12px; padding: 9px 12px; }
+        .round { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1.500px solid #c9b08a; background: radial-gradient(circle at 40% 30%, #4b2015, #1b0b08); color: #ffe2c0; font: 600 12px/1 Barlow, sans-serif; } .round svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.800; stroke-linecap: round; stroke-linejoin: round; }
+        kbd { display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px 3px; border-radius: 5px; font: 600 15px/1 Barlow, sans-serif; color: #2a1a10; background: linear-gradient(#e2d2b4, #b39c78); box-shadow: inset 0 -4px 0 #7f6a4c, 0 3px 5px #000; }
+        .caps { flex: none; display: flex; gap: 4px; min-width: 78px; justify-content: center; } .caps.wasd { display: grid; grid-template-columns: repeat(3, 24px); gap: 3px; } .wasd kbd { min-width: 0; height: 24px; padding: 0 0 2px; font-size: 12px; box-shadow: inset 0 -3px 0 #7f6a4c, 0 2px 3px #000; } .wasd kbd:first-child { grid-column: 2; } .wasd kbd:nth-child(2) { grid-column: 1; }
+        #p2-keys { grid-column: 1 / -1; } #p2-keys h3 { margin: 8px 0; font: 400 24px/1 'Metal Mania', monospace; letter-spacing: 1px; color: #ffb02e; }
+        .touch .presses.touch-only { grid-template-columns: repeat(2, 1fr); }
+        @media (max-width: 540px) { .cell { padding: 8px 9px; } .cell b { font-size: 18px; } .cell small { font-size: 13px; } .rules { gap: 7px; } .rules .cell { flex-direction: column; gap: 5px; text-align: center; justify-content: flex-start; } .rules svg { width: 38px; height: 38px; } .presses { gap: 7px; } .presses .cell { gap: 9px; padding: 7px 8px; } .round { width: 40px; height: 40px; } .hands svg { max-width: 290px; } }
+        @media (orientation: landscape) and (max-height: 500px) { .touch #how-screen .fusebox { grid-template-columns: 5fr 7fr; } .touch .hands { grid-column: 1; padding: 6px; } .touch .presses.touch-only { grid-column: 2; } .cell { padding: 6px 9px; } .cell b { font-size: 18px; } .cell small { margin-top: 1px; font-size: 12.500px; line-height: 1.2; } .presses, .rules { gap: 6px; } .presses .cell { gap: 9px; padding: 4px 9px; } .rules svg { width: 34px; height: 34px; } .rules .cell { gap: 9px; } .round { width: 38px; height: 38px; } }
+        .calm .hands g { animation: none; } @media (prefers-reduced-motion: reduce) { .hands g { animation: none !important; } }
         /* Every floor, with an open or a closed padlock */
         #level-select { width: min(100%, 1000px); display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
         #level-select button { display: flex; align-items: center; gap: 14px; min-height: 104px; padding: 10px 14px; text-align: left; background: #2b0f0a; border: 1px solid #a2553f; color: #ffe8d2; cursor: pointer; }
@@ -442,7 +456,6 @@
             .logo-art { max-height: 52vh; }
             .menu-actions { align-self: start; }
             .menu-tools { flex-wrap: nowrap; justify-content: space-between; gap: 8px; } .menu-tools button { font-size: clamp(15px, 2.7vw, 20px); letter-spacing: .5px; white-space: nowrap; }
-            .keys { grid-template-columns: max-content 1fr max-content 1fr; gap: 6px 18px; font-size: 15px; }
             #title-screen { padding-block: calc(8px + var(--safe-t)) calc(8px + var(--safe-b)); }
             #install-btn { margin-top: 6px; } #install-btn b { white-space: nowrap; }
             .made-by { margin: 2px 0 0; } #title-text { min-height: 0; }
@@ -470,8 +483,10 @@
         @media (orientation: portrait) {
             #title-screen { align-items: center; background: linear-gradient(#150203e6, #15020340 34%, #15020340 46%, #0c0203f2 88%); }
             .menu-layout { width: min(100%, 520px); min-height: 100%; grid-template-areas: "tools" "logo" "story" "gap" "install" "actions" "stats"; grid-template-rows: auto auto auto 1fr auto auto auto; }
-            .menu-actions { display: contents; } #title-buttons { grid-area: actions; }
-            .logo-art { display: block; width: auto; height: clamp(96px, min(27vh, 100vh - 456px), 320px); height: clamp(96px, min(27dvh, 100dvh - 456px), 320px); max-width: 84%; margin: 0 auto 4px; }
+            .menu-actions { display: contents; } #title-buttons { grid-area: actions; margin-bottom: clamp(0px, (100vh - 568px) * 0.2, 44px); margin-bottom: clamp(0px, (100dvh - 568px) * 0.2, 44px); }
+            .logo-art { display: block; width: auto; --h: 100vh; --drop: clamp(20px, (var(--h) - 568px) * 0.32, 50px); height: clamp(96px, min(var(--h) * 0.27, var(--h) - 456px - var(--drop)), 320px); max-width: 84%; margin: var(--drop) auto 4px; }
+            #title-buttons .btn { --h: 100vh; padding-left: 22px; min-height: clamp(62px, 62px + (var(--h) - 568px) * 0.08, 90px); font-size: clamp(28px, 28px + (var(--h) - 568px) * 0.02, 36px); }
+            @supports (height: 100dvh) { .logo-art, #title-buttons .btn { --h: 100dvh; } }
             #title-text { min-height: 0; margin-inline: auto; text-align: center; }
             #install-btn { grid-area: install; justify-self: center; width: auto; min-height: 56px; margin: 0; padding: 0 6px; gap: 12px; background: none; text-shadow: 0 1px 4px #000, 0 0 10px #000; }
             #install-btn:is(:hover, :focus-visible, .coming) { background: none; }
@@ -845,7 +860,7 @@
             <div class="menu-actions">
                 <div class="btn-row" id="title-buttons">
                     <button id="continue-btn" class="btn main">CONTINUE<small id="continue-level"></small></button>
-                    <button id="play-btn" class="btn">NEW GAME<small>Seven floors, from underground to the roof top</small></button>
+                    <button id="play-btn" class="btn">NEW GAME<small>Seven floors, up to the roof top</small></button>
                     <button id="endless-btn" class="btn">ENDLESS MAZE<small>New layout every time</small></button>
                 </div>
                 <button id="install-btn" hidden>
@@ -864,9 +879,9 @@
                 </button>
             </div>
             <div class="menu-tools">
+                <button data-page="how-screen">HOW TO PLAY</button>
                 <button id="floors-btn" data-page="floors-screen">FLOORS</button>
                 <button data-page="options-screen">OPTIONS</button>
-                <button data-page="how-screen">HOW TO PLAY</button>
             </div>
             <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v@RELEASE@</a></p>
         </div>
@@ -910,39 +925,59 @@
     </div>
     <div id="how-screen" class="overlay page hidden" role="dialog" aria-modal="true" aria-label="How to play">
         <div class="page-head"><h2>HOW TO PLAY</h2><button class="page-back">BACK</button></div>
-        <dl class="keys touch-only">
-            <dt>Left thumb</dt><dd>Move</dd>
-            <dt>Right thumb</dt><dd>Look. Hold at the edge to keep turning</dd>
-            <dt>RUN</dt><dd>Fast, but loud</dd>
-            <dt>CROUCH</dt><dd>Slow and silent</dd>
-            <dt>USE</dt><dd>Hide or read. Hold to search</dd>
-        </dl>
-        <dl class="keys key-only">
-            <dt>W A S D</dt><dd>Move</dd>
-            <dt>Mouse</dt><dd>Look</dd>
-            <dt>Shift</dt><dd>Run. It is loud</dd>
-            <dt>C</dt><dd>Hold to crouch. It is silent</dd>
-            <dt>Space</dt><dd>Jump</dd>
-            <dt>E</dt><dd>Use, hide, search</dd>
-            <dt>F</dt><dd>Flashlight</dd>
-            <dt>1 / 2</dt><dd>Buy a drink or a bar</dd>
-            <dt>Click</dt><dd>Shoot, if you find a gun</dd>
-            <dt>M</dt><dd>Music</dd>
-            <dt>V</dt><dd>Screen lines</dd>
-            <dt>Esc</dt><dd>Pause</dd>
-        </dl>
-        <div id="p2-keys" class="key-only" style="display:none">
-            <h3>PLAYER 2</h3>
-            <dl class="keys">
-            <dt>Arrows</dt><dd>Move and turn</dd>
-            <dt>Right Shift</dt><dd>Run</dd>
-            <dt>/</dt><dd>Hold to crouch</dd>
-            <dt>.</dt><dd>Jump</dd>
-            <dt>Enter</dt><dd>Use, hide, search</dd>
-            <dt>,</dt><dd>Flashlight</dd>
-            <dt>8 / 9</dt><dd>Buy a drink or a bar</dd>
-            <dt>L</dt><dd>Shoot</dd>
-            </dl>
+        <div class="fusebox">
+            <div class="cell hands touch-only">
+                <svg viewBox="0 0 360 150" role="img" aria-label="Left thumb on the left half moves. Right thumb on the right half looks. Hold it at the edge to keep turning">
+                    <defs><radialGradient id="hw-beam"><stop offset="0" stop-color="#ffe6a8" stop-opacity=".6"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient></defs>
+                    <rect x="22" y="3" width="316" height="144" rx="16" fill="#1d1614" stroke="#8b7a6c" stroke-width="2"/><rect x="36" y="11" width="288" height="128" rx="6" fill="#0b0506"/>
+                    <path d="M36 11l108 44v40L36 139M324 11L216 55v40l108 44M144 55h72v40h-72z" fill="none" stroke="#5a2a20" stroke-width="1.300"/><ellipse cx="180" cy="75" rx="72" ry="52" fill="url(#hw-beam)"/><path d="M174 92c0-16 0-25 6-25s6 9 6 25z" fill="#050202"/><circle cx="180" cy="64" r="4" fill="#050202"/>
+                    <path d="M180 14v122" stroke="#c9b08a" stroke-width="1" stroke-dasharray="2 6" opacity=".6"/>
+                    <circle cx="92" cy="76" r="27" fill="#ffffff0d" stroke="#c9b08a" stroke-width="1.500"/><g class="walk"><circle cx="92" cy="76" r="13" fill="#c23420" stroke="#ffd9b8" stroke-width="1.500"/></g>
+                    <path d="M226 76h72M233 70l-7 6 7 6M291 70l7 6-7 6" fill="none" stroke="#c9b08a" stroke-width="1.800" stroke-linecap="round"/><g class="see"><circle cx="262" cy="76" r="13" fill="#c23420" stroke="#ffd9b8" stroke-width="1.500"/></g><path d="M320 20v110" stroke="#ff9a2e" stroke-width="4" stroke-linecap="round"/>
+                    <text x="92" y="34">MOVE</text><text x="262" y="34">LOOK</text>
+                </svg>
+                <small>Left thumb walks. Right thumb looks. Hold it at the edge to keep turning</small>
+            </div>
+            <div class="presses touch-only">
+                <div class="cell"><span class="round" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M12.500 5l7 7-7 7"/></svg></span><span><b>RUN</b><small>Fast, but they hear it</small></span></div>
+                <div class="cell"><span class="round" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M6.500 10 12 15.500 17.500 10M5 20h14"/></svg></span><span><b>CROUCH</b><small>Slow and silent</small></span></div>
+                <div class="cell"><span class="round" aria-hidden="true">USE</span><span><b>USE</b><small>Hide, read. Hold to search</small></span></div>
+                <div class="cell"><span class="round" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V4M6.500 9.500 12 4l5.500 5.500M5 21h14"/></svg></span><span><b>JUMP</b><small>Over beds and carts</small></span></div>
+                <div class="cell"><span class="round" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8v4l-2 3.500V21a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V9.500L8 6zM8 6h8M12 13v2.500" transform="rotate(45 12 12)"/></svg></span><span><b>LIGHT</b><small>They see it too</small></span></div>
+                <div class="cell"><span class="round" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1.500"/></svg></span><span><b>FIRE</b><small>If you find a gun</small></span></div>
+            </div>
+            <div class="presses key-only">
+                <div class="cell"><span class="caps wasd"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span><b>MOVE</b><small>Walk. It is quieter</small></span></div>
+                <div class="cell"><span class="caps"><kbd>Mouse</kbd></span><span><b>LOOK</b><small>Move it to look round</small></span></div>
+                <div class="cell"><span class="caps"><kbd>Shift</kbd></span><span><b>RUN</b><small>Fast, but they hear it</small></span></div>
+                <div class="cell"><span class="caps"><kbd>C</kbd></span><span><b>CROUCH</b><small>Hold. Slow and silent</small></span></div>
+                <div class="cell"><span class="caps"><kbd>E</kbd></span><span><b>USE</b><small>Hide, read. Hold to search</small></span></div>
+                <div class="cell"><span class="caps"><kbd>Space</kbd></span><span><b>JUMP</b><small>Over beds and carts</small></span></div>
+                <div class="cell"><span class="caps"><kbd>F</kbd></span><span><b>LIGHT</b><small>They see it too</small></span></div>
+                <div class="cell"><span class="caps"><kbd>Click</kbd></span><span><b>FIRE</b><small>If you find a gun</small></span></div>
+                <div class="cell"><span class="caps"><kbd>1</kbd><kbd>2</kbd></span><span><b>BUY</b><small>A drink, or a protein bar</small></span></div>
+                <div class="cell"><span class="caps"><kbd>Esc</kbd></span><span><b>PAUSE</b><small>It can wait</small></span></div>
+                <div class="cell"><span class="caps"><kbd>M</kbd></span><span><b>MUSIC</b><small>On or off</small></span></div>
+                <div class="cell"><span class="caps"><kbd>V</kbd></span><span><b>TV LINES</b><small>On or off</small></span></div>
+            </div>
+            <div class="rules">
+                <div class="cell"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="#ff8a1a" opacity=".16"/><g transform="rotate(-35 30 30)"><rect x="12" y="21" width="36" height="18" rx="3" fill="#ffd58a" opacity=".85"/><path d="M20 30q5-7 10 0t10 0" fill="none" stroke="#a3200f" stroke-width="2"/><rect x="4" y="19" width="13" height="22" rx="2" fill="#a08c7a"/><rect x="43" y="19" width="13" height="22" rx="2" fill="#a08c7a"/></g></svg><span><b>FIND</b><small>More signal bars mean you are closer</small></span></div>
+                <div class="cell"><svg viewBox="0 0 60 60" aria-hidden="true"><rect x="13" y="3" width="34" height="54" rx="2" fill="#5f7a70" stroke="#2a3a34" stroke-width="2"/><path d="M20 11h20M20 16h20M20 21h20" stroke="#0d1412" stroke-width="3"/><circle cx="26" cy="16" r="1.800" fill="#fff0c0"/><circle cx="34" cy="16" r="1.800" fill="#fff0c0"/><path d="M41 32v9" stroke="#d8cdb8" stroke-width="2.500" stroke-linecap="round"/></svg><span><b>HIDE</b><small>Get out of its sight, then into a locker</small></span></div>
+                <div class="cell"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M10 57V5h40v52" fill="#ffcf7a"/><path d="M10 5l24 8v44H10z" fill="#5a1710" stroke="#a2553f" stroke-width="1.500"/><circle cx="29" cy="36" r="2" fill="#ffd58a"/><path d="M3 57h54" stroke="#8b7a6c" stroke-width="2.500"/></svg><span><b>GET OUT</b><small>When the siren starts, run for the door</small></span></div>
+            </div>
+            <div id="p2-keys" class="key-only" style="display:none">
+                <h3>PLAYER 2</h3>
+                <div class="presses">
+                <div class="cell"><span class="caps wasd"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span><span><b>MOVE</b><small>Left and right turn you</small></span></div>
+                <div class="cell"><span class="caps"><kbd>R Shift</kbd></span><span><b>RUN</b><small>Fast, but they hear it</small></span></div>
+                <div class="cell"><span class="caps"><kbd>/</kbd></span><span><b>CROUCH</b><small>Hold. Slow and silent</small></span></div>
+                <div class="cell"><span class="caps"><kbd>Enter</kbd></span><span><b>USE</b><small>Hide, read. Hold to search</small></span></div>
+                <div class="cell"><span class="caps"><kbd>.</kbd></span><span><b>JUMP</b><small>Over beds and carts</small></span></div>
+                <div class="cell"><span class="caps"><kbd>,</kbd></span><span><b>LIGHT</b><small>They see it too</small></span></div>
+                <div class="cell"><span class="caps"><kbd>L</kbd></span><span><b>FIRE</b><small>If you hold the gun</small></span></div>
+                <div class="cell"><span class="caps"><kbd>8</kbd><kbd>9</kbd></span><span><b>BUY</b><small>A drink, or a protein bar</small></span></div>
+                </div>
+            </div>
         </div>
     </div>
 

@@ -127,7 +127,7 @@ function heartbeat(w, h, q) {
         c.clearRect(0, 0, can.width, can.height); c.drawImage(glass, 0, 0); c.globalCompositeOperation = 'source-atop'; c.lineJoin = 'round';
         const pulse = bump(phase % 1, 0.27, 0.1, 1), y = v => (0.62 - v * 0.47) * h * q;
         const g = c.createRadialGradient(w * q * 0.5, h * q * 0.6, 0, w * q * 0.5, h * q * 0.6, w * q * 0.6); g.addColorStop(0, `rgba(255,32,14,${0.12 + pulse * 0.5})`); g.addColorStop(1, 'rgba(160,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, can.width, can.height);
-        for (const [thick, colour] of [[6, 'rgba(255,60,24,0.22)'], [2, '#ffb48a']]) {
+        for (const [thick, colour] of [[6, '255,60,24', 0.22], [2, '255,180,138', 1]].map(([thick, rgb, a]) => { const fade = c.createLinearGradient(0, 0, w * q, 0); fade.addColorStop(0.35, `rgba(${rgb},${a * 0.13})`); fade.addColorStop(0.62, `rgba(${rgb},${a})`); return [thick, fade]; })) { // faint behind the words, bright beside them
             c.lineWidth = thick * q; c.strokeStyle = colour; c.beginPath();
             for (let k = 0, pen = false; k < n; k++) { const gap = (k - head + n) % n; if (gap < 14 && gap > 0) { pen = false; continue; } c[pen ? 'lineTo' : 'moveTo'](k * 1.5 * q, y(line[k])); pen = true; }
             c.stroke();

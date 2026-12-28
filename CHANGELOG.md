@@ -4,6 +4,11 @@ The newest one is on top. `build.sh` reads its number from here and puts it on t
 
 For every change that goes online, add a new part on top: the last number goes up for a fix, the middle one for something new, the first one for a very big change.
 
+## v1.12.0 (2026-12-28)
+
+- HOW TO PLAY is on a steel plate like the options: a phone that shows what each thumb does, the buttons or keys themselves, and three rules to stay alive
+- On a phone held upright the logo sits a little lower and the big buttons are taller and a little higher. The menu order is HOW TO PLAY, FLOORS, OPTIONS
+
 ## v1.11.0 (2026-12-28)
 
 - The logo has a black and blood-red outline. On a phone held upright it is large and in the middle, the install phone sits above the buttons, and FLOORS, OPTIONS and HOW TO PLAY are smaller and on top
