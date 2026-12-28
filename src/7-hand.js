@@ -196,7 +196,7 @@ async function makeHand(settled) {
     const watch = setInterval(() => {
         if (hall.on) { clearInterval(watch); return; }
         const loader = document.getElementById('loader');
-        if (document.hidden || (loader && !loader.classList.contains('gone')) || start) return;
+        if (document.hidden || (loader && !loader.classList.contains('gone')) || !handGate.classList.contains('ready') || start) return;
         waited += 0.1;
         if (waited > 0.3 && !busy && (!made || size !== innerWidth + 'x' + innerHeight)) make();
         if (waited > HAND_AFTER && made && !busy) { start = performance.now() + 90; requestAnimationFrame(show); }

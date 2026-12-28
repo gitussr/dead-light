@@ -4,6 +4,10 @@ The newest one is on top. `build.sh` reads its number from here and puts it on t
 
 For every change that goes online, add a new part on top: the last number goes up for a fix, the middle one for something new, the first one for a very big change.
 
+## v1.14.0 (2026-12-28)
+
+- The first page after loading: a white tube light flickers in the dark, and each time there is one more word on the wall. It catches, burns, and dies, and something is standing there. Then a torch rolls in, and you are told to put it on. A tap or a key skips the tube; with less flashing on, the torch is simply there
+
 ## v1.13.0 (2026-12-28)
 
 - FLOORS is the panel of an old lift, on the same steel plate as the other pages: a round button for every floor, lit if it is open, and red and pulsing for the floor you are on. Padlocks on the right, scores on a dark strip on top

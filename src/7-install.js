@@ -33,3 +33,7 @@ addEventListener('pointermove', e => { // it watches the pointer
 // Everything is ready: the loader fades and the dark room behind it is there
 $('loader').classList.add('gone');
 setTimeout(() => $('loader').remove(), 1300);
+// The last tube on the ceiling tries, burns, and dies. Then a torch rolls in. A tap or a key goes straight to the torch
+function gateReady() { if ($('gate').classList.contains('ready')) return; $('gate').classList.add('ready'); $('gate-btn').focus({ preventScroll: true, focusVisible: false }); }
+if (quiet()) gateReady(); else setTimeout(() => { $('gate').classList.add('on'); setTimeout(gateReady, 4900); }, 700);
+$('gate').addEventListener('click', gateReady); addEventListener('keydown', e => { if (!$('gate').classList.contains('ready')) { e.preventDefault(); gateReady(); } }); // the same key must not press the torch too, or nobody would see the 18+ note
