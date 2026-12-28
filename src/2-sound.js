@@ -237,6 +237,13 @@ function synth(SR) {
             return layer(4, [level(filtered(a.slice(), 420, 380)), 0, 1], [level(filtered(a, 1900, 1500)), 0, 0.5]);
         },
         stepGoo: () => layer(0.55, [bubbles(0.4, 22, 150, 620), 0, 0.9], [boom(0.12, 105, 50), 0, 0.6], [air(0.16, [[0, 420], [1, 1500]], 600, [[0, 0], [0.7, 1], [1, 0]]), 0.16, 0.6], [bubbles(0.2, 9, 500, 1500), 0.24, 0.5]), // it does not want to let go of your shoe
+        bark: () => layer(0.55, [throat(0.27, { f0: [[0, 190], [0.18, 470], [0.6, 360], [1, 150]], forms: [GROWL, OPEN, OH], amp: [[0, 0], [0.04, 1], [0.55, 0.75], [1, 0]], rough: 0.85, roughHz: 61, sub: 0.7, breath: 0.25, jitter: 0.03, drive: 2.7 }), 0, 1], [throat(0.24, { f0: [[0, 95], [0.2, 180], [1, 70]], forms: [GROWL, AH], amp: [[0, 0], [0.06, 1], [1, 0]], rough: 0.7, roughHz: 37, sub: 0.6, breath: 0.2, drive: 2.4 }), 0.01, 0.6], [boom(0.2, 150, 60), 0, 0.35], [bubbles(0.3, 9, 300, 900), 0.2, 0.2]),
+        meow: () => throat(0.95, { f0: [[0, 520], [0.25, 830], [0.6, 760], [1, 430]], forms: [[420, 2300, 3000, 3900], [900, 1700, 2900, 3800], [560, 1000, 2700, 3700]], amp: [[0, 0], [0.12, 0.7], [0.4, 1], [1, 0]], breath: 0.16, jitter: 0.015, drive: 0.7 }),
+        purr: () => { const a = air(2.4, [[0, 240], [0.5, 330], [1, 240]], 260, [[0, 0], [0.12, 1], [0.48, 0.8], [0.54, 0.35], [0.62, 0.9], [0.9, 0.7], [1, 0]]); for (let i = 0; i < a.length; i++) a[i] *= Math.pow(0.5 + 0.5 * Math.sin(i / SR * PI2 * 25), 3); return level(lowpassed(a, 700), 0.8); },
+        yowl: () => layer(0.95, [throat(0.8, { f0: [[0, 480], [0.12, 1120], [0.5, 1380], [0.75, 940], [1, 380]], forms: [EE, OPEN, EE], amp: [[0, 0], [0.04, 1], [0.7, 0.85], [1, 0]], rough: 1, roughHz: 71, sub: 0.6, breath: 0.35, jitter: 0.06, drive: 2.7 }), 0, 1], [throat(0.7, { f0: [[0, 90], [0.3, 170], [1, 70]], forms: [GROWL, AH], amp: [[0, 0], [0.08, 1], [1, 0]], rough: 0.8, roughHz: 34, sub: 0.6, breath: 0.2, drive: 2.3 }), 0.02, 0.5], [air(0.5, [[0, 5200], [1, 3600]], 2600, [[0, 0], [0.1, 1], [1, 0]]), 0.35, 0.4]),
+        whimper: () => throat(1.05, { f0: [[0, 640], [0.22, 980], [0.45, 760], [0.6, 900], [1, 560]], forms: [[480, 1500, 2700, 3600], OH], amp: [[0, 0], [0.15, 0.8], [0.42, 0.12], [0.58, 1], [1, 0]], breath: 0.32, jitter: 0.02, drive: 0.6 }),
+        snarl: () => layer(1.9, [throat(1.7, { f0: [[0, 52], [0.6, 78], [1, 105]], forms: [GROWL, AH, GROWL], amp: [[0, 0], [0.25, 0.8], [0.9, 1], [1, 0]], rough: 0.95, roughHz: 31, sub: 0.7, breath: 0.35, jitter: 0.08, drive: 2.5 }), 0, 1], [bubbles(1.5, 18, 250, 800), 0.2, 0.3]),
+        blood: () => { const a = track(0.95); for (let i = 0; i < a.length; i++) { const t = i / a.length; a[i] = (Math.random() * 2 - 1) * (Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.9)), 2) + 0.45 * Math.pow(Math.sin(Math.PI * clamp(t * 1.8 - 0.75, 0, 1)), 2)); } return level(lowpassed(lowpassed(a, [[0, 170], [0.25, 620], [0.6, 300], [1, 140]]), [[0, 260], [0.25, 800], [1, 220]]), 0.8); }, // heard from the inside
         gnaw: () => layer(1.5, [crackle(1.3, 20, 900, 3200, 0.003), 0, 0.7], [bubbles(1.3, 24, 200, 700), 0.05, 0.6]),
         trolley: () => { const a = track(3.6); for (let i = 0; i < 6; i++) mixIn(a, creak(0.34, [[0, 190], [0.5, 330], [1, 210]], [1240, 2130, 3300], 240), 0.1 + i * 0.55, 0.5 + 0.5 * Math.sin((i + 1) / 7 * Math.PI)); return layer(3.6, [a, 0, 0.6], [crackle(3.4, 40, 300, 1100, 0.004), 0, 0.35]); }, // one bad wheel, a long way off
         monitor: () => { const a = track(5); for (let i = 0; i < a.length; i++) { const t = i / SR, on = t < 2.6 ? (t % 0.65 < 0.11 ? 1 : 0) : Math.min(1, (5 - t) * 2); a[i] = Math.sin(PI2 * 940 * t) * on; } return level(lowpassed(a, 2400)); }, // and then it does not stop
@@ -509,6 +516,12 @@ class AudioEngine {
         const t = this.ctx.currentTime;
         for (const { gain: g } of [this.under, this.underEcho]) { g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.09); g.setTargetAtTime(1, t + secs, 0.9); }
     }
+    still(on) { // a room that gives nothing back: no echo, no music, no world
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        for (const { gain: g } of [this.under, this.underEcho]) { g.cancelScheduledValues(t); g.setTargetAtTime(on ? 0 : 1, t, on ? 0.25 : 0.9); }
+        if (on) this.echo.gain.setTargetAtTime(0, t, 0.1); else if (this.room) this.setRoom(this.room);
+    }
     deafen(secs = 2.6) { // ...and afterwards your ears ring
         if (!this.ctx) return;
         const f = this.ears.frequency, t = this.ctx.currentTime;
@@ -750,7 +763,7 @@ class AudioEngine {
     }
     click() { this.play('charge', { vol: 0.16, rate: 1.7, wet: 0.1 }); }
     step(surface, loud, out = null, delay = 0, heavy = false) {
-        const name = { concrete: 'stepConcrete', carpet: 'stepCarpet', metal: 'stepMetal', water: 'stepWater', goo: 'stepGoo' }[surface];
+        const name = { concrete: 'stepConcrete', carpet: 'stepCarpet', metal: 'stepMetal', water: 'stepWater', goo: 'stepGoo' }[hushed ? 'carpet' : surface];
         this.play(name, { out, vol: loud * 0.42, rate: rand(0.93, 1.07) * (heavy ? 0.72 : 1), delay, wet: 0.3 });
         if (heavy) this.play('claw', { out, vol: loud * 0.16, rate: rand(0.8, 1.2), delay: delay + 0.03 });
     }

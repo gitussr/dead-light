@@ -422,7 +422,7 @@ function makeSwarms(w) {
 }
 const swarmM = new THREE.Matrix4(), swarmE = new THREE.Euler(), swarmQ = new THREE.Quaternion(), swarmS = new THREE.Vector3(), swarmP = new THREE.Vector3();
 function updateSwarms(dt) {
-    const w = world; updateEater(dt);
+    const w = world; updateEater(dt); updateStrays(dt);
     for (const s of w.swings) { const near = Math.hypot(s.g.position.x - pos.x, s.g.position.z - pos.z) < 14; if (near) { s.g.rotation.z = Math.sin(clock * 1.7 + s.seed) * 0.07 + Math.sin(clock * 0.6 + s.seed) * 0.05; s.g.rotation.x = Math.sin(clock * 1.3 + s.seed * 2) * 0.06; } }
     for (const b of w.bodies) b.g.visible = Math.hypot(b.x - pos.x, b.z - pos.z) < 26;
     if (!w.flies) return;

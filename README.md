@@ -5,7 +5,12 @@ A first-person horror game that runs in the browser. Open `index.html` and play.
 **For adults only (18+). Contains gore, rotting bodies, vermin, loud jumpscares and flickering lights.** The title screen has a volume slider and a "Reduce flashing" option.
 
 - Seven floors, from Underground to the Roof Top (by way of a hospital and its morgue), plus the Endless Maze: a new layout every time, 999 sectors. Walls, items, creatures and scares also move on the seven floors, so a second game is not the first one again
-- The writing on the walls is badly spelled, half of it is backwards, and all of it is good advice
+- The writing on the walls is badly spelled, half of it is backwards, and the red writing is good advice. The black writing, scratched in with nails, is by the dead, and it lies
+- Small hints on the screen say what to do next
+- Frightened dogs and cats sit in dark corners. Pet them to save them: it calms your mind, and they go and wait for you by the exit. One of them may not be a pet. The real ones shiver
+- On one of the floors there is a quiet room. It locks for two minutes, and all you hear is your own body
+- With the flashlight off your eyes get used to the dark and see a little, in blue. It saves the battery and hides you, but it wears down your sanity
+- Dying makes a floor a little easier each time, up to four times
 - You never see what is hunting you, until it has you. Watch the lamps, the floor, and listen
 - Except her: now and then a white face looks round a corner. Usually she runs. If she comes for you, only a locker keeps her off
 - Search drawers for coins and a small key; a locked box on every floor but the last hides a secret

@@ -34,6 +34,7 @@
         .scanlines.off { opacity: 0; }
         .vignette { z-index: 6; background: radial-gradient(ellipse at center, transparent 42%, rgba(0,0,0,0.85) 100%); }
         .claws { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; } .claws canvas { position: absolute; }
+        .claws .spit { width: 64vmin; height: 64vmin; animation: spit 4.6s ease-in forwards; } @keyframes spit { 0% { opacity: 0; scale: .5; } 2.5% { opacity: 1; scale: 1; } 60% { opacity: .9; translate: 0 3vmin; } 100% { opacity: 0; translate: 0 15vmin; } }
         .danger-vignette { z-index: 6; opacity: 0; background: radial-gradient(ellipse at center, transparent 35%, rgba(120,10,10,0.5) 100%); }
 
         /* View from inside a locker */
@@ -95,6 +96,9 @@
         .hud-sub span { display: inline-flex; align-items: center; gap: 5px; }
         .hud-sub span:empty, .hud-sub [hidden] { display: none; }
         .hud-sub svg { width: 18px; height: 18px; color: #ffc145; }
+
+        .hud-hint { max-width: 300px; margin-top: 10px; padding-left: 9px; border-left: 2px solid #ffc145; font-size: 15px; font-weight: 600; line-height: 1.3; letter-spacing: .4px; text-wrap: balance; color: #f6e7cf; opacity: 0; transition: opacity .5s; }
+        .hud-hint.on { opacity: 1; }
 
         /* The eye opens as they close in on you */
         .hud-watch { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
@@ -642,6 +646,7 @@
                     <span data-ui="bag-key"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="12" r="4.5"/><path d="M12 12h9.500v4M17.5 12v3"/></svg>KEY</span>
                     <span data-ui="hud-score"></span>
                 </div>
+                <div class="hud-hint" data-ui="hud-hint"></div>
             </div>
             <div class="hud-badge hud-watch">
                 <div class="hud-threat" data-ui="hud-threat">
@@ -809,7 +814,7 @@
     <script>
 // The web version comes in parts, so the player sees the loader at once and how far along it is.
 // A download that goes quiet for a while is dropped and asked for again
-const SIZES = {'three.js': 603445, 'game.js': 433542, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
+const SIZES = {'three.js': 603445, 'game.js': 503765, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
 let themeFile = null, caughtFile = null, shoutFile = null; // the title music and the voice clips, which nobody has to wait for
 // Blood creeping along as the game loads. It is a map of how thick the blood lies: thick is nearly black, thin is red,
 // and the slope of the surface catches the light of the bulb

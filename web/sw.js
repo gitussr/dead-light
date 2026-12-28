@@ -1,6 +1,6 @@
 // Keeps the whole game on the device, so the installed app opens without internet.
 // build.sh puts a new number here whenever the game changes, and players get the new version the next time they open it
-const CACHE = 'dead-light-3903619543';
+const CACHE = 'dead-light-2684491222';
 const FILES = ['./', 'three.js', 'game.js', 'fonts/metal-mania.woff2', 'fonts/special-elite.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const SOUNDS = ['shout.mp3', 'caught.mp3', location.search === '?small' ? 'theme-small.mp3' : 'theme.mp3']; // nice to have: a slow line that loses one must not cost the rest
 

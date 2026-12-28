@@ -49,6 +49,7 @@ postScene.add(postQuad);
 
 const bufferSize = new THREE.Vector2();
 const dustLight = { from: { value: new THREE.Vector3() }, dir: { value: new THREE.Vector3(0, 0, -1) }, power: { value: 0 } }; // the torch, as the dust sees it
+const NIGHT = new THREE.Color(0x5b86e6), dayColor = new THREE.Color();
 let detail = 1; // share of full resolution, lowered by itself on slow computers
 function draw(time) {
     const u = postMat.uniforms, w = innerWidth / team.length;
@@ -63,9 +64,13 @@ function draw(time) {
         monsterGlow.intensity = p.glow ? p.glow.power : 0;
         if (p.glow) { monsterGlow.position.set(p.glow.x, p.glow.y, p.glow.z); monsterGlow.color.set(p.glow.color || 0xff2020); monsterGlow.distance = p.glow.range || 7; }
         for (const k in fx) u[k].value = k === 'glitch' && calm ? fx.glitch * 0.35 : fx[k];
+        if (p.gloom) for (const l of lamps) l.intensity *= 1 - p.gloom; // one player's lights can fail alone
+        // Eyes that are used to the dark see a little, in blue, and it costs nothing but nerve
+        const eyes = p.eyes || 0, day = ambientLight.intensity; dayColor.copy(ambientLight.color); ambientLight.color.lerp(NIGHT, eyes * 0.85); ambientLight.intensity = day * (1 - (p.gloom || 0)) + (0.4 - Math.min(0.35, day) * 0.4) * eyes;
         renderer.setRenderTarget(target);
         renderer.render(scene, camera);
         renderer.setRenderTarget(null);
+        ambientLight.intensity = day; ambientLight.color.copy(dayColor);
         renderer.setViewport(i * w, 0, w, innerHeight);
         renderer.setScissor(i * w, 0, w, innerHeight); // without this, drawing player 2 wipes player 1's half
         renderer.setScissorTest(true);

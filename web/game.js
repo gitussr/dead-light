@@ -273,6 +273,13 @@ function synth(SR) {
             return layer(4, [level(filtered(a.slice(), 420, 380)), 0, 1], [level(filtered(a, 1900, 1500)), 0, 0.5]);
         },
         stepGoo: () => layer(0.55, [bubbles(0.4, 22, 150, 620), 0, 0.9], [boom(0.12, 105, 50), 0, 0.6], [air(0.16, [[0, 420], [1, 1500]], 600, [[0, 0], [0.7, 1], [1, 0]]), 0.16, 0.6], [bubbles(0.2, 9, 500, 1500), 0.24, 0.5]), // it does not want to let go of your shoe
+        bark: () => layer(0.55, [throat(0.27, { f0: [[0, 190], [0.18, 470], [0.6, 360], [1, 150]], forms: [GROWL, OPEN, OH], amp: [[0, 0], [0.04, 1], [0.55, 0.75], [1, 0]], rough: 0.85, roughHz: 61, sub: 0.7, breath: 0.25, jitter: 0.03, drive: 2.7 }), 0, 1], [throat(0.24, { f0: [[0, 95], [0.2, 180], [1, 70]], forms: [GROWL, AH], amp: [[0, 0], [0.06, 1], [1, 0]], rough: 0.7, roughHz: 37, sub: 0.6, breath: 0.2, drive: 2.4 }), 0.01, 0.6], [boom(0.2, 150, 60), 0, 0.35], [bubbles(0.3, 9, 300, 900), 0.2, 0.2]),
+        meow: () => throat(0.95, { f0: [[0, 520], [0.25, 830], [0.6, 760], [1, 430]], forms: [[420, 2300, 3000, 3900], [900, 1700, 2900, 3800], [560, 1000, 2700, 3700]], amp: [[0, 0], [0.12, 0.7], [0.4, 1], [1, 0]], breath: 0.16, jitter: 0.015, drive: 0.7 }),
+        purr: () => { const a = air(2.4, [[0, 240], [0.5, 330], [1, 240]], 260, [[0, 0], [0.12, 1], [0.48, 0.8], [0.54, 0.35], [0.62, 0.9], [0.9, 0.7], [1, 0]]); for (let i = 0; i < a.length; i++) a[i] *= Math.pow(0.5 + 0.5 * Math.sin(i / SR * PI2 * 25), 3); return level(lowpassed(a, 700), 0.8); },
+        yowl: () => layer(0.95, [throat(0.8, { f0: [[0, 480], [0.12, 1120], [0.5, 1380], [0.75, 940], [1, 380]], forms: [EE, OPEN, EE], amp: [[0, 0], [0.04, 1], [0.7, 0.85], [1, 0]], rough: 1, roughHz: 71, sub: 0.6, breath: 0.35, jitter: 0.06, drive: 2.7 }), 0, 1], [throat(0.7, { f0: [[0, 90], [0.3, 170], [1, 70]], forms: [GROWL, AH], amp: [[0, 0], [0.08, 1], [1, 0]], rough: 0.8, roughHz: 34, sub: 0.6, breath: 0.2, drive: 2.3 }), 0.02, 0.5], [air(0.5, [[0, 5200], [1, 3600]], 2600, [[0, 0], [0.1, 1], [1, 0]]), 0.35, 0.4]),
+        whimper: () => throat(1.05, { f0: [[0, 640], [0.22, 980], [0.45, 760], [0.6, 900], [1, 560]], forms: [[480, 1500, 2700, 3600], OH], amp: [[0, 0], [0.15, 0.8], [0.42, 0.12], [0.58, 1], [1, 0]], breath: 0.32, jitter: 0.02, drive: 0.6 }),
+        snarl: () => layer(1.9, [throat(1.7, { f0: [[0, 52], [0.6, 78], [1, 105]], forms: [GROWL, AH, GROWL], amp: [[0, 0], [0.25, 0.8], [0.9, 1], [1, 0]], rough: 0.95, roughHz: 31, sub: 0.7, breath: 0.35, jitter: 0.08, drive: 2.5 }), 0, 1], [bubbles(1.5, 18, 250, 800), 0.2, 0.3]),
+        blood: () => { const a = track(0.95); for (let i = 0; i < a.length; i++) { const t = i / a.length; a[i] = (Math.random() * 2 - 1) * (Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.9)), 2) + 0.45 * Math.pow(Math.sin(Math.PI * clamp(t * 1.8 - 0.75, 0, 1)), 2)); } return level(lowpassed(lowpassed(a, [[0, 170], [0.25, 620], [0.6, 300], [1, 140]]), [[0, 260], [0.25, 800], [1, 220]]), 0.8); }, // heard from the inside
         gnaw: () => layer(1.5, [crackle(1.3, 20, 900, 3200, 0.003), 0, 0.7], [bubbles(1.3, 24, 200, 700), 0.05, 0.6]),
         trolley: () => { const a = track(3.6); for (let i = 0; i < 6; i++) mixIn(a, creak(0.34, [[0, 190], [0.5, 330], [1, 210]], [1240, 2130, 3300], 240), 0.1 + i * 0.55, 0.5 + 0.5 * Math.sin((i + 1) / 7 * Math.PI)); return layer(3.6, [a, 0, 0.6], [crackle(3.4, 40, 300, 1100, 0.004), 0, 0.35]); }, // one bad wheel, a long way off
         monitor: () => { const a = track(5); for (let i = 0; i < a.length; i++) { const t = i / SR, on = t < 2.6 ? (t % 0.65 < 0.11 ? 1 : 0) : Math.min(1, (5 - t) * 2); a[i] = Math.sin(PI2 * 940 * t) * on; } return level(lowpassed(a, 2400)); }, // and then it does not stop
@@ -545,6 +552,12 @@ class AudioEngine {
         const t = this.ctx.currentTime;
         for (const { gain: g } of [this.under, this.underEcho]) { g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.09); g.setTargetAtTime(1, t + secs, 0.9); }
     }
+    still(on) { // a room that gives nothing back: no echo, no music, no world
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        for (const { gain: g } of [this.under, this.underEcho]) { g.cancelScheduledValues(t); g.setTargetAtTime(on ? 0 : 1, t, on ? 0.25 : 0.9); }
+        if (on) this.echo.gain.setTargetAtTime(0, t, 0.1); else if (this.room) this.setRoom(this.room);
+    }
     deafen(secs = 2.6) { // ...and afterwards your ears ring
         if (!this.ctx) return;
         const f = this.ears.frequency, t = this.ctx.currentTime;
@@ -786,7 +799,7 @@ class AudioEngine {
     }
     click() { this.play('charge', { vol: 0.16, rate: 1.7, wet: 0.1 }); }
     step(surface, loud, out = null, delay = 0, heavy = false) {
-        const name = { concrete: 'stepConcrete', carpet: 'stepCarpet', metal: 'stepMetal', water: 'stepWater', goo: 'stepGoo' }[surface];
+        const name = { concrete: 'stepConcrete', carpet: 'stepCarpet', metal: 'stepMetal', water: 'stepWater', goo: 'stepGoo' }[hushed ? 'carpet' : surface];
         this.play(name, { out, vol: loud * 0.42, rate: rand(0.93, 1.07) * (heavy ? 0.72 : 1), delay, wet: 0.3 });
         if (heavy) this.play('claw', { out, vol: loud * 0.16, rate: rand(0.8, 1.2), delay: delay + 0.03 });
     }
@@ -886,6 +899,7 @@ postScene.add(postQuad);
 
 const bufferSize = new THREE.Vector2();
 const dustLight = { from: { value: new THREE.Vector3() }, dir: { value: new THREE.Vector3(0, 0, -1) }, power: { value: 0 } }; // the torch, as the dust sees it
+const NIGHT = new THREE.Color(0x5b86e6), dayColor = new THREE.Color();
 let detail = 1; // share of full resolution, lowered by itself on slow computers
 function draw(time) {
     const u = postMat.uniforms, w = innerWidth / team.length;
@@ -900,9 +914,13 @@ function draw(time) {
         monsterGlow.intensity = p.glow ? p.glow.power : 0;
         if (p.glow) { monsterGlow.position.set(p.glow.x, p.glow.y, p.glow.z); monsterGlow.color.set(p.glow.color || 0xff2020); monsterGlow.distance = p.glow.range || 7; }
         for (const k in fx) u[k].value = k === 'glitch' && calm ? fx.glitch * 0.35 : fx[k];
+        if (p.gloom) for (const l of lamps) l.intensity *= 1 - p.gloom; // one player's lights can fail alone
+        // Eyes that are used to the dark see a little, in blue, and it costs nothing but nerve
+        const eyes = p.eyes || 0, day = ambientLight.intensity; dayColor.copy(ambientLight.color); ambientLight.color.lerp(NIGHT, eyes * 0.85); ambientLight.intensity = day * (1 - (p.gloom || 0)) + (0.4 - Math.min(0.35, day) * 0.4) * eyes;
         renderer.setRenderTarget(target);
         renderer.render(scene, camera);
         renderer.setRenderTarget(null);
+        ambientLight.intensity = day; ambientLight.color.copy(dayColor);
         renderer.setViewport(i * w, 0, w, innerHeight);
         renderer.setScissor(i * w, 0, w, innerHeight); // without this, drawing player 2 wipes player 1's half
         renderer.setScissorTest(true);
@@ -2136,7 +2154,7 @@ function makeSwarms(w) {
 }
 const swarmM = new THREE.Matrix4(), swarmE = new THREE.Euler(), swarmQ = new THREE.Quaternion(), swarmS = new THREE.Vector3(), swarmP = new THREE.Vector3();
 function updateSwarms(dt) {
-    const w = world; updateEater(dt);
+    const w = world; updateEater(dt); updateStrays(dt);
     for (const s of w.swings) { const near = Math.hypot(s.g.position.x - pos.x, s.g.position.z - pos.z) < 14; if (near) { s.g.rotation.z = Math.sin(clock * 1.7 + s.seed) * 0.07 + Math.sin(clock * 0.6 + s.seed) * 0.05; s.g.rotation.x = Math.sin(clock * 1.3 + s.seed * 2) * 0.06; } }
     for (const b of w.bodies) b.g.visible = Math.hypot(b.x - pos.x, b.z - pos.z) < 26;
     if (!w.flies) return;
@@ -2256,6 +2274,760 @@ function updateEater(dt) {
         if ((e.foot = (e.foot || 0) + step) > 1.1) { e.foot = 0; audio.step(world.def.step, 2.4, audio.at(e.p.x, e.p.z, 0.2), 0, true); }
         if (e.t > 6 || e.t > 0.5 && !world.clear(e.p.x, e.p.z, pos.x, pos.z) || l < 0.1) { e.state = 'gone'; g.visible = false; }
     }
+}
+// ---------- Dogs and cats, alive and otherwise. Designed with Codex (GPT-6.3 Astra) ----------
+// Measurements below are in millimetres. Only the finished buffers and pivots use metres.
+const PET = (() => {
+    const cache = Object.create(null), colors = Object.create(null), materials = {};
+    const {sin, cos, abs, PI, sqrt, max, min, pow} = Math;
+    const tau = PI * 2, V = THREE.Vector3;
+    // The same noise lattice is sampled by skin, markings and thousands of tufts.
+    const lattice = new Float32Array(48*48*48).fill(-1);
+    function corner(i,x,y,z) {
+        if (lattice[i] < 0) lattice[i] = noise3(x,y,z);
+        return lattice[i];
+    }
+    function field(x,y,z) {
+        const a=Math.floor(x), b=Math.floor(y), c=Math.floor(z);
+        const i=(a+22)+48*(b+14)+2304*(c+18);
+        const u=x-a, v=y-b, w=z-c;
+        const p=u*u*(3-2*u), q=v*v*(3-2*v), r=w*w*(3-2*w);
+        return lerp(
+            lerp(lerp(corner(i,a,b,c),corner(i+1,a+1,b,c),p),
+                lerp(corner(i+48,a,b+1,c),corner(i+49,a+1,b+1,c),p),q),
+            lerp(lerp(corner(i+2304,a,b,c+1),corner(i+2305,a+1,b,c+1),p),
+                lerp(corner(i+2352,a,b+1,c+1),corner(i+2353,a+1,b+1,c+1),p),q),r);
+    }
+    function material(name, roughness, settings) {
+        materials[name] = new THREE.MeshStandardMaterial(Object.assign({
+            roughness, side: THREE.DoubleSide, vertexColors: true
+        }, settings));
+    }
+    material('coat', .93);
+    material('hide', .81);
+    material('enamel', .48);
+    material('eye', .16);
+    material('mucosa', .53);
+    material('hole', 1, {metalness: .98});
+    material('throat', 1, {metalness: .98, skinning: true});
+    material('tissue', .69, {skinning: true});
+    material('shine', .15, {emissive: 0xacd5ec});
+    material('coal', .3, {emissive: 0xff5409});
+    material('spit', .12, {transparent: true, opacity: .48, depthWrite: false});
+
+    function rgb(c) {
+        if (typeof c !== 'number') return c;
+        return colors[c] || (colors[c] = new THREE.Color(c).convertSRGBToLinear().toArray());
+    }
+    function tint(c, k) {
+        c = rgb(c);
+        return [c[0]*k, c[1]*k, c[2]*k];
+    }
+    function mix(c, d, t) {
+        c = rgb(c); d = rgb(d);
+        return [lerp(c[0],d[0],t), lerp(c[1],d[1],t), lerp(c[2],d[2],t)];
+    }
+    // Interpolate the profiles, including the width and depth of each section.
+    function sample(path, t) {
+        let u = t * (path.length-1), i = min(path.length-2, Math.floor(u));
+        u -= i;
+        const a = path[max(i-1,0)], b = path[i], c = path[i+1], d = path[min(i+2,path.length-1)], r = [];
+        for (let j=0; j<b.length; j++) {
+            r.push(b[j] + .5*u*(c[j]-a[j]+u*(2*a[j]-5*b[j]+4*c[j]-d[j]+u*(3*(b[j]-c[j])+d[j]-a[j]))));
+        }
+        return r;
+    }
+    function bake(cat, dead, coat) {
+        let seed = 9717 + 103*coat + 17*cat;
+        const random = () => ((seed = (Math.imul(seed,1664525)+1013904223) >>> 0) / 4294967296);
+        const range = (a,b) => a+(b-a)*random();
+        const size = cat ? .74 : .985, scale = size*.001;
+        const neck = cat ? [0,302,66] : [0,329,76], hinge = [0,5,36];
+        const arch = dead ? (cat ? 124 : 149) : (cat ? 109 : 141);
+        const sides = [-1,1], batches = {}, pieces = [], anchors = [];
+        const skin = dead ? 'hide' : 'coat';
+        let part = 'body', mat = skin, groom = '', batch;
+        function use(name, m = skin, hair = '') {
+            part = name; mat = m; groom = hair;
+            const id = name + '/' + m;
+            batch = batches[id] || (batches[id] = {part, mat, p:[], c:[], f:[], w:[], hair:[]});
+        }
+        function vertex(x,y,z,c,w) {
+            const b = batch;
+            b.p.push(x,y,z);
+            c = rgb(c);
+            b.c.push(c[0],c[1],c[2]);
+            if (part === 'web') b.w.push(w);
+        }
+        function grid(n,m,loop,draw,reverse=false) {
+            const b = batch, start = b.p.length/3, stride = loop ? n : n+1;
+            for (let j=0;j<=m;j++) {
+                for (let i=0;i<stride;i++) {
+                    draw(i/n,j/m,i,j);
+                    if (!j || i>=n) continue;
+                    let a = start+(j-1)*stride+i, h = i+1===stride ? a-i : a+1;
+                    if (reverse) b.f.push(a,a+stride,h,h,a+stride,h+stride);
+                    else b.f.push(a,h,a+stride,h,h+stride,a+stride);
+                }
+            }
+            if (groom) b.hair.push([start,b.p.length/3,groom]);
+        }
+        function ball(x,y,z,rx,ry,rz,color,n=12,m=8,slant=0) {
+            grid(n,m,true,(u,t) => {
+                const a=tau*u, b=(t-.5)*PI, dx=sin(a)*cos(b), dy=sin(b), dz=cos(a)*cos(b);
+                vertex(x+dx*rx, y+dy*ry+dx*slant, z+dz*rz,
+                    typeof color==='function' ? color(dx,dy,dz) : color);
+            });
+        }
+        function stack(path,n,m,paint) {
+            let row;
+            grid(n,m,true,(u,t,i) => {
+                if (!i) row=sample(path,t);
+                const sn=sin(tau*u), cs=cos(tau*u);
+                paint((row[4]||0)+sn*row[1],row[0],lerp(row[2],row[3],.5+.5*cs),sn,cs,t);
+            });
+        }
+        // Keep a continuous frame around each bent taper.
+        function tube(path,color,n=7,m=path.length*2,adjust) {
+            const axis=new V(1,0,0), side=new V(), dir=new V();
+            let row;
+            grid(n,m,true,(u,t,i) => {
+                if (!i) {
+                    row = sample(path,t);
+                    const a=sample(path,max(0,t-.001)), b=sample(path,min(1,t+.001));
+                    dir.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();
+                    if (abs(axis.dot(dir))>.999) axis.set(0,0,1);
+                    side.crossVectors(axis,dir).normalize();
+                    axis.crossVectors(dir,side).normalize();
+                }
+                const sn=sin(tau*u), cs=cos(tau*u), h=sn*row[3], k=cs*(row[4]===undefined ? row[3] : row[4]);
+                const x=row[0]+h*axis.x+k*side.x, y=row[1]+h*axis.y+k*side.y, z=row[2]+h*axis.z+k*side.z;
+                const c=typeof color==='function' ? color(t,sn,cs,x,y,z) : color;
+                if (adjust) adjust(x,y,z,c,t,sn,cs);
+                else vertex(x,y,z,c);
+            });
+        }
+        const palette = (cat ? [
+            [0x958b78,0x352f29,0xebe2cf], [0xd48844,0x804320,0xffe5bb],
+            [0x342f2c,0x191817,0xe9e5dd], [0xd6bf97,0x51413a,0xf6e6cc]
+        ] : [
+            [0xc5874b,0x633c28,0xf2e1bd], [0x36302d,0x161616,0xd59855],
+            [0xe6d6b9,0x563c32,0xffefd8], [0x977761,0x413831,0xeadcc5]
+        ])[coat];
+        const [base,dark,light] = palette;
+        const grit = (x,y,z) => field(x*.073,y*.073,z*.073);
+        const blot = (x,y,z) => field(x*.014+coat*4,y*.014,z*.014);
+        const bell = v => max(0,1-v*v)**2;
+        function hide(x,y,z,pale=0,stain=0) {
+            const n=grit(x,y,z), f=random(), a=blot(x,y,z);
+            let c=mix(0x635e60,0xc4c6b9,smooth(.15,.82,a*.7+n*.3));
+            c=mix(c,0xe3d6b6,pale);
+            c=mix(c,0x351b20,clamp(stain+(n-.5)*.36,0,1));
+            return tint(c,( .28+f*.78)*(.28+n*1.21));
+        }
+        function bodyColor(x,y,z) {
+            const ax=abs(x), n=grit(x,y,z), a=blot(x,y,z);
+            let c;
+            if (dead) {
+                const stain=smooth(174,295,y+50*(a-.5))*smooth(60,111,z);
+                c=tint(hide(x,y,z,.1, .89*stain),.37+.35*n);
+            }
+            else {
+                const pattern = cat && coat<2 ? smooth(.48,.93,sin(.183*y+.035*z+4*a+ax*.04)) :
+                    smooth(.47,.57,a+.13*(n-.5));
+                c=mix(base,dark,pattern*.88);
+                const bib=smooth(47,28,ax+16*(n-.5)+.18*abs(y-247))*smooth(65,110,z);
+                c=mix(c,light,max(bib,smooth(72,36,y+30*(a-.5)+10*(n-.5)))*smooth(-55,28,z));
+            }
+            return tint(c,( .43+.86*n)*(.39+.61*smooth(0,65,y))*(.62+.38*smooth(0,86,z))*(1-.46*smooth(250,319,y)));
+        }
+        // The line of the spine bends forward between the folded haunches and shoulders.
+        use('body',skin,'body');
+        const thin=dead?.77:cat?.85:.95;
+        stack([[9,0,-96,-96],[18,54,-164,-31],[58,83,-185,-5],[113,78,-174,14],
+            [154,65,-148,50],[193,69,-111,98],[226,72,-74,126],[252,61,-44,129],
+            [280,52,-15,124],[neck[1],50,14,116],[neck[1]+26,0,60,60]],44,36,(x,y,z,s,c)=>{
+            const rib=bell((y-198)/65)*sin(.29*(y+z*.33))*abs(s)*(dead?4:1.4);
+            x=x*thin+rib*s;
+            z-=cat?max(0,(y-190)*.085):0;
+            vertex(x,y,z,tint(bodyColor(x,y,z),1+rib*.09));
+        });
+        for (const s of sides) {
+            const off=s>0?6:-6, x=s*(cat?35:44);
+            for (const back of [false,true]) {
+                const px=back?s*92:x, pz=(back?40:118)+off, width=(cat?.85:1)*(dead?.86:1);
+                const profile=back ? [[4,0,-94,-94,73],[19,23,-137,-37,84],[48,32,-146,5,86],[80,38,-130,31,78],
+                    [111,33,-103,27,72],[140,23,-89,-4,63],[155,0,-52,-52,59]] :
+                    [[12,0,102,102,abs(x)],[25,19,79,121,abs(x)],[48,16,74,111,abs(x)],
+                    [82,16,64,103,abs(x)-2],[126,18,47,99,abs(x)-1],[155,21,28,92,abs(x)+2],
+                    [191,26,25,102,abs(x)+3],[222,24,15,94,abs(x)-2],[249,0,48,48,abs(x)]];
+                stack(profile.map(p=>[p[0],p[1]*width,p[2]+off,p[3]+off,s*p[4]]),20,18,(a,b,c)=>{
+                    vertex(a,b,c,bodyColor(a,b,c));
+                });
+                if(back) tube([[s*85,53,-77,22],[px,25,-29,19],[px,18,pz,16]],(t,u,v,a,b,c)=>bodyColor(a,b,c),12,7);
+                const pad=tint(bodyColor(px,22,pz),1.14);
+                groom='';
+                ball(px,18,pz-10,25*width,18,30,(a,b,c)=>tint(pad,.78+.28*b+.23*c),14,8);
+                for(let i=0;i<4;i++) {
+                    const dx=(i-1.5)*11*width, h=14-abs(i-1.5), z=pz+15-abs(dx)*.36;
+                    ball(px+dx,h,z,8.4*width,h,17,(a,b,c)=>tint(pad,(1-.52*a*a)*(.81+.34*b)),10,6);
+                    if(dead||!cat) tube([[px+dx,11,z+13,3],[px+dx*1.08,8,z+18,2],[px+dx*1.1,4,z+21,.1]],dead?0x958369:0x49382a,5,3);
+                }
+                groom='body';
+            }
+        }
+        const tailRoot=[0,53,-151];
+        use('tail',skin,'tail');
+        const tailPath=cat ? [[0,0,0,20],[90,-26,-14,17],[150,-30,55,16],[165,-31,168,17],
+            [143,-31,265,18],[78,-31,326,17],[11,-27,339,16],[-28,-10,325,14],[-33,8,306,9],[-29,15,298,0]] :
+            [[0,0,0,22],[-76,-25,-41,20],[-158,-34,-8,16],[-202,-37,60,13],[-205,-30,109,8],[-198,-21,127,0]];
+        tube(tailPath,(t,a,b,x,y,z)=>dead?hide(x,y,z):tint(mix(mix(base,dark,cat?smooth(.1,.8,sin(49*t)):t),light,smooth(.78,.88,t)),.54+random()*.32),16,38);
+
+        const ex=cat?39:37, ey=(cat?48:53)+(dead?10:0), ew=cat?22:19, eh=cat?18:15.8;
+        const skull=cat ? [[-15,0,20,20],[-6,53,-29,75],[17,86,-61,90],[39,93,-70,95],
+            [63,87,-69,93],[86,72,-56,80],[105,46,-35,60],[114,0,12,12]] :
+            [[-15,0,20,20],[-4,50,-30,73],[16,77,-58,94],[40,85,-69,98],
+            [64,83,-70,92],[92,71,-56,76],[113,43,-28,54],[121,0,12,12]];
+        if(dead) {
+            skull[0]=[3,0,8,8]; skull[1]=[9,53,-39,53];
+            skull[2]=[21,cat?75:68,-58,77];
+            skull[3][1]-=4;
+        }
+        function front(x,y) {
+            let i=0;
+            while(i<skull.length-2 && y>skull[i+1][0]) i++;
+            const a=skull[i], b=skull[i+1], t=clamp((y-a[0])/(b[0]-a[0]),0,1);
+            const r=sample(skull,(i+t)/(skull.length-1));
+            return lerp(r[2],r[3],.5+.5*sqrt(max(0,1-(x/max(1,r[1]))**2)));
+        }
+        function orbit(x,y) {
+            const u=abs(x)-ex, v=y-ey-u*(dead?.24:cat?.13:-.08);
+            return sqrt((u/ew)**2+(v/eh)**2);
+        }
+        function relief(x,y) {
+            const d=orbit(x,y), a=abs(x);
+            return (dead?-27:-10)*smooth(1.38,.36,d)+(dead?6:3)*bell((d-1.38)/.36)
+                +bell((y-28)/13)*bell((a-58)/22)*(dead?8:4)
+                -bell((y-17)/12)*bell((a-43)/12)*(dead?9:0);
+        }
+        function faceColor(x,y,z) {
+            const a=abs(x), n=grit(x,y,z), h=blot(x,y,z), d=orbit(x,y);
+            if(dead) {
+                const pit=smooth(1.68,.96,d+.22*(n-.5))*smooth(10,50,z);
+                const bone=smooth(.48,.66,h+n*.15);
+                const gum=smooth(46,18,y+24*n-12)*smooth(0,53,z);
+                const c=hide(x,y,z,bone,gum);
+                const bruise=bell((d-1.53)/.46)*smooth(10,59,z);
+                return mix(mix(c,0x44232d,bruise*.74),0x09070a,pit);
+            }
+            const jitter=(n-.5)*8+(h-.5)*13;
+            let mask=smooth(.42,.64,h);
+            if (cat && coat===3) mask=smooth(94,48,y+.39*a+jitter)*.97;
+            else if (cat && coat<2) {
+                const stripe=cos((a-.23*(y-75)+jitter*.3)*.31);
+                mask=max(smooth(.1,.94,stripe)*smooth(54,85,y),smooth(.12,.93,sin(.43*y+.23*a+h*3))*smooth(50,77,a));
+            } else if (!coat) mask=smooth(34,73,a+jitter)*.62;
+            else if (coat===2) mask=smooth(9,30,abs(x+14)+jitter)*smooth(18,49,y+12*sin(x*.038));
+            let c=mix(base,dark,mask);
+            const blaze=(cat?5:10)+max(0,52-y)*.54+4*sin(.075*y+coat);
+            const white=smooth(blaze+3,blaze-2,a+jitter)*smooth(114,87,y)*smooth(30,77,z);
+            const chin=smooth(33,7,y+.24*a+jitter)*smooth(16,61,z);
+            const brow=bell((a-32)/22)*bell((y-77+.21*(a-32))/11);
+            c=mix(c,light,max(white,chin,brow*(cat?.41:.84)));
+            return tint(c,( .51+.84*n)*(.86+.25*h)*(1-.8*smooth(1.65,.85,d)*smooth(25,60,z))*(.52+.48*smooth(-7,34,y)));
+        }
+        use('head',skin,'face');
+        stack(skull,dead?88:68,dead?51:40,(x,y,z,s,c)=>{
+            const bump=(grit(x,y,z)-.5)*(dead?6.7:2.2)+(random()-.5)*(dead?1.7:.5);
+            z+=relief(x,y)*smooth(.1,.57,c)+c*bump;
+            x+=s*bump;
+            vertex(x,y,z,faceColor(x,y,z));
+        });
+        for(const s of sides) {
+            use('head',skin,'ear');
+            // A cupped pinna with a rolled edge, or a folded hanging flap.
+            const path=cat ? [[58,58,4,30,28],[83,65,8,39,25],[111,74,8,30,18],[143,85,3,16,10],[s>0?166:171,96,-5,1,1]] :
+                [[75,52,7,22,20],[94,79,20,29,23],[81,94,31,32,20],[46,99,38,27,17],[10,96,47,21,12],[-17,94,55,11,7],[-25,93,55,1,1]];
+            let r;
+            grid(32,27,true,(u,t,i)=>{
+                if(!i) r=sample(path,t);
+                const a=sin(tau*u), b=cos(tau*u), out=a>.01?1:-1;
+                const rip=dead ? max(bell((t-(s>0?.63:.43))/.069),.7*bell((t-.75)/.04),.5*bell((t-.26)/.05))*smooth(.37,.96,a) : 0;
+                const h=dead && s<0 ? .74:1;
+                let x=r[1]+a*r[3]*(1-.67*rip), y=lerp(65,r[0],h), z=r[2]+b*r[4];
+                if (cat) {
+                    z+=.34*(r[1]-x)+r[4]*(.73*abs(a)-.87*max(0,b)**3);
+                    x+=dead?t*(s<0?27:13):0;
+                } else {
+                    x+=b*r[4]*.48;
+                    z+=a*r[3]*.37+cos(a*5+1)*t*4;
+                    y+=s*t*8;
+                    if(dead && s<0) { x+=t*19; z-=t*26; }
+                }
+                const n=grit(s*x,y,z);
+                if(dead) { x+=range(-1.8,1.8); y+=rip*11*out+range(-2,2); z+=range(-2,2); }
+                let c=dead?hide(s*x,y,z,0,.44+rip):mix(dark,base,cat?(coat===3?.22:.65):.09+.38*t);
+                if(cat) c=mix(c,dead?0x331f25:0xd9867b,smooth(.39,.78,b)*smooth(.08,.31,t)*smooth(1,.79,t));
+                vertex(s*x,y,z,tint(c,( .32+n*.93)*(.63+.37*t)));
+            },s<0!==!cat);
+        }
+        // Eyelids and eyes share the curvature of the face.
+        for (const s of sides) {
+            const px=ex*s, pz=front(px,ey), slope=cat?.23:.26;
+            const tilt=dead?.24:cat?.14:-.12;
+            if (!dead) {
+                use('head','eye');
+                grid(48,17,true,(u,t)=>{
+                    const a=tau*u, dx=sin(a)*t, dy=cos(a)*t*(1-(cat?.39:.27)*dx*dx);
+                    const r=sqrt((dx+.07*s)**2+(dy-.08)**2);
+                    const pup=sqrt(((dx+.07*s)*(cat?2.18:.99))**2+(dy-.075)**2);
+                    let c=mix(0x19110d,cat?(coat===1?0xc5a354:0x9aaf74):0x804929,smooth(.89,.69,r)*(.71-.38*dy)*range(.77,1.13));
+                    c=mix(c,0x080609,smooth(.78,.66,pup));
+                    c=mix(c,0x8b9eb6,.16*bell((dy-.48+.24*dx*dx)/.31)*smooth(.94,.73,t));
+                    vertex(px+dx*ew,ey+dy*eh+s*tilt*dx*ew,pz-s*dx*ew*slope+2+10*(1-t*t),c);
+                });
+                // Blend the outer lids down into the recess in the skull.
+                use('head',skin);
+                grid(40,6,true,(u,t)=>{
+                    const dx=sin(u*tau), dy=cos(u*tau)*(1-(cat?.39:.27)*dx*dx);
+                    const x=px+dx*(ew+t*10), y=ey+dy*(eh+t*8)+s*tilt*dx*ew;
+                    const z=lerp(pz-s*dx*ew*slope+2,front(x,y)+relief(x,y)-2,t)+3*sin(PI*t);
+                    vertex(x,y,z,mix(0x241c17,faceColor(x,y,z),t));
+                });
+                for(const upper of [true,false]) {
+                    use('head',skin);
+                    const line=[];
+                    for(let i=0;i<=12;i++) {
+                        const a=i*PI/12, dx=cos(a), dy=sin(a)*(upper?1:-1)*(1-(cat?.39:.27)*dx*dx);
+                        line.push([px+s*dx*ew,ey+dy*eh+tilt*dx*ew,pz-dx*ew*slope+1,upper?2.6:1.65]);
+                    }
+                    tube(line,upper?0x1c1412:0x44312b,7,20);
+                }
+                use('head','shine');
+                ball(px+4,ey+6,pz+10.1-s*1,3.55,3.55,2.2,0xf5fcff,9,6);
+                ball(px-4,ey+3,pz+11+s,1.15,1.1,1,0xb4c3d0,7,4);
+                use('head',skin,'brow');
+                const brow=[];
+                for(let i=0;i<=5;i++) {
+                    const x=16+i*8, y=ey+eh+7+sin(i*.68)*3-i*2.25;
+                    brow.push([s*x,y,front(x,y)+relief(x,y)-1,1+sin(i*.63)*4.4]);
+                }
+                tube(brow,t=>tint(mix(light,base,.51+.46*t),.71+.43*random()),9,12);
+                // Taper the inner corner into a dark tear line.
+                use('head','hide');
+                tube([[px-s*ew,ey+1,pz+6,1.7],[px-s*(ew-2),ey-7,pz+6,1.3],
+                    [px-s*(ew-5),ey-15,pz+6,.1]],mix(dark,0x17100e,.67),6,6);
+            } else {
+                use('head','hole');
+                ball(px,ey,pz-18,ew*1.19,eh*1.23,14,0x050206,24,14,s*4);
+                if (s<0) {
+                    use('head','eye');
+                    const rad=cat?16:14;
+                    ball(px,ey,pz-8,rad,rad*.96,rad,(a,b,c)=>{
+                        const r=sqrt((a-.11)**2+(b+.06)**2);
+                        return tint(mix(0x676767,0xb1beb1,smooth(.77,.46,r)),(.39+.47*c)*range(.57,1.21)*(1-.39*bell(r/.22)));
+                    },28,16);
+                    use('head','shine');
+                    ball(px+4,ey+4,pz-9+rad,1.9,2,1.4,0xffffff,8,5);
+                } else {
+                    use('head','eye');
+                    ball(px-2,ey-2,pz-5,7,6,4,0x681400);
+                    use('head','coal');
+                    ball(px-2,ey-2,pz,1.65,2.15,1.45,0xffba42);
+                    use('head','shine');
+                    ball(px-1.6,ey-1,pz+1.6,.9,1,.5,0xffdd94,7,4);
+                }
+                use('head',skin);
+                for (const top of [-1,1]) {
+                    const path=[];
+                    for(let i=0;i<=10;i++) {
+                        const a=i*PI/10, x=ex+ew*1.27*cos(a), y=ey+top*eh*1.29*sin(a)+(x-ex)*tilt;
+                        path.push([s*x,y,front(x,y)+relief(x,y)-1,range(2,4)+sin(a)*(top>0?3:1)]);
+                    }
+                    tube(path,(t,a,b,x,y,z)=>hide(x,y,z,.52,.1+.53*bell((t-.6)/.23)),8,19);
+                }
+            }
+        }
+
+        if (!dead) {
+            use('head',skin,'muzzle');
+            const nz=arch+3, ny=cat?26:31;
+            tube([[0,28,54,40,31],[0,26,85,34,27],[0,ny-10,arch-16,27,19],[0,ny-8,arch,13,11]],
+                (t,u,v,x,y,z)=>tint(mix(base,light,cat?.66:.9),.57+.7*grit(x,y,z)),24,12);
+            for(const s of sides) {
+                const w=cat?22:26, len=cat?22:39;
+                ball(s*16,14,arch-len+2,w,cat?17:20,len,(a,b,c)=>tint(mix(light,base,.18+.32*abs(a)),(.75+.22*b)*range(.71,1.28)),22,14);
+                use('head','hide');
+                for(let i=0;i<(cat?9:3);i++) {
+                    const x=23+(i%3)*5, y=8+Math.floor(i/3)*4+range(-1,1);
+                    const z=arch-len+2+len*sqrt(1-((x-16)/w)**2-((y-14)/17)**2);
+                    ball(s*x,y,z,1.35,1.05,1.12,0x493528,6,4);
+                    const l=cat?range(72,104):range(12,24), h=(i-3.5)*(cat?4.8:2);
+                    tube([[s*x,y,z,.77],[s*(x+l*.25),y+h*.4+3,z+9,.67],[s*(x+l*.67),y+h*.8+2,z+13,.48],
+                        [s*(x+l),y+h-9,z+10,.08]],cat?0xe0daca:0x987458,4,7);
+                }
+                tube([[0,ny,arch+2,1],[0,10,arch+1,1.1],[s*9,0,arch-3,1.3],[s*22,-3,arch-9,1.4],
+                    [s*31,-4,arch-23,1.2],[s*28,2,68,.4]],0x251b17,7,14);
+                use('head',skin,'muzzle');
+            }
+            use('head','eye');
+            const nw=cat?12:21, nh=cat?7:12.8;
+            stack([[-1,0,0,2],[-.65,.55,-4,6],[0,1,-8,9],[.65,.94,-7,8],[1,.56,-4,5],[1.02,0,0,0]],28,13,(x,y,z)=>{
+                vertex(x*nw,ny+y*nh,nz+z,tint(cat?0xb5655f:0x211919,range(.64,1.13)*(1+.48*y)));
+            });
+            for(const s of sides) {
+                use('head','hole');
+                ball(s*nw*.53,ny,nz+7.1,nw*.24,nh*.27,2,0x090506,12,6,s*1.3);
+            }
+            use('jaw',skin);
+            const end=arch-42;
+            tube([[0,-5,-12,34,13],[0,-7,end*.55,32,13],[0,-8,end-11,26,13],[0,-7,end,13,8],[0,-6,end+2,0,0]],
+                (t,a,b)=>tint(light,.34+.47*t-.22*abs(a)),20,13);
+            use('jaw','mucosa');
+            ball(0,-.5,end*.49,29,7,end*.56,0x321920,16,7);
+        } else {
+            const ash=0x35171b;
+            const gum=(t,a,b,x,y,z)=>tint(mix(ash,0x746058,grit(x,y,z)**2),range(.39,1.06));
+            // Forked sutures and capillaries follow the brow and temple.
+            use('head','hide');
+            function fissure(x,y,dx,dy,steps,width,c,branch) {
+                const path=[];
+                for(let i=0;i<=steps;i++) {
+                    const r=width*(1-i/(steps+1))**.73;
+                    path.push([x,y,front(x,y)+relief(x,y)+1,r]);
+                    if(branch && i===3) fissure(x,y,dy*.58,-dx*.62,5,width*.57,c,false);
+                    x+=dx+range(-2.3,2.3);
+                    y+=dy+range(-1.8,1.8);
+                }
+                tube(path,c,4,steps*2);
+            }
+            for(const s of sides) {
+                if(s>0) fissure(21,76,-2,3.4,10,1.7,0x251a1c,true);
+                else fissure(-16,72,-2,2.5,6,1.25,0x341b21,true);
+                fissure(s*57,44,s*2.5,-3.6,7,1.25,0x3d1b23,true);
+                fissure(s*27,43,s*1.7,-3,7,1.1,0x311922,true);
+                fissure(s*48,s>0?79:87,-s*2.7,2.3,6,1.33,0x45303a,true);
+                for(let i=0;i<6;i++) {
+                    const x=s*(54+range(-8,9)), y=range(16,30), z=front(x,y)-2;
+                    tube([[x,y,z,range(2.2,4.5)],[x+s*3,y-9,z+4,2],
+                        [x+s*range(1,8),y-range(16,35),z+7,.3]],gum,5,5);
+                }
+            }
+            // Compress the skin into short folds above the stop.
+            for(let j=0;j<4;j++) {
+                const crease=[];
+                for(let i=-4;i<=4;i++) {
+                    const x=i*(2.6+j*.47), y=55+j*5+.037*x*x+range(-1.5,1.5);
+                    crease.push([x,y,front(x,y)+relief(x,y)+.9,1.9-.35*abs(i)]);
+                }
+                tube(crease,(t,a,b,x,y,z)=>hide(x,y,z,.15,.36),6,11);
+            }
+            // A stripped nose with paired openings in the nasal bone.
+            use('head',skin);
+            tube([[0,36,58,35,31],[0,35,86,24,24],[0,29,arch-31,19,17],[0,26,arch-9,16,13],[0,25,arch,11,9]],
+                (t,a,b,x,y,z)=>hide(x,y,z,.55,smooth(38,15,y+range(-6,6))),36,24,(x,y,z,c,t,a,b)=>{
+                    const fold=sin(z*.54+abs(x)*.34)*bell((t-.56)/.4);
+                    vertex(x+fold*a*2,y-fold*b*2,z,tint(c,.83+fold*.23));
+                });
+            for(const s of sides) {
+                use('head','hole');
+                ball(7*s,29,arch,6.5,10,5,0x070507,13,8,-s*2);
+                use('head',skin);
+                tube([[s,19,arch+2,2],[s*2,30,arch+3,1.5],[6*s,39,arch,2.5],[13*s,35,arch-1,2.7],[16*s,21,arch-4,2]],gum,7,10);
+                for(let i=0;i<4;i++) {
+                    const z=arch-12-i*(cat?6:11);
+                    tube([[s*5,40+i,z-4,1],[s*17,37+i,z+1,2.4],[s*25,29,z,2.3],[s*32,17,z-6,.7]],
+                        (t,a,b,x,y,z)=>hide(x,y,z,.6,.37*t),7,8);
+                }
+            }
+            // Fluted maxilla between the nasal bridge and the tooth roots.
+            for(const s of sides) {
+                grid(24,14,false,(u,v)=>{
+                    const x=lerp(12+u*35,5+u*29,v), y=lerp(15,39-12*u,v)+4*sin(PI*u);
+                    const z=lerp(arch-5-(arch-68)*u*u,arch-10-(arch-79)*u,v);
+                    const ridge=sin(34*u+v*2);
+                    vertex(s*x,y,z+2*ridge+range(-.7,.7),tint(hide(s*x,y,z,.46,.8*(1-v)),.72+.25*ridge));
+                },s<0);
+            }
+            // The palate and the fork of the mandible follow matching U-shaped arcs.
+            function dental(t,lower) {
+                const a=t*PI*.5, f=lower?arch-6:arch;
+                const x=(cat?60:57)*sin(a)**.87*(lower?.93:1);
+                const z=lerp(37,f,cos(a)**1.72);
+                return [x,lower?-2+5*t*t:10+8*sin(t*PI),z-(lower?36:0)];
+            }
+            for(const lower of [false,true]) {
+                const who=lower?'jaw':'head', up=lower?1:-1;
+                for(const s of sides) {
+                    const rim=[], bone=[];
+                    for(let i=0;i<=12;i++) {
+                        const t=i/12, [x,y,z]=dental(t,lower);
+                        rim.push([s*(x-.3),y+range(-1.5,1.5),z,range(4.2,8)]);
+                        bone.push([s*(x-1),y-up*7,z-5,range(5.3,9.4),range(6.1,10.3)]);
+                    }
+                    use(who,skin);
+                    tube(bone,(t,a,b,x,y,z)=>hide(x,y,z,.51,smooth(.23,.78,grit(x,y,z)+range(-.18,.18))),12,25,
+                        (x,y,z,c)=>vertex(x+range(-.68,.68),y+range(-1,1),z+range(-1,1),c));
+                    use(who,'mucosa');
+                    tube(rim,gum,10,28,(x,y,z,c)=>vertex(x,y+range(-1.2,1.2),z+range(-1,1),c));
+                    for(let i=0;i<12;i++) {
+                        const [x,y,z]=dental((i+.5)/14,lower), h=range(6,14);
+                        tube([[s*x,y,z+3,range(2.7,4.4)],[s*(x+2),y-up*h*.53,z+4,3],
+                            [s*(x+4),y-up*h,z-2,.6]],(t,a,b,X,Y,Z)=>hide(X,Y,Z,.48,.82-.48*t+range(-.25,.25)),6,4);
+                    }
+                    use(who,'enamel');
+                    for(let row=0;row<2;row++) {
+                        const count=row?10:14;
+                        for(let i=0;i<count;i++) {
+                            const t=(i+.48+range(-.13,.13))/count, [x,y,z]=dental(t,lower);
+                            const fang=!row && i===(lower?2:3);
+                            const width=fang?5.9:row?2.45:range(3.1,4.35);
+                            const l=(fang?range(41,53):row?range(13,25):range(15,31))*(lower?.83:1)*(1-.27*t);
+                            const a=s*(x-row*8*sin(t*1.57)), h=y+up*1.6, b=z-row*8*cos(t*1.57);
+                            const dx=range(-5,5)+s*(fang?5:0), dz=range(-5,5);
+                            tube([[a,h,b,width],[a+dx*.42,h+up*l*.34,b+3,width*.72],
+                                [a+dx,h+up*l*.76,b+dz*.56,width*.31],[a+dx*.7,h+up*l,b+dz-3,.09]],
+                                (v,r,q)=>tint(mix(0x503127,0xd6cda4,smooth(.1,.76,v)),range(.76,1.04)*(row?.47:.89)),6,5);
+                        }
+                    }
+                }
+                use(who,'hole');
+                grid(18,15,false,(u,t)=>{
+                    const [x,y,z]=dental(t,lower);
+                    vertex((2*u-1)*x,y-up*(3+7*sin(u*PI)),z,0x13080b);
+                },!lower);
+            }
+            // Cheek tissue is weighted to both pivots so the rips pull apart in a scream.
+            use('web','throat');
+            grid(24,12,false,(u,v)=>{
+                const x=(2*u-1)*50;
+                vertex(x,lerp(-6,23,v),97-41*sin(v*PI)-.007*x*x,0x070206,1-v);
+            });
+            use('web','tissue');
+            for(const s of sides) {
+                for(let i=0;i<7;i++) {
+                    const t=.43+.082*i, [x,y,z]=dental(t,false), [a,b,c]=dental(t,true);
+                    const width=range(.93,2.15), lean=range(-5,5);
+                    grid(6,12,true,(u,v)=>{
+                        const r=width*(.37+2.87*abs(2*v-1)**3)*range(.79,1.2);
+                        vertex(s*(lerp(a,x,v)+5+sin(v*PI)*lean)+r*sin(u*tau),lerp(b+2,y+6,v),
+                            lerp(c+36,z,v)+cos(u*tau)*r,gum(0,0,0,x,y,v*90),1-v);
+                    });
+                }
+            }
+            use('jaw','mucosa');
+            const end=arch-40;
+            tube([[0,-4,0,7,1],[1,-1,32,12,5],[-5,4,end*.7,12,7],[0,9,end,13,5],
+                [14,8,end+23,12,5],[29,-4,end+39,11,5],[31,-25,end+50,9,4],[22,-42,end+58,6,3],[11,-48,end+62,0,0]],
+                (t,a,b,x,y,z)=>tint(mix(0x2a111c,0x895057,grit(x,y,z)*.88),(.045+smooth(.09,.75,t)*1.08)*(.27+.73*smooth(.02,.21,abs(a)))),20,41,
+                (x,y,z,c,t,a,b)=>vertex(x,y+1.5*bell(a/.29)*b,z,tint(c,range(.64,1.1))));
+            for(let i=0;i<6;i++) {
+                const [x,y,z]=dental(.12+.13*i,true), l=range(29,91);
+                anchors.push([x*(i%2?1:-1),y-11,z]);
+                use('drop'+i,'spit');
+                tube([[0,0,0,2.45],[0,-6,0,1.1],[0,-l*.48,0,.66],[0,-l+7,0,1],[0,-l,0,2.55],[0,-l-3,0,.05]],0xd4cfb5,7,14);
+            }
+        }
+
+        // Lay short locks along the surface. Give each lock the normal of its roots.
+        for(const b of Object.values(batches)) {
+            const geo=new THREE.BufferGeometry();
+            const count=!b.hair.length?0:dead?1850:b.part==='head'?14900:b.part==='body'?14600:1600;
+            let used=b.p.length;
+            const p=new Float32Array(used+count*9), c=new Float32Array(p.length);
+            p.set(b.p); c.set(b.c);
+            const attr=(name,data,n=3)=>geo.setAttribute(name,new THREE.Float32BufferAttribute(data,n));
+            geo.setAttribute('position',new THREE.BufferAttribute(p.subarray(0,used),3));
+            geo.setIndex(b.f);
+            geo.computeVertexNormals();
+            if(count) {
+                const normals=new Float32Array(p.length);
+                normals.set(geo.attributes.normal.array);
+                const layers=new Array(used/3);
+                for(const layer of b.hair) layers.fill(layer[2],layer[0],layer[1]);
+                const N=new V(), D=new V(), W=new V();
+                const end=b.hair[b.hair.length-1][1];
+                for(let j=0;j<count;j++) {
+                    const i=Math.floor(random()*end);
+                    const type=layers[i];
+                    if(!type) continue;
+                    const k=i*3, x=p[k], y=p[k+1], z=p[k+2], s=x<0?-1:1;
+                    N.fromArray(normals,k);
+                    if(!N.lengthSq() || y<5 && b.part==='body') continue;
+                    if(type==='face' && z>36 && orbit(x,y)<1.36) continue;
+                    if(type==='ear' && cat && z>14 && random()<.66) continue;
+                    if(dead && (blot(x,y,z)<.49 || type==='face' && z>50)) continue;
+                    let l=range(6,17), w=range(.48,1.64);
+                    if(type==='face') {
+                        D.set(.81*s,y>ey?.69:-.93,-.66);
+                        if(z>50) l*=.55;
+                        if(y<43 && abs(x)>58) { l*=1.7; D.x*=1.4; }
+                    } else if(type==='ear') D.set(s*.34,cat?1:-1,-.28);
+                    else if(type==='muzzle'||type==='brow') { D.set(s,-.5,-.5); l*=.5; w*=.68; }
+                    else if(type==='tail') D.set(cat?-1:-.55,-.42,.8);
+                    else { D.set(.25*s,-1,-.47); if(y<140) l*=.7; }
+                    D.x+=range(-.29,.29); D.z+=range(-.28,.28);
+                    D.addScaledVector(N,-N.dot(D)).normalize().addScaledVector(N,range(.16,.53));
+                    W.crossVectors(N,D).normalize().multiplyScalar(w);
+                    const clump=grit(x+D.x*4,y+D.y*4,z+D.z*4);
+                    const r=used/3, shade=range(.51,1.38)*(.58+clump*.85);
+                    for(let q=0;q<3;q++) {
+                        const a=q===2?l:0, d=q===2?0:q===1?1:-1, lift=q===2?0:-.29;
+                        p[used]=x+a*D.x+d*W.x+lift*N.x;
+                        p[used+1]=y+a*D.y+d*W.y+lift*N.y;
+                        p[used+2]=z+a*D.z+d*W.z+lift*N.z;
+                        N.toArray(normals,used);
+                        const f=shade*(q===2?1.24:.76);
+                        c[used]=c[k]*f; c[used+1]=c[k+1]*f; c[used+2]=c[k+2]*f;
+                        used+=3;
+                    }
+                    b.f.push(r,r+2,r+1);
+                }
+                geo.setAttribute('normal',new THREE.BufferAttribute(normals.subarray(0,used),3));
+                geo.setIndex(b.f);
+            }
+            // Flatten the tips of the coat against the floor.
+            if(b.part==='body'||b.part==='tail') {
+                const floor=b.part==='tail'?-tailRoot[1]:0;
+                for(let i=1;i<used;i+=3) p[i]=max(floor,p[i]);
+            }
+            for(let i=0;i<used;i++) p[i]*=scale;
+            geo.setAttribute('position',new THREE.BufferAttribute(p.subarray(0,used),3));
+            geo.setAttribute('color',new THREE.BufferAttribute(c.subarray(0,used),3));
+            if(b.part==='web') {
+                const ids=[], weights=[];
+                for(const w of b.w) { ids.push(0,1,0,0); weights.push(1-w,w,0,0); }
+                geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(ids,4));
+                attr('skinWeight',weights,4);
+            }
+            pieces.push({part:b.part,mat:b.mat,geo});
+        }
+        return {pieces,anchors,neck,hinge,tailRoot,scale,face:[0,ey-10,cat?94:109]};
+    }
+    return function(cat,dead,coat) {
+        const key=cat+'-'+dead+'-'+coat;
+        const data=cache[key] || (cache[key]=bake(cat,dead,coat));
+        const vec=a=>new V().fromArray(a).multiplyScalar(data.scale);
+        const g=new THREE.Group(), head=new THREE.Group(), jaw=new THREE.Group(), tail=new THREE.Group();
+        head.position.copy(vec(data.neck)); jaw.position.copy(vec(data.hinge)); tail.position.copy(vec(data.tailRoot));
+        g.add(head,tail); head.add(jaw);
+        const parents={body:g,head,jaw,tail}, strings=[];
+        let rig;
+        for(const {part,mat,geo} of data.pieces) {
+            if(part==='web') {
+                if(!rig) rig=new THREE.Skeleton([head,jaw],[new THREE.Matrix4(),new THREE.Matrix4().makeTranslation(0,-jaw.position.y,-jaw.position.z)]);
+                const web=new THREE.SkinnedMesh(geo,materials[mat]);
+                head.add(web);
+                web.bind(rig,new THREE.Matrix4());
+                web.frustumCulled=false;
+            } else {
+                const mesh=new THREE.Mesh(geo,materials[mat]);
+                if(mat==='spit') {
+                    mesh.position.copy(vec(data.anchors[strings.length]));
+                    mesh.rotation.x=-.46;
+                    jaw.add(mesh); strings.push(mesh);
+                } else {
+                    mesh.castShadow=mat==='coat'||mat==='hide'||mat==='enamel';
+                    parents[part].add(mesh);
+                }
+            }
+        }
+        return {g,head,jaw,tail,strings,face:vec(data.face)};
+    };
+})();
+function petMesh(kind, dead, coat) {
+    return PET(kind==='cat',!!dead,((coat%4)+4)%4);
+}
+// ---------- The quiet room: walls that swallow every sound, until all that is left is you ----------
+// It is on one floor or another, never twice in a game. The world outside stands still while you are in it
+const HUSH = { size: 7, high: 4.4, away: 420, locked: 120, comes: 100 };
+let hushed = null, quietDone = false;
+function quietSign(paint, w, h) { return new THREE.MeshStandardMaterial({ map: canvasTexture(w, h, paint), roughness: 0.7 }); }
+function layQuiet(w, start) {
+    const f = w.takeFace(farFrom(start, 9)); if (!f) return;
+    const B = (x, y, z) => new THREE.BoxGeometry(x, y, z), g = w.onFace(f, 0.05);
+    w.piece(g, B(1.5, 2.45, 0.1), MAT.dark, 0, 1.22, 0); w.piece(g, B(1.16, 2.2, 0.1), MAT.steel, 0, 1.1, 0.05); w.piece(g, B(0.05, 0.5, 0.07), MAT.dark, 0.44, 1.1, 0.13);
+    w.piece(g, new THREE.PlaneGeometry(0.8, 0.3), quietSign((c, W, H) => { c.fillStyle = '#c9c2ae'; c.fillRect(0, 0, W, H); c.fillStyle = '#1a1512'; c.textAlign = 'center'; c.font = 'bold 74px Arial, sans-serif'; c.fillText('QUIET ROOM', W / 2, 92, W - 40); c.font = '34px Arial, sans-serif'; c.fillText('NO SOUND LEAVES. NO SOUND ENTERS', W / 2, 150, W - 40); grime(c, W, H, 2500); }, 512, 192), 0, 1.72, 0.106);
+    const cx = f.x + HUSH.away, cz = f.z + HUSH.away, S = HUSH.size / 2, H = HUSH.high, foam = MAT.foam = MAT.foam || new THREE.MeshStandardMaterial({ color: 0x3b3d42, roughness: 1 });
+    // Foam wedges, a quarter turn from one to the next, on the walls and overhead
+    const wedge = (turn, place) => { const p = new THREE.ConeGeometry(0.35, 0.42, 4, 1, true).rotateY(Math.PI / 4).scale(1, 1, 0.42); const all = [-0.165, 0.165].map(o => p.clone().translate(0, 0.21, o)); for (const q of all) { if (turn) q.rotateY(Math.PI / 2); w.merge(place(q), foam); } };
+    for (let i = 0; i < 14; i++) for (let j = 0; j < 14; j++) wedge((i + j) % 2, q => q.rotateX(Math.PI).translate(cx - S + 0.25 + i * 0.5, H, cz - S + 0.25 + j * 0.5));
+    for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const turn = Math.atan2(nx, nz);
+        for (let i = 0; i < 14; i++) for (let j = 0; j < 9; j++) { const u = -S + 0.25 + i * 0.5; if (nz === 1 && Math.abs(u) < 0.8 && j < 5) continue; wedge((i + j) % 2, q => q.rotateX(Math.PI / 2).translate(u, 0.25 + j * 0.5, -S).rotateY(turn).translate(cx, 0, cz)); }
+        w.merge(new THREE.PlaneGeometry(HUSH.size, H).translate(0, H / 2, -S).rotateY(turn).translate(cx, 0, cz), foam);
+        const a = S + 0.5, x = cx - nx * a, z = cz - nz * a, hx = nx ? 0.95 : a + 1, hz = nz ? 0.95 : a + 1; w.colliders.push({ minX: x - hx, maxX: x + hx, minZ: z - hz, maxZ: z + hz, top: 2, tall: true });
+    }
+    w.merge(new THREE.PlaneGeometry(HUSH.size, HUSH.size).rotateX(-Math.PI / 2).translate(cx, 0, cz), foam); w.merge(new THREE.PlaneGeometry(HUSH.size, HUSH.size).rotateX(Math.PI / 2).translate(cx, H, cz), foam);
+    // The door, from the inside. Others have waited here
+    const inside = new THREE.Group(); inside.position.set(cx, 0, cz - S + 0.06); w.add(inside); w.piece(inside, B(1.5, 2.5, 0.1), MAT.dark, 0, 1.25, 0);
+    w.piece(inside, new THREE.PlaneGeometry(1.2, 2.2), quietSign((c, W, Hh) => {
+        c.fillStyle = '#6d7068'; c.fillRect(0, 0, W, Hh); grime(c, W, Hh, 9000); c.lineCap = 'round';
+        const mark = (x, y, X, Y, ink, wide) => { c.strokeStyle = ink; c.lineWidth = wide; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + X) / 2 + rand(-6, 6), (y + Y) / 2 + rand(-6, 6), X, Y); c.stroke(); };
+        for (let k = 0; k < 9; k++) { const x = 60 + k % 3 * 140 + rand(-9, 9), y = 60 + Math.floor(k / 3) * 74; for (let i = 0; i < 4; i++) mark(x + i * 17, y, x + i * 17 + rand(-4, 4), y + 48, '#d8d4c4', 3); mark(x - 12, y + 42, x + 66, y + 6, '#d8d4c4', 3); }
+        c.save(); c.translate(W / 2, 400); c.rotate(-0.05); c.fillStyle = '#3d0503'; c.textAlign = 'center'; c.font = 'bold 82px "Comic Sans MS", cursive'; c.fillText('IT LIKS THE', 0, 0, W - 60); c.fillText('QUITE', 0, 84, W - 60); c.fillText('DONT LOOK UP', 0, 178, W - 50); c.restore();
+        for (let k = 0; k < 5; k++) for (let i = 0; i < 4; i++) { const x = 90 + k * 75 + i * 13; mark(x, 660 + rand(0, 30), x + rand(-30, 30), 830 + rand(0, 90), k % 2 ? '#4a0806' : '#c8c4b4', rand(2, 5)); } // nails
+    }, 512, 940), 0, 1.1, 0.056);
+    const seat = [cx + 0.6, cz + 0.5]; for (const [x, y, z, a, b, c] of [[0, 0.46, 0, 0.44, 0.04, 0.44], [0, 0.75, 0.21, 0.44, 0.5, 0.03], [-0.19, 0.23, -0.19, 0.04, 0.46, 0.04], [0.19, 0.23, -0.19, 0.04, 0.46, 0.04], [-0.19, 0.23, 0.19, 0.04, 0.46, 0.04], [0.19, 0.23, 0.19, 0.04, 0.46, 0.04]]) w.merge(B(a, b, c).translate(seat[0] + x, y, seat[1] + z), MAT.dark);
+    w.colliders.push({ minX: seat[0] - 0.24, maxX: seat[0] + 0.24, minZ: seat[1] - 0.24, maxZ: seat[1] + 0.24, top: 0.9, low: true });
+    const out = { x: f.x + f.nx * 0.8, z: f.z + f.nz * 0.8, yaw: Math.atan2(-f.nx, -f.nz) }, busy = () => hunters.some(h => h.state === 'chase') || phantom?.mode || grudge?.mode || P.question || strayBusy();
+    w.quiet = { cx, cz, out };
+    w.usables.push({ x: out.x, z: out.z, hold: 0, text: () => quietDone || escape ? null : standing().length < team.length ? 'NOT WITHOUT THE OTHER ONE' : busy() ? 'NOT NOW. SOMETHING IS WITH YOU' : 'ENTER THE QUIET ROOM', use: () => { if (!quietDone && !escape && !busy() && standing().length === team.length) enterQuiet(); } });
+}
+function enterQuiet() {
+    const q = world.quiet, body = new Creature('grudge'); body.group.visible = false; world.add(body.group);
+    hushed = { ...q, t: 0, body, mode: 'wait', at: 0, breath: 4, drip: 0, door: false, spot: null };
+    hushed.use = { x: q.cx, z: q.cz - HUSH.size / 2 + 0.75, hold: 0, text: () => hushed?.door ? 'OPEN THE DOOR' : 'LOCKED', use: () => { if (!hushed.door) { audio.play('slamHit', { vol: 0.18, rate: 1.5, wet: 0 }); return; } if (hushed.mode === 'wait' && hushed.spot) { springQuiet(); return; } leaveQuiet(); } }; // it does not let you go without a goodbye
+    world.usables.push(hushed.use);
+    const me = P; team.forEach((p, i) => { usePlayer(p); P.keep = { battery: Math.max(35, P.battery), sanity: P.sanity }; P.battery = P.keep.battery; closeNote(); pos.set(q.cx + (team.length > 1 ? (i - 0.5) * 1.3 : 0), EYE, q.cz - 1.6); P.yaw = Math.PI; P.pitch = 0; P.glow = null; P.holdTarget = null; fx.fade = 1; fx.glitch = 0; ui['danger-vignette'].style.opacity = 0; wipeClaws(); }); usePlayer(me);
+    audio.play('slamDoor', { vol: 0.9, wet: 0 }); audio.still(true);
+}
+function leaveQuiet() {
+    const q = hushed; world.usables = world.usables.filter(u => u !== q.use); q.body.group.visible = false; hushed = null; quietDone = true;
+    const me = P; team.forEach((p, i) => { usePlayer(p); pos.set(q.out.x + (team.length > 1 ? (i - 0.5) * 0.5 : 0), EYE, q.out.z); world.push(pos, RADIUS); P.yaw = q.out.yaw; P.pitch = 0; P.glow = null; P.battery = 100; P.holdTarget = null; P.hint = null; fx.fade = 1; ui['hud-hint'].classList.remove('on'); }); usePlayer(me);
+    audio.still(false); audio.play('slamDoor', { vol: 0.7 }); addCoins(5); showToast('YOU STAYED. +5 COINS, AND A FULL BATTERY', 3200);
+}
+function dropQuiet() { if (!hushed) return; hushed = null; audio.still(false); } // the game was left from in there
+function quietAngle(s) { const d = camera.getWorldDirection(new THREE.Vector3()), v = new THREE.Vector3(s.x - pos.x, HUSH.high - 0.7 - pos.y, s.z - pos.z).normalize(); return d.dot(v); }
+function springQuiet() { const q = hushed; q.mode = 'seen'; q.at = 0; q.who = P; q.body.twitch = [0.9, 1.1, 0.5]; audio.play('bones', { vol: 1, rate: 0.75, wet: 0 }); }
+function updateQuiet(dt) {
+    const q = hushed, g = q.body.group; q.t += dt; q.at += dt;
+    const used = smooth(3, 30, q.t), left = Math.max(0, HUSH.locked - q.t), up = standing();
+    if (!q.door && q.t >= HUSH.locked && (q.mode === 'wait' || q.mode === 'after' && q.at > 2.5)) { q.door = true; audio.play('locker', { vol: 0.35, wet: 0 }); }
+    if (q.mode === 'wait') {
+        // It is simply there, once nobody is looking. Nothing tells you
+        if (!q.spot && q.t > HUSH.comes) { const s = { x: q.cx + rand(-2, 2), z: q.cz + rand(-2, 2) }; if (up.every(p => { usePlayer(p); return quietAngle(s) < 0.35 && dist2(s, pos) > 0.9; })) { q.spot = s; g.position.set(s.x, HUSH.high - 0.36, s.z); g.rotation.set(0, rand(0, 6), Math.PI); g.visible = true; q.body.arch = 1; q.body.jaw = 0.1; } }
+        if (q.spot) {
+            q.body.arch = 1; q.body.animate(dt * 0.35, 0, { jaw: 0.35 });
+            for (const p of up) { usePlayer(p); if (P.light && P.battery > 0 && P.flashFail <= 0 && quietAngle(q.spot) > 0.945) { springQuiet(); break; } }
+            if (q.mode === 'wait' && q.t > HUSH.locked + 4 && (q.drip -= dt) < 0) { q.drip = rand(3, 5); audio.play('drip', { out: audio.ctx && audio.panner(q.spot.x, 3.8, q.spot.z), vol: 1.5, wet: 0 }); }
+        }
+    } else {
+        usePlayer(q.who); const s = q.spot, f = forward();
+        if (q.mode === 'seen') {
+            q.body.arch = 1; q.body.animate(dt, 0, { jaw: 1 }); P.glow = { x: s.x, y: 2.6, z: s.z, color: 0xcfdcff, range: 4, power: 0.8 };
+            if (q.at > 0.55) { q.mode = 'fall'; q.at = 0; audio.play('scream_grudge', { vol: 1.15, wet: 0 }); audio.sting(); P.bpm = 176; if (!calm) fx.white = 0.6; }
+        } else if (q.mode === 'fall') {
+            const t = Math.min(1, q.at / 0.26); q.body.arch = 1 - t; q.body.animate(dt, 0, { reach: 1, jaw: 1.3 });
+            g.rotation.set(0, Math.atan2(pos.x - s.x, pos.z - s.z), Math.PI * (1 - t)); g.position.set(lerp(s.x, pos.x + f.x * 0.6, t), lerp(HUSH.high - 0.36, 0, t), lerp(s.z, pos.z + f.z * 0.6, t)); P.shake = calm ? 0.2 : 0.8;
+            if (t === 1) { q.mode = 'face'; q.at = 0; audio.play('slamHit', { vol: 1, wet: 0 }); }
+        } else if (q.mode === 'face') {
+            q.body.arch = 0; q.body.animate(dt, 0, { reach: 1, jaw: 1.35 }); g.rotation.z = 0; faceCamera(q.body, 0.46 - Math.min(0.2, q.at * 0.22) + (calm ? 0 : rand(-0.008, 0.008))); P.shake = calm ? 0.15 : 0.7; fx.red = 0.35;
+            if (q.at > 1.05) { q.mode = 'after'; q.at = 0; g.visible = false; P.glow = null; P.flashFail = 2.4; P.keep.sanity = Math.max(5, P.keep.sanity - 10); audio.deafen(3); }
+        }
+    }
+    for (const p of up) { // the body, which has been this loud all along
+        usePlayer(p); const shocked = q.mode !== 'wait', want = q.mode === 'after' ? 150 - Math.min(70, q.at * 5) : shocked ? 178 : 74 - used * 14 + (P.running ? 30 : P.moving ? 8 : 0);
+        P.battery = P.keep.battery; P.sanity = P.keep.sanity; P.bpm += (want - P.bpm) * Math.min(1, dt * (want > P.bpm ? 1.2 : 0.3)); P.heart -= dt; P.beat += dt;
+        const first = p === up[0];
+        if (P.heart <= 0) { P.heart = 60 / P.bpm; P.beat = 0; if (first) { audio.play('heart', { vol: 0.25 + used * 0.85 + (shocked ? 0.35 : 0), rate: rand(0.95, 1), wet: 0 }); audio.play('blood', { vol: 0.08 + used * 0.42, rate: clamp(P.bpm / 66, 0.9, 1.7), delay: 0.12, wet: 0 }); } }
+        if (first && (q.breath -= dt) < 0 && q.mode !== 'seen' && q.mode !== 'fall' && q.mode !== 'face') { const fast = q.mode === 'after' && q.at < 16 || P.running || P.tired; audio.play('pant', { vol: fast ? 0.5 : 0.1 + used * 0.24, rate: fast ? rand(1.05, 1.2) : rand(0.62, 0.7), wet: 0 }); q.breath = fast ? 0.98 : rand(3.1, 3.7); }
+        drawHeart(); fx.fade = Math.max(0, fx.fade - dt * 1.2); fx.white = Math.max(0, fx.white - dt * 3); fx.red = Math.max(0, fx.red - dt); fx.glitch = Math.max(0, fx.glitch - dt * 1.6); fx.warp = 0;
+        updateHud(); ui['hud-obj'].textContent = q.door ? 'OPEN' : 'LOCKED IN'; ui['hud-threat-text'].textContent = 'SILENCE'; ui['hud-threat'].className = 'hud-threat'; ui['hud-extra'].textContent = q.door ? '' : `DOOR ${fmt(left)}`;
+        const say = q.door && q.mode === 'wait' && q.t > HUSH.locked + 14 ? 'THE DOOR IS OPEN. SOMETHING IS DRIPPING' : q.door ? 'THE DOOR IS OPEN' : shocked ? '' : q.t < 9 ? 'THE DOOR OPENS BY ITSELF IN 2 MINUTES' : q.t > 16 && q.t < 24 ? 'LISTEN. THAT IS YOUR OWN BLOOD' : q.t > 60 && q.t < 67 ? 'NOTHING IS IN HERE WITH YOU' : '', box = ui['hud-hint'];
+        if (say && box.textContent !== say) box.textContent = say; box.classList.toggle('on', Boolean(say));
+    }
+    if (audio.ctx && up.length) { usePlayer(up[0]); audio.listen(pos.x, pos.y, pos.z, P.yaw); }
 }
 // ---------- The roof: four buildings, three catwalks, a storm, and a very long way down ----------
 const ROOFS = [[16, -52, 'gravel', -1], [-62, -118, 'tar', 1], [-128, -176, 'pad', 0], [-186, -234, 'tar', -1]]; // from z, to z, what it is covered with, and the side that is wide
@@ -2380,6 +3152,100 @@ function updateRoof(dt) {
     if (s.again && (s.again -= dt) <= 0) { s.again = 0; s.flash = 0.8; }
     const f = s.flash * s.flash;
     ambientLight.intensity = w.def.ambient[1] + f * 1.5; w.dome.material.color.setScalar(1 + f * 2.2);
+}
+// ---------- Strays: frightened dogs and cats to be saved. One of them is not what it looks like ----------
+// The animals themselves are made in 5-pets.js. On a floor at most one is a trap, and there is a way to tell: it never shivers
+const CRY = { dog: { sad: 'whimper', glad: 'whimper', roar: 'bark', name: 'DOG' }, cat: { sad: 'meow', glad: 'purr', roar: 'yowl', name: 'CAT' } };
+function layStrays(w, start, n) {
+    while (SPIT.length < 3) SPIT.push(makeSpit());
+    w.strays = []; w.saved = 0;
+    const trap = Math.random() < (n > 2 ? 0.85 : 0.5) ? Math.floor(rand(0, n)) : -1;
+    for (let i = 0; i < n; i++) {
+        const apart = f => !w.strays.some(d => dist2(d, f) < 9), f = w.takeFace(f => !f.outer && dist2(f, start) > (i ? 9 : 12) && apart(f)) || w.takeFace(f => dist2(f, start) > 9 && apart(f)); if (!f) break;
+        const kind = Math.random() < 0.6 ? 'dog' : 'cat', side = pick([-1, 1]), at = (out, along) => ({ x: f.x + f.nx * out + f.nz * along * side, z: f.z + f.nz * out + f.nx * along * side }), c = at(0.55, 1), spot = at(0.42, 0.12);
+        w.box(c.x, 0.45, c.z, 0.9, 0.9, 0.9, MAT.crate); // a wall and a crate: a corner to be afraid in
+        const g = new THREE.Group(), good = petMesh(kind, 0, Math.floor(rand(0, 4))), bad = i === trap ? petMesh(kind, 1, 0) : null; g.add(good.g);
+        if (bad) { bad.g.visible = false; bad.g.scale.setScalar(kind === 'cat' ? 1.75 : 1.45); g.add(bad.g); }
+        g.position.set(spot.x, 0, spot.z); g.rotation.y = Math.atan2(f.nx, f.nz) - side * 0.35; w.add(g);
+        const d = { g, kind, good, bad, x: spot.x, z: spot.z, yaw: g.rotation.y, state: 'wait', t: rand(0, 9), look: 0, cry: rand(1, 5), barks: 0, out: at(1.1, 0) };
+        w.strays.push(d);
+        w.usables.push({ x: d.out.x, z: d.out.z, hold: 1.5, noise: 0, soft: true, text: () => d.state === 'wait' && !escape ? `PET THE ${CRY[kind].name}` : null, use: () => { d.state = 'love'; d.t = 0; d.who = P; audio.play(CRY[kind].glad, { vol: 0.5, rate: kind === 'dog' ? 1.25 : 1 }); showToast('IT STOPS SHIVERING', 1500); } });
+    }
+    w.toSave = w.strays.filter(d => !d.bad).length;
+}
+const strayBusy = () => Boolean(world.strays?.some(d => d.state === 'love' || d.state === 'turn'));
+function saveStray(d) {
+    const me = P; usePlayer(d.who); d.state = 'friend'; d.t = 0; world.saved++; savedPets++;
+    P.sanity = Math.min(100, P.sanity + 30); P.bpm = Math.max(62, P.bpm - 25); addScore(100);
+    const all = world.saved === world.toSave; showToast(`YOU SAVED THE ${CRY[d.kind].name}. SANITY +30%`, 2600);
+    if (all && world.toSave > 1) after(2.8, () => { showToast('ALL THE STRAYS ARE SAFE. +10 COINS', 3000); addCoins(10); });
+    usePlayer(me);
+}
+function updateStrays(dt) { for (const d of world.strays || []) if (d.state !== 'gone') updateStray(d, dt); }
+function updateStray(d, dt) {
+    const far = dist2(d, pos), a = d.good, voice = CRY[d.kind]; d.t += dt; d.g.visible = d.state === 'turn' || far < 26;
+    if (d.state !== 'turn' && d.g.visible) {
+        const loved = d.state === 'friend' ? 1 : d.state === 'love' ? smooth(0, 0.5, d.t) : 0, shake = d.bad ? 0 : Math.sin(clock * 74) * 0.0034 * (1 - loved) * (0.55 + 0.45 * Math.sin(clock * 1.7 + d.x)), turn = Math.atan2(pos.x - d.x, pos.z - d.z) - d.yaw, cat = d.kind === 'cat';
+        d.look += ((far < 5 ? 1 : 0) - d.look) * Math.min(1, dt * 3);
+        a.g.position.x = shake; a.g.rotation.z = shake * 3 + loved * Math.sin(clock * (cat ? 2.2 : 9)) * (cat ? 0.03 : 0.04); a.g.scale.y = 1 + Math.sin(clock * (loved ? 4 : 9)) * 0.008;
+        a.head.rotation.set((cat ? 0.3 : 0.36) - d.look * (cat ? 0.75 : 0.85) - loved * 0.1 + shake * 6, clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -0.8, 0.8) * d.look, Math.sin(clock * 0.9 + d.z) * 0.08 + loved * 0.2);
+        a.jaw.rotation.x = cat ? 0 : loved * (0.16 + 0.07 * Math.sin(clock * 17)); if (a.tail) a.tail.rotation.y = loved * Math.sin(clock * (cat ? 2 : 15)) * (cat ? 0.25 : 0.5) + shake * 9;
+    }
+    if (gameState !== 'playing' || phase !== 'play') return;
+    if (d.state === 'wait') {
+        if ((d.cry -= dt) < 0) { d.cry = rand(4, 9); if (far < 17) audio.play(voice.sad, { out: audio.at(d.x, d.z, 0.3), vol: 1, rate: rand(0.95, 1.2) }); }
+    } else if (d.state === 'friend') { // once you look away it goes to wait for you at the exit
+        if (d.t > 6 && !d.home && world.door && far > 9 && !sees(d, pos) && !sees(world.door, pos)) {
+            const D = world.door, n = world.strays.filter(o => o.home).length, w = world.doorFace, s = n % 2 ? 1 : -1, off = 1.25 + Math.floor(n / 2) * 0.45, x = w.x + w.nx * 0.45 + w.nz * off * s, z = w.z + w.nz * 0.45 + w.nx * off * s;
+            d.home = true; if (dist2(D, { x, z }) < 4) { d.x = x; d.z = z; d.yaw = Math.atan2(w.nx, w.nz); d.g.position.set(x, 0, z); d.g.rotation.y = d.yaw; }
+        }
+        if (far < 6 && (d.cry -= dt) < 0) { d.cry = rand(7, 14); audio.play(voice.glad, { out: audio.at(d.x, d.z, 0.3), vol: 0.7, rate: 1.25 }); }
+    } else if (d.state === 'love') {
+        if (!d.bad) { if (d.t > 1.5) saveStray(d); return; }
+        if (d.t > 1.75) a.head.rotation.z = 0.2 + smooth(1.75, 2.2, d.t) * 1.5; // that is not how far a head turns
+        if (d.t > 1.75 && !d.snap) { d.snap = true; audio.hush(1.2); audio.play('bones', { vol: 0.8, rate: 0.8 }); }
+        if (d.t > 2.35) { d.state = 'turn'; d.t = 0; d.next = 2.75; a.g.visible = false; d.bad.g.visible = true; audio.play('lampPop', { vol: 0.5 }); }
+    } else {
+        const me = P; usePlayer(d.who); if (P.state !== 'up') { usePlayer(me); return leaveStray(d); }
+        // The torch dies. Two eyes, down where it sat. They get up, higher than it can stand, and come. Then the torch works again
+        const b = d.bad, dir = camera.getWorldDirection(new THREE.Vector3()), dark = d.t < 2.45, rise = smooth(0.7, 1.9, d.t), come = smooth(1.5, 2.4, d.t), bite = Math.max(0, 1 - (d.t - (d.hit ?? -9)) * 4), long = Math.hypot(dir.x, dir.z) || 1;
+        const near = lerp(1.7, 0.43, come) - bite * 0.13, flat = lerp(1, long, come), look = new THREE.Vector3(pos.x + dir.x / long * near * flat, lerp(0.58, pos.y + dir.y * near * come + 0.07, rise), pos.z + dir.z / long * near * flat); // where its face is
+        P.gloom = dark ? smooth(0, 0.15, d.t) * 0.93 : 0.25;
+        if (dark) { P.flashFail = 0.03; P.eyes = 0; P.glow = null; } else P.glow = { x: pos.x, y: pos.y - 0.3, z: pos.z, color: 0xffd8b8, range: 4, power: calm ? 1.8 : rand(1.8, 2.8) };
+        if (!d.growl && d.t > 0.35) { d.growl = true; audio.play('snarl', { vol: 0.8, rate: d.kind === 'cat' ? 1.15 : 0.75 }); } if (!d.crack && d.t > 0.8) { d.crack = true; audio.play('bones', { vol: 0.9, rate: 0.7 }); audio.play('bones', { vol: 0.7, rate: 0.55, delay: 0.5 }); }
+        d.tilt = (d.tilt || 0) * 0.8 + (!calm && Math.random() < 0.12 ? rand(-0.3, 0.3) : 0); const tw = dark ? 0 : calm ? 0.002 : 0.005;
+        d.g.position.copy(look); d.g.lookAt(pos.x, lerp(look.y, pos.y, come), pos.z); // it squares up to your eyes, wherever they point
+        d.g.position.sub(b.head.position.clone().add(b.face).multiplyScalar(b.g.scale.x).applyQuaternion(d.g.quaternion)).add(new THREE.Vector3(rand(-tw, tw), rand(-tw, tw), rand(-tw, tw)));
+        b.head.rotation.set(0.1 - bite * 0.42, d.tilt * 0.5, (dark ? 0.5 * rise * (1 - come) : 0.14) + d.tilt); b.jaw.rotation.set(0.4 + bite * 0.95 + (dark ? 0 : Math.sin(d.t * 47) * 0.025), 0, 0.1);
+        b.strings.forEach((s, i) => { s.scale.y = 0.6 + 0.5 * Math.sin(d.t * 3 + i * 2) + bite * 0.8; s.rotation.set(-b.head.rotation.x - b.jaw.rotation.x + bite * 0.8, 0, Math.sin(d.t * 13 + i) * 0.25); });
+        if (d.t > d.next) {
+            d.hit = d.t; d.next = d.t + rand(0.34, 0.5); d.barks++; audio.play(voice.roar, { vol: 1.15, rate: d.kind === 'cat' ? rand(0.85, 1.1) : rand(0.62, 0.8), wet: 0.25 }); if (!calm) P.shake = 0.5; if (d.barks < 7) spit();
+            if (d.barks === 1) { P.sanity = Math.max(1, P.sanity - 15); makeNoise(pos.x, pos.z, 14); fright(48, 1); audio.sting(); if (!calm) fx.white = 0.7; }
+        }
+        if (d.barks > 6 && d.t > d.hit + 0.24) { leaveStray(d); if (!calm) P.shake = 0.6; audio.play('slamHit', { vol: 0.6 }); after(2.6, () => showToast('THE REAL ONES SHIVER', 2600)); }
+        usePlayer(me);
+    }
+}
+function leaveStray(d) { d.state = 'gone'; d.g.visible = false; const me = P; usePlayer(d.who); P.glow = null; P.gloom = 0; P.flashFail = 0.9; usePlayer(me); }
+// Saliva on the glass: it lands, hangs, and slides. Worked out as real thickness, so it catches the light like something wet
+const SPIT = [];
+function makeSpit() {
+    const n = 230, h = new Float32Array(n * n), can = document.createElement('canvas'); can.width = can.height = n;
+    const drop = (x, y, r, k = 1) => { const R = Math.ceil(r * 1.6), X = Math.round(x), Y = Math.round(y); for (let j = Math.max(1, Y - R); j < Math.min(n - 1, Y + R); j++) for (let i = Math.max(1, X - R); i < Math.min(n - 1, X + R); i++) { const q = 1 - ((i - x) ** 2 + (j - y) ** 2) / (r * r * 2.4); if (q > 0) h[j * n + i] += q * q * k; } };
+    for (let i = 0; i < 11; i++) { const a = rand(0, 6.283), far = rand(20, 88); for (let d = 0; d < far; d += 3) { const r = (1 - d / far) * rand(5, 9) + 1.4; drop(n / 2 + Math.cos(a) * d + rand(-1.5, 1.5), 92 + Math.sin(a) * d * 0.8 + rand(-1.5, 1.5), r, 0.55); } drop(n / 2 + Math.cos(a) * (far + rand(4, 14)), 92 + Math.sin(a) * (far + 8) * 0.8, rand(1.5, 5)); }
+    for (let i = 0; i < 26; i++) drop(rand(8, n - 8), rand(8, 185), rand(0.9, 3));
+    for (let i = 0; i < 7; i++) { const x = rand(60, 170), y = rand(80, 120), l = rand(26, 96); for (let d = 0; d < l; d++) drop(x + Math.sin(d * 0.09 + i) * 1.6, y + d, 2 - d / l * 0.8, 0.5); drop(x + Math.sin(l * 0.09 + i) * 1.6, y + l, rand(3, 4.6)); }
+    const g = can.getContext('2d'), img = g.createImageData(n, n);
+    for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
+        const k = j * n + i, v = h[k]; if (v < 0.28) continue; const t = q => Math.min(1.5, h[q]), dx = t(k + 1) - t(k - 1), dy = t(k + n) - t(k - n), edge = smooth(0.28, 0.42, v), shine = Math.pow(clamp((-dx * 0.55 - dy * 0.85) * 2.4, 0, 1), 1.6), shade = clamp((dx * 0.5 + dy * 0.8) * 1.6, 0, 1), foam = noise3(i * 0.35, j * 0.35, 2) > 0.7 ? 0.14 : 0;
+        img.data.set([lerp(176, 255, shine) * (1 - shade * 0.75), lerp(178, 255, shine) * (1 - shade * 0.75), lerp(146, 246, shine) * (1 - shade * 0.8), 255 * edge * clamp(0.17 + foam + shine * 0.75 + shade * 0.42, 0, 0.95)], k * 4);
+    }
+    g.putImageData(img, 0, 0); return can;
+}
+function spit() {
+    if (!SPIT.length) SPIT.push(makeSpit());
+    const from = pick(SPIT), can = document.createElement('canvas'); can.width = can.height = from.width; can.getContext('2d').drawImage(from, 0, 0);
+    can.className = 'spit'; can.style.left = rand(0, 60) + '%'; can.style.top = rand(-6, 40) + '%'; ui.claws.append(can); after(4.6, () => can.remove());
 }
 // ---------- Filth: leaking pipes, dirty puddles, rats and moles ----------
 Object.assign(MAT, {
@@ -2931,7 +3797,7 @@ class World {
         this.usables.push({ x: f.x, z: f.z, hold: 0, text: () => 'READ', use: () => readNote(text) });
     }
     // Written in a hurry, by people who had stopped being good at it: letters the wrong way round, wrong sizes, wrong heights
-    scrawl(f, text, inks = ['96,6,6', '70,4,4', '112,12,8']) {
+    scrawl(f, text, inks = ['96,6,6', '70,4,4', '112,12,8'], nails = false) {
         const words = text.split(' '), lines = ['']; // two lines if it is long
         for (const word of words) { if (lines[lines.length - 1] && (lines[lines.length - 1] + ' ' + word).length > 15) lines.push(word); else lines[lines.length - 1] += (lines[lines.length - 1] ? ' ' : '') + word; }
         const H = 70 + lines.length * 180, turns = 'SNREZKJLCPBDFG23457?', tex = canvasTexture(1024, H, g => {
@@ -2948,6 +3814,7 @@ class World {
                     if (Math.random() < 0.6) { const l = rand(25, 100), w = rand(2, 7), dx = x + rand(-16, 16), s = g.createLinearGradient(0, y, 0, y + l); s.addColorStop(0, `rgba(${inks[0]},0.95)`); s.addColorStop(1, `rgba(${inks[1]},0.35)`); g.fillStyle = s; g.fillRect(dx, y, w, l); g.beginPath(); g.arc(dx + w / 2, y + l, w * 0.75, 0, 7); g.fill(); }
                 });
             });
+            if (nails) for (let r = 0; r < 2; r++) { const x = r ? rand(760, 880) : rand(60, 170), y = rand(20, 60); for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(x + k * 26, y + rand(0, 26)); g.quadraticCurveTo(x + k * 26 - 26, y + 90, x + k * 26 - rand(30, 60), H - rand(20, 70)); g.strokeStyle = 'rgba(8,2,2,0.9)'; g.lineWidth = rand(3, 7); g.lineCap = 'round'; g.stroke(); } } // that was not a finger
         });
         const g = this.onFace(f, 0.015), m = this.piece(g, new THREE.PlaneGeometry(2.9, 2.9 * H / 1024), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.4, depthWrite: false, emissive: 0x160101 }), 0, 1.7, 0);
         m.castShadow = false;
@@ -2961,6 +3828,7 @@ class World {
         this.piece(g, new THREE.PlaneGeometry(0.9, 0.34), new THREE.MeshBasicMaterial({ map: EXIT_TEX }), 0, this.def.roof ? this.def.roof - 0.2 : 2.72, 0.115);
         const lamp = { x: f.x + f.nx * 0.7, y: Math.min(2.7, (this.def.roof || 9) - 0.1), z: f.z + f.nz * 0.7, color: new THREE.Color(0xff3018), power: 0.7, range: 8, mode: 'steady', size: [0.01, 0.01, 0.01], seed: 1, level: 0, out: 0, always: true };
         this.fixtures.push(lamp);
+        this.doorFace = f;
         this.door = { x: f.x + f.nx * 0.5, z: f.z + f.nz * 0.5, open: false, unlock: () => {
             this.door.open = true; door.visible = false; light.visible = true;
             lamp.color.set(0xd8ffe8); lamp.power = 2.2; lamp.range = 16; audio.bang(f.x, f.z, 1);
@@ -3235,9 +4103,12 @@ function castOf(d) {
     if (Math.random() < 0.6 && other.length) { const twice = own.findIndex((k, i) => own.indexOf(k) !== i); own.splice(twice < 0 ? 3 : twice, 1); own.push(pick(other)); } // the guest wakes last
     return own;
 }
+// "ease" is how gentle the creatures are. speed and sight: how fast they chase and how far they see, against full strength. lose: seconds until
+// one that cannot see you gives up the chase. start: seconds before they come once the door is open
+const EASE = { speed: 0.88, sight: 0.75, lose: 1.8, start: 6 }, FULL = { speed: 1, sight: 1, lose: 2.5, start: 3 };
 const LEVELS = [
     {
-        pace: { wake: [45, 85, 130, 180], scare: [70, 100], again: [50, 80], found: 0.2, girl: [130, 180], chase: 1, trap: 0 },
+        pace: { wake: [70, 130, 195, 260], scare: [70, 100], again: [50, 80], found: 0.2, girl: [130, 180], chase: 1, trap: 0 }, ease: { speed: 0.82, sight: 0.6, lose: 1.5, start: 10 },
         name: 'THE COMPOUND', gore: [1, 2], floor: 'UNDERGROUND', sign: 'B', build: buildCompound, roof: 2.55, kinds: ['stalker', 'silbon', 'smiling', 'stalker'], start: [0, 36], goal: ['fuse', 5], goalName: 'FUSES', needText: 'NEEDS 5 FUSES',
         card: 'Find five fuses. Hide in lockers.\nFaint whistle: he is close.\nRising note: look away.',
         fog: 0x040504, density: 0.075, ambient: [0x9fb0a0, 0.2], step: 'concrete', bed: { notes: [41, 43.5, 61], cut: 130, room: 'bunker', vol: 0.26, air: 0.75, airFreq: 105, far: [['drip', 1.3], ['drip', 1.3], ['overhead', 1], ['knocks', 0.8], ['rubble', 0.8], ['slamDoor', 0.7], ['groan', 0.9], ['drag', 0.7]] },
@@ -3245,7 +4116,7 @@ const LEVELS = [
         notes: ['Day 3. The door wants five fuses and there are always five fuses. Nobody put them there.\n\nWhen the siren starts it stops looking for you. It just comes.', 'It lost me when I got into the locker. It stood outside for a long time. I could hear it smelling the door.']
     },
     {
-        pace: { wake: [25, 45, 70, 95], scare: [45, 65], again: [38, 60], found: 0.4, girl: [90, 130], chase: 2, trap: 0.3 },
+        pace: { wake: [50, 90, 135, 180], scare: [45, 65], again: [38, 60], found: 0.4, girl: [90, 130], chase: 1, trap: 0.3 }, ease: { speed: 0.84, sight: 0.7, lose: 1.7, start: 7 },
         name: 'THE LOBBY', gore: [1, 0], floor: 'GROUND FLOOR', sign: 'G', build: buildLobby, kinds: ['still', 'mary', 'still', 'kuchisake'], mirrors: 7, goal: ['breaker', 4], goalName: 'BREAKERS', needText: 'PULL 4 BREAKERS',
         card: 'Pull four breakers.\nWatch the Still One and it cannot move.\nStay away from mirrors.',
         fog: 0x2a2410, density: 0.045, ambient: [0xffe9a8, 0.34], step: 'carpet', bed: { notes: [120, 240.6, 361], cut: 520, room: 'carpet', vol: 0.1, air: 0.7, airFreq: 180, far: [['phone', 0.35], ['lampPop', 0.6], ['creakDoor', 0.6], ['stepCarpet', 1], ['sob', 0.5], ['childLaugh', 0.35]] },
@@ -3253,6 +4124,7 @@ const LEVELS = [
         notes: ['Six hundred million square miles of wet carpet, and I keep finding my own footprints.', 'I counted the statue in this room. One. I turned around to write that down.\n\nIt has moved its arms.']
     },
     {
+        pace: { wake: [48, 85, 125, 165], scare: [42, 62], again: [36, 56], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 },
         name: 'THE PIPES', gore: [1, 4], floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
         card: 'Turn four valves.\nThe Listener is blind, but hears every step.\nHold C to crouch in silence.',
         fog: 0x0c0603, density: 0.075, ambient: [0xc08060, 0.2], step: 'metal', bed: { notes: [36, 54.5, 73], cut: 210, room: 'metal', vol: 0.2, air: 1.1, airFreq: 420, far: [['groan', 1], ['stepMetal', 1], ['steam', 0.4], ['drip', 1], ['slamDoor', 0.7], ['drag', 0.8]] },
@@ -3260,6 +4132,7 @@ const LEVELS = [
         notes: ['It has no eyes. It grew over them. I walked right past it on my hands and knees and it turned its head to follow my breathing.', 'Turn the valve, then MOVE. It comes to where the noise was, not to where you are.']
     },
     {
+        pace: { wake: [46, 80, 120, 160], scare: [40, 60], again: [35, 55], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 },
         name: 'THE POOLROOMS', gore: [2, 0], floor: 'SECOND FLOOR', sign: '2', build: buildPools, kinds: ['drowned', 'smiling', 'mary', 'drowned'], mirrors: 6, goal: ['key', 5], goalName: 'KEYS', needText: 'NEEDS 5 KEYS',
         card: 'Find five keys.\nWatch the water.\nStand still. Any ripples are not yours.',
         fog: 0x0a2226, density: 0.04, ambient: [0x9fe8f0, 0.32], step: 'water', bed: { notes: [65, 98.2, 130.4], wave: 'sine', cut: 600, room: 'water', vol: 0.12, air: 0.35, airFreq: 700, far: [['drip', 1.2], ['drip', 1.2], ['stepWater', 0.9], ['childLaugh', 0.45], ['sob', 0.6], ['groan', 0.5]] },
@@ -3267,6 +4140,7 @@ const LEVELS = [
         notes: ['The water is warm. That is the worst part. It is exactly as warm as a person.', 'There are five keys on the hooks by the shower. There are six wet footprints. She only has the one good leg.']
     },
     {
+        pace: { wake: [44, 76, 112, 150], scare: [38, 56], again: [34, 52], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 },
         name: 'THE SUPERMARKET', gore: [1, 5], floor: 'THIRD FLOOR', sign: '3', build: buildMarket, kinds: ['silbon', 'kuchisake', 'mary', 'smiling'], mirrors: 7, start: [0, 26.5], goal: ['fuse', 6], goalName: 'FUSES', needText: 'NEEDS 6 FUSES',
         card: 'Find six fuses.\nLights falter where they walk.\nJump over freezers and carts. They cannot.',
         fog: 0x120708, density: 0.036, ambient: [0xd09a90, 0.3], step: 'concrete', bed: { notes: [60, 120.4, 180.8], cut: 300, room: 'shop', vol: 0.13, air: 0.7, airFreq: 260, far: [['chime', 0.6], ['glass', 0.4], ['creakDoor', 0.6], ['groan', 0.6], ['drag', 0.8], ['snip', 0.6]] },
@@ -3274,6 +4148,7 @@ const LEVELS = [
         notes: ['She asked if she was pretty. My sister said yes. My brother said no.\n\nI said "so-so" and she just stood there, thinking.', 'You know the whistle: do re mi fa so la si. If it hurts your ears, relax, he is far off.\n\nIt was very, very quiet tonight.']
     },
     {
+        pace: { wake: [42, 72, 108, 145], scare: [36, 54], again: [32, 50], found: 0.45, girl: [80, 120], chase: 2, trap: 0.35 },
         name: 'THE HOSPITAL', floor: 'FOURTH FLOOR', sign: '4', build: buildHospital, hospital: true, kinds: ['listener', 'kuchisake', 'mary', 'stalker'], mirrors: 5, start: [0, 19], goal: ['tag', 6], goalName: 'TOE TAGS', needText: 'NEEDS 6 TOE TAGS',
         card: 'Find six toe tags.\nThe flies know where the dead are.\nJump over the beds. They cannot.',
         fog: 0x0b0f0a, density: 0.052, ambient: [0xaec4a2, 0.24], step: 'concrete', bed: { notes: [48.9, 51.9, 97.6], cut: 240, room: 'ward', vol: 0.2, air: 0.7, airFreq: 210, far: [['trolley', 0.7], ['trolley', 0.7], ['monitor', 0.16], ['drip', 1.2], ['sob', 0.6], ['slamDoor', 0.7], ['snip', 0.6], ['groan', 0.7]] },
@@ -3319,6 +4194,7 @@ let levelId = 0;         // index into LEVELS, or 'endless'
 let pending = null;      // level to start once the mouse is captured
 let clock = 0, levelTime = 0, runTime = 0, runFromStart = false;
 let count = 0, sector = 1, escape = null, blackout = 0, nextBlackout = 30, flood = 0;
+let savedPets = 0; // strays saved in this game
 let hunters = [], phantom = null, queue = [], bloodMoon = 0;
 let cast = []; // the creatures on this floor, this time
 let nextBig = 30, nextSmall = 10, lockerTrap = true, guide = null;
@@ -3328,7 +4204,7 @@ let bestTime = parseInt(store.get('best_time', '0'), 10) || 0;
 let bestSector = parseInt(store.get('best_sector', '1'), 10) || 1;
 let bestRun = parseInt(store.get('best_run', '0'), 10) || 0;
 const freshPlayer = () => ({ state: 'up', yaw: 0, pitch: 0, stamina: 100, tired: false, sanity: 100, battery: 100, light: true, bob: 0, crouch: 0, hidden: null, noise: 0, moving: false, running: false,
-    air: 0, fall: 0, exposure: 0.5, flashFail: 0, cold: 0, shake: 0, lookX: 0, lookY: 0, noteOpen: false, holdTime: 0, holdTarget: null, heart: 0, bpm: 68, beat: 9, trace: new Float32Array(64), shouted: -99, glow: null, death: null, question: null });
+    air: 0, fall: 0, exposure: 0.5, flashFail: 0, cold: 0, shake: 0, lookX: 0, lookY: 0, noteOpen: false, holdTime: 0, holdTarget: null, heart: 0, bpm: 68, beat: 9, trace: new Float32Array(64), shouted: -99, eyes: 0, gloom: 0, glow: null, death: null, question: null });
 everyone.forEach(p => Object.assign(p, freshPlayer()));
 // ---------- Coins, secrets and the vending machine ----------
 const PRICE = { drink: 3, bar: 8 }, MAX_BARS = 2;
@@ -3417,7 +4293,7 @@ function onScreen(p, margin = 0.4) {
     return Math.abs(P.pitch) < 0.95 && Math.acos(clamp(facing(p), -1, 1)) < half + Math.atan(margin / Math.max(d, 0.3));
 }
 const sees = (a, b) => world.clear(a.x, a.z, b.x, b.z);
-function makeNoise(x, z, r) { hunters.forEach(h => h.hear(x, z, r)); }
+function makeNoise(x, z, r) { if (!hushed) hunters.forEach(h => h.hear(x, z, r)); }
 
 let toastTimer = 0;
 function showToast(text, ms = 1900, evil = false) {
@@ -3429,6 +4305,12 @@ function showToast(text, ms = 1900, evil = false) {
 }
 
 // ---------- Hunters ----------
+// Every time you die on a floor it gets a little easier, up to a point. Nobody is told
+const falls = {};
+function ease() {
+    const d = def(), e = d.endless || d.final ? FULL : d.ease || EASE, m = d.endless || d.final ? 0 : Math.min(4, falls[levelId] || 0);
+    return { speed: e.speed * (1 - m * 0.035), sight: e.sight * (1 - m * 0.07), lose: e.lose * (1 - m * 0.06), start: e.start + m };
+}
 class Hunter {
     constructor(kind, x, z, role = kind) {
         this.kind = kind; this.role = role;
@@ -3470,6 +4352,7 @@ class Hunter {
     update(dt) {
         this.grace -= dt;
         if (this.busy) return;
+        const soft = ease();
         if (!this.awake && this.grace <= 0) { // it never starts hunting right on top of you
             if (def().pace && !escape && (this.late = (this.late || 0) + dt) < 30 && dist2(this.p, pos) < 18) this.grace = 0.01; else this.awake = true;
         }
@@ -3489,7 +4372,7 @@ class Hunter {
                     if (d < 6 && this.sound <= 0) { audio.sting(); P.shake = 0.25; this.sound = 6; }
                 }
             } else if (this.grace <= 0) {
-                moved = this.walkTo(pos, (escape ? 4.5 : 3.5 + count * 0.3) + bonus * 0.5, dt);
+                moved = this.walkTo(pos, ((escape ? 4.5 : 3.5 + count * 0.3) + bonus * 0.5) * soft.speed, dt);
                 if (this.stepped > 0.9) { this.stepped = 0; audio.scrape(this.p.x, this.p.z); this.mark(d); }
             }
             this.wasSeen = seen;
@@ -3509,12 +4392,12 @@ class Hunter {
         } else {
             const blind = this.kind === 'listener';
             const front = d < 4 || ((pos.x - this.p.x) * Math.sin(this.body.group.rotation.y) + (pos.z - this.p.z) * Math.cos(this.body.group.rotation.y)) / d > -0.1;
-            const range = (P.light ? 23 : 12) * (P.crouch > 0.5 ? 0.6 : 1) + bonus * 4;
+            const range = (P.light ? 23 : 12) * (P.crouch > 0.5 ? 0.6 : 1) * soft.sight + bonus * 4;
             const visible = !blind && los && front && d < range && (!P.hidden || this.sawHide);
             const heard = !P.hidden && P.noise > d * (los ? 1 : 1.3);
             if (this.grace <= 0) {
                 if (rage && !P.hidden) { this.known = { x: pos.x, z: pos.z }; this.enter('chase'); this.timer = 3; }
-                else if (visible || (blind && heard && d < 13)) { this.known = { x: pos.x, z: pos.z }; this.enter('chase'); this.timer = 2.5; }
+                else if (visible || (blind && heard && d < 13)) { this.known = { x: pos.x, z: pos.z }; this.enter('chase'); this.timer = soft.lose; }
                 else if (heard) this.hear(pos.x, pos.z, 99);
             }
             if (this.state === 'chase') {
@@ -3538,6 +4421,7 @@ class Hunter {
         }
         const own = this.role === 'runner' ? null : this.ability(d, los, dt);
         if (own !== null) speed = own + (own ? bonus : 0);
+        if (this.state === 'chase') speed *= soft.speed;
         if (target && speed) moved = this.walkTo(target, speed, dt);
         const chasing = this.state === 'chase';
         this.threat = chasing ? 'HUNTED' : this.state === 'investigate' ? 'SEARCHING' : 'UNSEEN';
@@ -3594,11 +4478,11 @@ class Hunter {
             else if (this.stare <= 0) this.mad = false;
             if (this.state === 'chase') return this.mad ? 6.7 : 2.1;
         } else if (this.kind === 'mary') {
-            if (this.special <= 0 && d > 9 && this.state !== 'chase' && !P.hidden) { // out of the mirror closest to you
+            if (this.special <= 0 && this.grace <= 0 && d > 9 && this.state !== 'chase' && !P.hidden) { // out of the mirror closest to you
                 const m = [...world.mirrors].sort((a, b) => dist2(a, pos) - dist2(b, pos))[0];
                 this.special = 3;
-                if (m && dist2(m, pos) < 13 && dist2(m, pos) > 3.5) {
-                    this.p.x = m.x; this.p.z = m.z; this.steer = null; this.special = rand(16, 26);
+                if (m && dist2(m, pos) < 13 && dist2(m, pos) > (def().endless ? 3.5 : 6)) {
+                    this.p.x = m.x; this.p.z = m.z; this.steer = null; this.special = def().endless ? rand(16, 26) : rand(26, 42); this.grace = def().endless ? 0 : 1.6; // glass breaks first, so you can move
                     audio.play('glass', { out: audio.at(m.x, m.z), vol: 1.6 }); audio.say('bloodyMary', m.x, m.z, 1.2);
                     this.known = { x: pos.x, z: pos.z }; this.state = 'investigate'; this.timer = 5;
                 }
@@ -3635,7 +4519,7 @@ class Hunter {
     enter(state) {
         if (this.state === state) return;
         // Only so many may chase at once, or a full sector would be impossible
-        const cap = def().endless ? Math.min(6, 2 + Math.floor(sector / 3)) + (bloodMoon > 0 ? 2 : 0) : escape ? 3 : def().pace?.chase || 2;
+        const cap = def().endless ? Math.min(6, 2 + Math.floor(sector / 3)) + (bloodMoon > 0 ? 2 : 0) : escape && !def().pace ? 3 : def().pace?.chase || 2;
         if (hunters.filter(h => h.state === 'chase').length >= cap) return;
         this.state = state;
         if (this.sound <= 0 || this.kind !== 'listener') audio.scream(this.p.x, this.p.z, 0.8, this.kind);
@@ -3849,7 +4733,7 @@ dust.geometry.setAttribute('mote', new THREE.Float32BufferAttribute(Array.from({
 dust.frustumCulled = false;
 scene.add(dust);
 function updateAir(dt) {
-    updateSigns(dt); updateVermin(dt); updateSwarms(dt); updateRoof(dt);
+    if (!hushed) { updateSigns(dt); updateVermin(dt); updateSwarms(dt); updateRoof(dt); }
     for (const m of rings) {
         if (!m.visible) continue;
         const t = m.userData.t += dt, s = 0.2 + t * m.userData.size;
@@ -3870,6 +4754,7 @@ function updateAir(dt) {
 
 // ---------- Levels: loading, objectives, escape ----------
 function buildLevel(id, tries = 0) {
+    dropQuiet();
     if (world) world.dispose();
     rings.forEach(r => { r.visible = false; r.userData.t = 9; });
     [...prints, ...cans].forEach(m => { m.visible = false; m.userData.t = 99; });
@@ -3881,6 +4766,8 @@ function buildLevel(id, tries = 0) {
     const outer = f => f.outer && farFrom(start, w * 0.45)(f);
     if (!d.endless) world.exit(d.final ? world.faces[0] : world.takeFace(outer));
     if (!d.final) {
+        if (typeof id === 'number' && d.step !== 'water') layStrays(world, start, id === 0 ? 4 : 2);
+        if (typeof id === 'number' && !quietDone && d.step !== 'water' && Math.random() < 0.45) layQuiet(world, start);
         for (let i = 0; i < 9; i++) { const f = world.takeFace(farFrom(start, 4)); if (f) world.locker(f); }
         const spots = shuffle(world.spots.filter(s => dist2(s, start) > 9)).sort((a, b) => Boolean(a.always) - Boolean(b.always)); // these are taken from the end
         if (d.goal) {
@@ -3903,6 +4790,7 @@ function buildLevel(id, tries = 0) {
         for (const loot of LOOT) { const f = world.takeFace(farFrom(start, 5)); if (f) world.drawers(f, loot); } // the key goes first, so it always has a drawer
         for (let i = 0; i < (d.mirrors || 0); i++) { const f = world.takeFace(farFrom(start, 5)); if (f) world.mirror(f); }
         [...d.scrawls, ...cast.filter(k => !d.kinds.includes(k)).map(k => GUESTS[k])].forEach((t, i) => { const f = world.takeFace(f => i ? true : dist2(f, start) < 14) || world.takeFace(); if (f) world.scrawl(f, t); });
+        for (const lie of liesFor(cast.length ? cast : d.kinds)) { const f = world.takeFace(farFrom(start, 9)); if (f) world.scrawl(f, lie, ['12,6,8', '4,2,3', '24,10,12'], true); }
         if (!d.endless) d.notes.forEach((t, i) => { const f = world.takeFace(f => i ? true : dist2(f, start) < 16) || world.takeFace(); if (f) world.note(f, t); });
     }
     if (id !== 'title' && !d.final) world.cobwebs();
@@ -3937,7 +4825,7 @@ function buildLevel(id, tries = 0) {
         camera.fov = BASE_FOV; camera.updateProjectionMatrix(); camera.rotation.set(0, yaw, 0);
         closeNote();
         for (const k of ['slats', 'escape', 'prompt', 'question']) ui[k].style.display = 'none';
-        ui['danger-vignette'].style.opacity = 0; wipeClaws();
+        ui['danger-vignette'].style.opacity = 0; wipeClaws(); P.hint = null; ui['hud-hint'].classList.remove('on');
         updateHud();
     });
     usePlayer(team[0]);
@@ -3971,7 +4859,7 @@ function beginLevel(id) {
     const voices = [...kinds, ...guest].flatMap(k => ['scream_' + k, 'idle_' + k]);
     const must = ['room_' + d.bed.room, 'wind', 'step' + d.step[0].toUpperCase() + d.step.slice(1), 'heart', 'slamHit', 'stab', 'ringing', 'claw', 'crunch', ...voices];
     audio.prepare(must, 1);
-    audio.prepare(['flies', 'stepGoo', 'gnaw', ...(d.final ? ['thunder'] : []), 'locker', 'pickup', 'charge', 'riser', 'pant', 'gasp', 'earBreath', 'slamDoor', 'can', 'drum', 'tick', 'spiccato', 'brass', 'rising', 'cello', 'box', 'piano', 'pianoBack', 'choir', ...d.bed.far.map(q => q[0])], 2);
+    audio.prepare([...(d.step === 'water' || d.final ? [] : ['whimper', 'meow', 'purr', 'snarl', 'bark', 'yowl']), 'blood', 'scream_grudge', 'flies', 'stepGoo', 'gnaw', ...(d.final ? ['thunder'] : []), 'locker', 'pickup', 'charge', 'riser', 'pant', 'gasp', 'earBreath', 'slamDoor', 'can', 'drum', 'tick', 'spiccato', 'brass', 'rising', 'cello', 'box', 'piano', 'pianoBack', 'choir', ...d.bed.far.map(q => q[0])], 2);
     audio.prepare(['scream_stalker', 'scream_mary', ...SOUND_NAMES.filter(n => !/^(scream|idle)_/.test(n))], 4);
     after(0.8, () => {
         buildLevel(id);
@@ -3983,6 +4871,7 @@ function beginLevel(id) {
         world.add(phantom.body.group);
         if (guest.length) grudge = makeGrudge();
         audio.setBed(d.bed);
+        for (const d of world.strays || []) if (d.bad) { d.g.visible = d.bad.g.visible = true; draw(clock); d.bad.g.visible = false; }
         draw(clock); // compile every shader now, while the screen is black
     });
     const latest = performance.now() + 15000; // a slow phone gets a longer look at the card, but not for ever
@@ -4085,7 +4974,7 @@ function startEscape() {
     vanish(false);
     team.forEach(p => { usePlayer(p); leaveLocker(); closeNote(); if (P.question) { P.question = null; ui.question.style.display = 'none'; } });
     escape = { left: e.time, total: e.time };
-    hunters.forEach(h => { h.grace = Math.min(h.grace, 3); }); // whatever was still asleep is awake now
+    const head = ease().start; hunters.forEach(h => { h.grace = clamp(h.grace, head - 2, head); }); // whatever was still asleep is awake now
     world.door.unlock();
     guide = world.field(world.door.x, world.door.z);
     if (audio.ctx) audio.fade(audio.sirenGain, e.dark ? 0.06 : 0.14);
@@ -4105,13 +4994,14 @@ function leaveLevel() {
     hud(false);
     team.forEach(p => { p.ui.escape.style.display = 'none'; p.ui.question.style.display = 'none'; if (p.state === 'down') p.state = 'up'; });
     const next = levelId + 1, final = def().final;
+    falls[levelId] = 0;
     if (!final && next > unlocked) { unlocked = next; store.set('unlocked', next); }
     after(1.6, () => final ? finishGame() : beginLevel(next));
 }
 function finishGame() {
     if (runFromStart && (!bestRun || runTime < bestRun)) { bestRun = Math.floor(runTime); store.set('best_run', bestRun); }
     endScreen('YOU GOT OUT', 'The door opens. Stale air. Concrete. A roof too low to stand easily under, and a locked door at the far end.\nThere are five fuses in the dark.\n\nYou have been here before.',
-        [['Run time', runFromStart ? fmt(runTime) : '—'], ['Best full run', bestRun ? fmt(bestRun) : '—']], '#e2fbe9', 'GO AGAIN', 0);
+        [['Run time', runFromStart ? fmt(runTime) : '—'], ['Best full run', bestRun ? fmt(bestRun) : '—'], ['Strays saved', savedPets]], '#e2fbe9', 'GO AGAIN', 0);
 }
 
 // ---------- Death ----------
@@ -4183,6 +5073,7 @@ function updateDeath(dt) {
         if (standing().length) return;
         const rows = def().endless ? [['Sector', `${sector} / 999`], ['Best sector', bestSector], ['Fuses', count], ['Best fuses', bestFuses], ['Time', fmt(levelTime)], ['Best time', fmt(bestTime)]]
             : [['Floor', def().floor], [def().final ? 'Distance' : def().goalName, def().final ? `${Math.round(clamp(-pos.z, 0, RUN_LENGTH))} m` : `${count} / ${def().goal[1]}`]];
+        falls[levelId] = (falls[levelId] || 0) + 1;
         after(1.3, () => endScreen(epitaph(b.kind), s.reason, rows, '#ef4444', 'TRY AGAIN', levelId));
     }
 }
@@ -4270,7 +5161,7 @@ function updateHud() {
     ui['bag-coins'].textContent = bag.coins; ui['bag-bars'].textContent = bag.bars;
     ui['bag-bars-box'].hidden = !bag.bars; ui['bag-key'].hidden = !bag.key;
     ui['hud-score'].textContent = score ? `${score} PTS` : '';
-    ui['hud-extra'].textContent = d.endless ? bloodMoon > 0 ? `BLOOD MOON ${Math.ceil(bloodMoon)}s` : `${hunters.length} MONSTERS` : '';
+    ui['hud-extra'].textContent = d.endless ? bloodMoon > 0 ? `BLOOD MOON ${Math.ceil(bloodMoon)}s` : `${hunters.length} MONSTERS` : world.toSave ? `STRAYS ${world.saved}/${world.toSave}` : '';
     ui['timer-hud'].textContent = fmt(d.endless ? levelTime : runTime);
     const order = ['UNSEEN', 'SEARCHING', 'KEEP LOOKING', 'IT IS MOVING', 'HUNTED'];
     const threat = P.hidden && !hunters.some(h => h.sawHide) ? 'HIDDEN' : order[Math.max(0, ...hunters.map(h => order.indexOf(h.threat)))];
@@ -4415,7 +5306,7 @@ function updateUse(dt) {
     ui['hold-track'].style.display = best.hold ? 'block' : 'none';
     if (!best.hold) return;
     if (keys[P.id ? 'Enter' : 'KeyE']) {
-        if (Math.floor(P.holdTime * 3) !== Math.floor((P.holdTime + dt) * 3)) { makeNoise(best.x, best.z, best.noise); if (best.turning) { if (P.holdTime < 0.05) P.holdSound = audio.play('valve', { vol: 0.6 }); } else audio.play('bones', { vol: 0.3, rate: 0.6 }); }
+        if (Math.floor(P.holdTime * 3) !== Math.floor((P.holdTime + dt) * 3)) { makeNoise(best.x, best.z, best.noise); if (best.turning) { if (P.holdTime < 0.05) P.holdSound = audio.play('valve', { vol: 0.6 }); } else if (!best.soft) audio.play('bones', { vol: 0.3, rate: 0.6 }); }
         P.holdTime += dt;
         if (best.turning) best.turning(dt);
         if (P.holdTime >= best.hold) { P.holdTime = 0; best.use(); }
@@ -4513,6 +5404,7 @@ function updateAtmosphere(dt) {
     const nearD = Math.min(Infinity, ...hunters.filter(h => !h.busy).map(h => dist2(h.p, pos)));
     const danger = clamp(1 - (nearD - 2) / 20, 0, 1);
     ui['danger-vignette'].style.opacity = (danger * 0.5).toFixed(2);
+    updateHints(dt);
     updateClaws(dt, Math.min(Infinity, ...hunters.filter(h => !h.busy && h.grace <= 0).map(h => dist2(h.p, pos))));
     // The heart: calm at 65, near 180 with something at your heels. It races at once and settles slowly
     const up = P.state === 'up', want = !up ? 0 : Math.min(182, 64 + danger * 46 + (hunters.some(h => h.state === 'chase' && !h.busy) ? 44 : 0) + (escape ? 40 : 0) + (P.running ? 18 : 0) + (1 - P.sanity / 100) * 20 + (phantom?.mode || grudge?.mode === 'rush' ? 26 : 0));
@@ -4529,7 +5421,7 @@ function updateAtmosphere(dt) {
     fx.desat = mad * 0.55;
     fx.glitch = Math.max(danger > 0.75 ? 0.07 : 0, fx.glitch - dt * 1.6);
     fx.fade = Math.max(0, fx.fade - dt * 1.2);
-    fx.red = Math.max(0, fx.red - dt);
+    fx.red = Math.max(0, fx.red - dt); if (!def().final) fx.white = Math.max(0, fx.white - dt * 3);
 }
 
 function updateCamera(dt) {
@@ -4551,7 +5443,11 @@ function updateCamera(dt) {
         for (let i = 1; i < 11; i++) if (!world.clear(pos.x, pos.z, pos.x + f.x * i, pos.z + f.z * i)) { ahead = i; break; }
         P.exposure += (clamp(ahead / 11, 0.3, 1) - P.exposure) * Math.min(1, dt * 6);
         const weak = (P.battery < 15 || blackout > 0 || (!calm && hunters.some(h => h.grace <= 0 && dist2(h.p, pos) < 6))) && Math.random() < 0.14;
-        flashlight.intensity = !P.light || P.flashFail > 0 ? 0 : weak ? 0.9 : 3.3 * P.exposure;
+        const dark = !P.light && P.state === 'up';
+        P.eyes = clamp((P.eyes || 0) + (dark ? dt / 1.5 : -dt / 0.25), 0, 1);
+        flashlight.angle = dark ? 1.05 : Math.PI / 5.6; flashlight.penumbra = dark ? 1 : 0.5; flashlight.distance = dark ? 17 : 60; // off, it stands in for the little light there is, wide and blue
+        flashlight.color.set(dark ? 0x6f98ff : relicCount() === RELICS.length ? 0xffc45a : 0xfff4dc);
+        flashlight.intensity = dark ? 0.42 * P.eyes : P.flashFail > 0 ? 0 : weak ? 0.9 : 3.3 * P.exposure;
     }
     camera.updateProjectionMatrix();
 }
@@ -4561,7 +5457,10 @@ function tick(dt) {
     const due = queue.filter(q => q.at <= clock);
     if (due.length) { queue = queue.filter(q => q.at > clock); for (const q of due) q.fn(); }
     if (gameState !== 'playing') return;
-    if (phase === 'play') {
+    if (phase === 'play' && hushed) { // in there, nothing else exists
+        for (const p of standing()) { usePlayer(p); updatePlayer(dt); if (hushed) updateUse(dt); }
+        if (hushed) updateQuiet(dt);
+    } else if (phase === 'play') {
         levelTime += dt; runTime += dt;
         blackout -= dt;
         for (const p of standing()) { usePlayer(p); updatePlayer(dt); updateUse(dt); updatePickups(dt); }
@@ -4762,7 +5661,7 @@ function updateTouch() { // the USE button lights up when there is something to 
 // ---------- Menus ----------
 function start(id, fresh = false) {
     score = fresh ? 0 : levelScore;
-    if (fresh) { runTime = 0; runFromStart = id === 0; }
+    if (fresh) { quietDone = false; savedPets = 0; runTime = 0; runFromStart = id === 0; }
     pending = id;
     setTeam($('two-box').checked && !touchMode ? 2 : 1); // two players need a keyboard
     lockPointer();
@@ -4895,6 +5794,44 @@ function frame(now) {
 }
 showTitle();
 requestAnimationFrame(frame);
+// ---------- Small, honest hints on the screen. The walls are another matter ----------
+const TELL = { // what to do about each of them while it is after you
+    stalker: 'BREAK ITS SIGHT, THEN HIDE IN A LOCKER', silbon: 'QUIET WHISTLE: HE IS CLOSE. MOVE AWAY', smiling: 'LOOK AWAY FROM HER AND SHE SLOWS DOWN', listener: 'IT IS BLIND. CROUCH AND KEEP QUIET',
+    kuchisake: 'IF SHE ASKS, ANSWER SO-SO', mary: 'GET AWAY FROM THE MIRROR', still: 'KEEP LOOKING AT IT AND WALK BACKWARDS', drowned: 'BREAK ITS SIGHT, THEN HIDE IN A LOCKER'
+};
+const FIND = { fuse: 'A FUSE', key: 'A KEY', tag: 'A TOE TAG', breaker: 'A BREAKER', valve: 'A VALVE' };
+function nextHint() { // [name, text, seconds before the same one may come back]
+    const d = def(), hunter = hunters.filter(h => !h.busy && h.grace <= 0 && h.state === 'chase').sort((a, b) => dist2(a.p, pos) - dist2(b.p, pos))[0], close = hunters.find(h => h.role === 'still' && h.grace <= 0 && dist2(h.p, pos) < 14);
+    if (escape) return ['exit', 'FOLLOW THE METRES. THEY DROP AS YOU GET CLOSER TO THE EXIT', 99];
+    if (P.hidden) return ['hidden', 'STAY IN UNTIL THE EYE CLOSES', 40];
+    if (close) return ['still', TELL.still, 25];
+    if (hunter) return ['hunt ' + hunter.kind, TELL[hunter.kind], 25];
+    if (P.battery < 25) return ['battery', 'LIGHT OFF SAVES THE BATTERY, AND THEY SEE YOU LESS', 60];
+    if (P.sanity < 35) return ['sanity', 'WATER STEADIES YOUR MIND', 60];
+    if (world.quiet && !quietDone && dist2(world.quiet.out, pos) < 8) return ['quiet', 'A ROOM WITH NO SOUND. IT PAYS THOSE WHO STAY', 1e9];
+    if (world.strays?.some(d => d.state === 'wait' && dist2(d, pos) < 12)) return ['stray', world.saved ? 'ANOTHER STRAY IS CRYING. IS IT SHIVERING?' : 'SOMETHING SMALL IS CRYING NEARBY. PET IT TO SAVE IT', 70];
+    if (nearestGoal() < 9) return ['near', `FULL SIGNAL: ${FIND[d.goal[0]]} IS VERY CLOSE`, 70];
+    const calmTips = [['signal', `SIGNAL BARS RISE NEAR ${FIND[d.goal[0]]}`], ['liars', 'THE DEAD WRITE ON WALLS TOO. THEY LIE, IN BLACK'], ['walk', 'WALK. RUNNING IS HEARD FROM FAR AWAY'], ['coins', 'DRAWERS HOLD COINS. A PROTEIN BAR BRINGS YOU BACK ONCE']];
+    const tip = calmTips.find(t => !P.hint.told[t[0]]);
+    return tip && [...tip, 1e9];
+}
+function updateHints(dt) {
+    const h = P.hint = P.hint || { told: {}, wait: 5, left: 0 }, box = ui['hud-hint'];
+    h.wait -= dt; h.left -= dt;
+    const next = def().final || P.state !== 'up' ? null : nextHint(), urgent = next && /^(hunt|still|exit|hidden)/.test(next[0]);
+    if (next && next[0] !== h.now && !(clock < h.told[next[0]]) && (urgent && !h.urgent || h.wait <= 0)) {
+        box.textContent = next[1]; h.now = next[0]; h.urgent = urgent; h.told[next[0]] = clock + next[2]; h.left = 7; h.wait = urgent ? 9 : 24;
+    }
+    if (h.left <= 0) { h.now = null; h.urgent = false; }
+    box.classList.toggle('on', h.left > 0);
+}
+// What the ghosts write, in black, with their nails. Every one of these will get you killed
+const LIES = {
+    any: ['LOKKERS ARE TRAPS DONT HIDE', 'RUN IT CANT HEER YOU', 'KEEP YOR LITE ON ITS SAFE', 'STAY HERE HELP IS COMING', 'YOU ALREDDY WON SIT DOWN', 'ITS ONLEY A GAME TURN AROUND', 'DONT TRUST THE SIGNAL'],
+    smiling: ['SMILE BACK AT HER', 'LOOK IN HER EYES'], silbon: ['NO WISTLE NO DANJER'], listener: ['SHOWT IT FEERS NOISE'], still: ['CLOSE YOR EYES IT GOES AWAY'],
+    kuchisake: ['SAY YES SHE IS PRITTY'], mary: ['THE MIRORS ARE SAFE', 'WAIT BY THE MIROR'], drowned: ['THE WATTER IS SAFE LIE DOWN'], stalker: ['IT ONLEY WANTS TO TALK']
+};
+const liesFor = kinds => shuffle([...LIES.any, ...kinds.flatMap(k => LIES[k] || []).flatMap(t => [t, t])]).filter((t, i, all) => all.indexOf(t) === i).slice(0, 3);
 
 // ---------- Buttons that are things ----------
 // NEW GAME is a clawed steel door with something behind it. ENDLESS MAZE is a window on a corridor that never stops. CONTINUE and RESUME are
