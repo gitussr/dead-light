@@ -1400,7 +1400,7 @@ function press(e) { // a real key, or a touch button standing in for one
     if (P.question) { const a = (second ? ['Digit8', 'Digit9', 'Digit0'] : ['Digit1', 'Digit2', 'Digit3']).indexOf(e.code); if (a >= 0) answer(a); }
     else if (P.holdTarget && P.holdTarget.shop) { const a = (second ? ['Digit8', 'Digit9'] : ['Digit1', 'Digit2']).indexOf(e.code); if (a >= 0) buy(a); }
     if (e.code === (team.length > 1 && gun?.who === 1 ? 'KeyL' : 'Fire')) { const me = P; if (gun) usePlayer(everyone[gun.who]); if (P.state === 'up') shoot(); usePlayer(me); }
-    if (e.code === (second ? 'Comma' : 'KeyF') && P.battery > 0) { P.light = !P.light; audio.click(); }
+    if (e.code === (second ? 'Comma' : 'KeyF') && P.battery > 0) { P.light = !P.light; audio.click(); boyLight(); }
     if (e.code === (second ? 'Enter' : 'KeyE')) pressUse();
     if (e.code === (second ? 'Period' : 'Space') && !P.air && !P.hidden && P.stamina > 6) { P.air = 0.01; P.fall = 5.2; if (!def().final) P.stamina -= 6; }
 }

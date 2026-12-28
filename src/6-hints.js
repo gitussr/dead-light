@@ -10,6 +10,7 @@ function nextHint() { // [name, text, seconds before the same one may come back]
     if (P.hidden) return ['hidden', 'STAY IN UNTIL THE EYE CLOSES', 40];
     if (close) return ['still', TELL.still, 25];
     if (hunter) return ['hunt ' + hunter.kind, TELL[hunter.kind], 25];
+    if (world.boy?.state === 'stalk' && world.boy.who === P && world.boy.click) return ['boy', 'HE FOLLOWS YOUR LIGHT. EVERY CLICK BRINGS HIM CLOSER', 90];
     if (P.battery < 25) return ['battery', 'LIGHT OFF SAVES THE BATTERY, AND THEY SEE YOU LESS', 60];
     if (P.sanity < 35) return ['sanity', 'WATER STEADIES YOUR MIND', 60];
     if (world.quiet && !quietDone && dist2(world.quiet.out, pos) < 8) return ['quiet', 'A ROOM WITH NO SOUND. IT PAYS THOSE WHO STAY', 1e9];

@@ -9,7 +9,7 @@ A first-person horror game that runs in the browser. Open `index.html` and play.
 - Small hints on the screen say what to do next
 - Frightened dogs and cats sit in dark corners. Pet them to save them: it calms your mind, and they go and wait for you by the exit. One of them may not be a pet. The real ones shiver
 - Above the Underground a drawer may hold a gun with six bullets. It kills rats, opens a padlock, and a ringing pipe draws them away. It does nothing at all to the dead, except make them angry
-- If you hear something pouring, there may be a boy with his face to the wall. He does not like the light
+- If you hear something pouring, there may be a boy with his face to the wall. He does not like the light. He runs away once, then he comes back and stands behind you with his mouth open. He follows your flashlight, and every time you switch it on or off he is closer
 - On one of the floors there is a quiet room. It locks for two minutes, and all you hear is your own body
 - With the flashlight off your eyes get used to the dark and see a little, in blue. It saves the battery and hides you, but it wears down your sanity
 - Dying makes a floor a little easier each time, up to four times
