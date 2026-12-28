@@ -1,5 +1,6 @@
 /src
 /index.html
+/version.html
 /icons
 /manifest.webmanifest
 build.sh

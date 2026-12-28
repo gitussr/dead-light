@@ -1,7 +1,7 @@
 // Keeps the whole game on the device, so the installed app opens without internet.
 // build.sh puts a new number here whenever the game changes, and players get the new version the next time they open it
 const CACHE = 'dead-light-@VERSION@';
-const FILES = ['./', 'three.js', 'game.js', 'fonts/metal-mania.woff2', 'fonts/special-elite.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const FILES = ['./', 'version.html', 'three.js', 'game.js', 'fonts/metal-mania.woff2', 'fonts/special-elite.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const SOUNDS = ['shout.mp3', 'caught.mp3', location.search === '?small' ? 'theme-small.mp3' : 'theme.mp3']; // nice to have: a slow line that loses one must not cost the rest
 
 self.addEventListener('install', e => e.waitUntil(
@@ -27,7 +27,7 @@ self.addEventListener('activate', e => e.waitUntil(
 ));
 self.addEventListener('fetch', e => {
     if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-    const page = e.request.mode === 'navigate';
+    const page = e.request.mode === 'navigate' && !new URL(e.request.url).pathname.endsWith('/version.html'); // that one is a page of its own
     e.respondWith(caches.open(CACHE).then(c => c.match(page ? './' : e.request, { ignoreSearch: page })).then(hit => hit || fetch(e.request).then(answer => {
         const name = SOUNDS.find(f => new URL(f, self.registration.scope).href === e.request.url);
         if (name && answer.status === 200) { const copy = answer.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(name, copy)).catch(() => {})); } // missed at install, kept now

@@ -286,7 +286,7 @@
         #rotate-screen p { margin: 0 0 16px; font-size: 16px; color: #ecdcc4; }
         #upright-btn { min-height: 44px; padding: 8px 20px; border: 1px solid #f6e7cf66; border-radius: 4px; background: none; color: #f6e7cf; font: 600 16px/1.2 Barlow, sans-serif; cursor: pointer; }
 
-        .made-by { margin-top: 6px; font-size: 12px; letter-spacing: .04em; color: #b7a894; text-shadow: 0 1px 3px #000; } .made-by a { color: #e2c9a6; text-underline-offset: 3px; } .made-by a:is(:hover, :focus-visible) { color: #ff7a5c; }
+        .made-by { margin-top: 6px; font-size: 12px; letter-spacing: .04em; color: #b7a894; text-shadow: 0 1px 3px #000; } .made-by a { color: #e2c9a6; text-underline-offset: 3px; } .made-by a:is(:hover, :focus-visible) { color: #ff7a5c; } .made-by .ver { margin-left: 6px; padding: 8px 4px; font-size: 11px; color: #a08d7c; text-decoration: none; } /* opens the whole story. Meant to be overlooked */
         #title-screen:not(.lit) .menu-layout > * { opacity: 0; }
         #title-screen.lit .logo { animation: ghost 2s ease-out backwards 0.2s; }
         #title-screen.lit #title-text { animation: ghost 1.3s ease-out backwards 0.5s; }
@@ -415,7 +415,7 @@
             .tag-field .label { font-size: 11px; } .tag-field .val { font-size: 17px; padding-top: 1px; } .tag-stamp { font-size: 22px; bottom: auto; top: 34px; right: 40px; }
         }
         @media (orientation: landscape) and (max-height: 400px) { /* small phones: everything on one screen, also with CONTINUE and the floors */
-            .logo-art { max-height: 44vh; } #title-buttons, .menu-layout { gap: 6px; }
+            .made-by { font-size: 11px; letter-spacing: 0; } .made-by .ver { margin-left: 2px; } .logo-art { max-height: 44vh; } #title-buttons, .menu-layout { gap: 6px; }
             #title-buttons .btn { min-height: 52px; padding-block: 4px; font-size: 24px; } #install-btn { min-height: 54px; padding-block: 2px; } #install-btn svg { width: 28px; height: 47px; }
         }
         @media (orientation: landscape) and (max-height: 345px) {
@@ -854,7 +854,7 @@
                 </details>
             </div>
             <div id="title-stats"></div>
-            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a></p>
+            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.7.0</a></p>
         </div>
     </div>
 
