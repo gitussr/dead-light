@@ -4,6 +4,11 @@ The newest one is on top. `build.sh` reads its number from here and puts it on t
 
 For every change that goes online, add a new part on top: the last number goes up for a fix, the middle one for something new, the first one for a very big change.
 
+## v1.10.0 (2026-12-28)
+
+- A calmer title screen. On a phone held upright: a smaller logo, the install phone at the top right, the corridor in the middle, and the buttons under the thumb
+- FLOORS, OPTIONS and HOW TO PLAY are one row of words, and each opens a page of its own. Best scores, coins and secrets moved to FLOORS
+
 ## v1.9.0 (2026-12-28)
 
 - A page with all the floors, opened with ALL FLOORS on the title screen: an open or a closed padlock on each, and what opens the next one

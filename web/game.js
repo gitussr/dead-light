@@ -6471,9 +6471,8 @@ function showTitle() {
     $('continue-btn').style.display = unlocked ? '' : 'none';
     $('continue-level').textContent = `${LEVELS[unlocked].floor}: ${LEVELS[unlocked].name}`;
     $('play-btn').classList.toggle('main', !unlocked); // the big choice is whatever comes next for you
-    $('floors-count').textContent = `${unlocked + 1} open · ${LEVELS.length - unlocked - 1} locked`;
-    $('floors-screen').classList.add('hidden');
-    $('title-stats').textContent = [bestFuses && `Best sector: ${bestSector} (${bestFuses} fuses, ${fmt(bestTime)})`, bestRun && `Best full run: ${fmt(bestRun)}`, bestScore && `Best score: ${bestScore}`, `Coins: ${bag.coins}`, `Secrets: ${relicCount()} / ${RELICS.length}`].filter(Boolean).join('   |   ');
+    document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+    $('title-stats').replaceChildren(...[bestFuses && `Best sector: ${bestSector} (${bestFuses} fuses, ${fmt(bestTime)})`, bestRun && `Best full run: ${fmt(bestRun)}`, bestScore && `Best score: ${bestScore}`, `Coins: ${bag.coins}`, `Secrets: ${relicCount()} / ${RELICS.length}`].filter(Boolean).map(t => { const s = document.createElement('span'); s.textContent = t; return s; }));
     buildLevel('title');
     everyone.forEach(p => { p.fx.fade = 0; });
     Object.assign(hall, { next: 8, stage: 0, walk: null, wait: 3, part: 0, rest: 1.2, hit: 0 });
@@ -6878,7 +6877,7 @@ function updateClaws(dt, near) {
     }
 }
 function wipeClaws() { ui.claws.replaceChildren(); P.claws = null; }
-// ---------- The page with every floor: an open or a closed padlock on each ----------
+// ---------- The pages behind the title. Floors has an open or a closed padlock on each floor ----------
 function padlock(open) { // the shackle of an open one has swung up and out
     return `<svg viewBox="0 0 40 48" aria-hidden="true"><path d="${open ? 'M11 23V12a8 8 0 0 1 16 0v3' : 'M11 23V14a9 9 0 0 1 18 0v9'}"${open ? ' transform="rotate(-14 11 23)"' : ''} fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round"/><rect x="5" y="22" width="30" height="23" rx="3" fill="currentColor"/><path d="M20 29a3.400 3.400 0 0 1 1.800 6.200L23 40h-6l1.200-4.800A3.400 3.400 0 0 1 20 29z" fill="#120304"/></svg>`;
 }
@@ -6887,19 +6886,21 @@ function listFloors() {
         const b = document.createElement('button'), text = document.createElement('span'), add = (tag, words) => { const e = document.createElement(tag); e.textContent = words; text.append(e); };
         b.className = open ? 'open' : 'locked'; b.disabled = !open; b.innerHTML = padlock(open);
         add('small', l.floor); add('b', l.name); add('em', note); b.append(text);
-        if (open) b.onclick = () => { closeFloors(); go(); };
+        if (open) b.onclick = () => { closePage(); go(); };
         return b;
     };
     $('level-select').replaceChildren(
         ...LEVELS.map((l, i) => tile(l, i <= unlocked, i < unlocked ? 'Open. You got out' : i === unlocked ? 'Open. Play it' : `Locked. Get out of ${LEVELS[i - 1].name} first`, () => start(i, true))),
         tile({ floor: 'NO WAY OUT', name: 'ENDLESS MAZE' }, true, 'Always open', () => start('endless', true)));
-    $('floors-count').textContent = `${unlocked + 1} open · ${LEVELS.length - unlocked - 1} locked`;
 }
-function openFloors() { listFloors(); $('floors-screen').classList.remove('hidden'); $('floors-screen').scrollTop = 0; $('level-select').querySelectorAll('.open')[unlocked].focus({ preventScroll: true }); }
-function closeFloors() { if ($('floors-screen').classList.contains('hidden')) return; $('floors-screen').classList.add('hidden'); $('floors-btn').focus({ preventScroll: true }); }
-$('floors-btn').onclick = openFloors;
-$('floors-back').onclick = closeFloors;
-addEventListener('keydown', e => { if (e.code === 'Escape') closeFloors(); });
+// Floors, options and how to play each open on top of the title. BACK or Escape goes back
+let pageFrom = null;
+function closePage() { const page = document.querySelector('.page:not(.hidden)'); if (!page) return; page.classList.add('hidden'); pageFrom?.focus({ preventScroll: true, focusVisible: false }); }
+document.querySelectorAll('[data-page]').forEach(b => {
+    b.onclick = () => { const page = $(b.dataset.page); if (page.id === 'floors-screen') listFloors(); pageFrom = b; page.classList.remove('hidden'); page.scrollTop = 0; page.querySelector('.page-back').focus({ preventScroll: true, focusVisible: false }); };
+});
+document.querySelectorAll('.page-back').forEach(b => { b.onclick = closePage; });
+addEventListener('keydown', e => { if (e.code === 'Escape') closePage(); });
 
 // ---------- The hand on the glass ----------
 // Wait too long before switching the torch on, and a bloody hand slams against the screen, slides down, and leaves everything dripping.

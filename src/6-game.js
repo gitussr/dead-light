@@ -1529,9 +1529,8 @@ function showTitle() {
     $('continue-btn').style.display = unlocked ? '' : 'none';
     $('continue-level').textContent = `${LEVELS[unlocked].floor}: ${LEVELS[unlocked].name}`;
     $('play-btn').classList.toggle('main', !unlocked); // the big choice is whatever comes next for you
-    $('floors-count').textContent = `${unlocked + 1} open · ${LEVELS.length - unlocked - 1} locked`;
-    $('floors-screen').classList.add('hidden');
-    $('title-stats').textContent = [bestFuses && `Best sector: ${bestSector} (${bestFuses} fuses, ${fmt(bestTime)})`, bestRun && `Best full run: ${fmt(bestRun)}`, bestScore && `Best score: ${bestScore}`, `Coins: ${bag.coins}`, `Secrets: ${relicCount()} / ${RELICS.length}`].filter(Boolean).join('   |   ');
+    document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+    $('title-stats').replaceChildren(...[bestFuses && `Best sector: ${bestSector} (${bestFuses} fuses, ${fmt(bestTime)})`, bestRun && `Best full run: ${fmt(bestRun)}`, bestScore && `Best score: ${bestScore}`, `Coins: ${bag.coins}`, `Secrets: ${relicCount()} / ${RELICS.length}`].filter(Boolean).map(t => { const s = document.createElement('span'); s.textContent = t; return s; }));
     buildLevel('title');
     everyone.forEach(p => { p.fx.fade = 0; });
     Object.assign(hall, { next: 8, stage: 0, walk: null, wait: 3, part: 0, rest: 1.2, hit: 0 });

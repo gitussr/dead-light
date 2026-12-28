@@ -17,7 +17,7 @@
     <meta property="og:image:alt" content="DEAD LIGHT: a hanging light bulb with a screaming face inside it">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="apple-mobile-web-app-title" content="DEAD LIGHT">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb seven haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.9.0", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb seven haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.10.0", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
     <meta name="author" content="Chiranjit Karmakar">
     <meta name="copyright" content="© 2026 Chiranjit Karmakar">
     <meta name="theme-color" content="#150203">
@@ -217,7 +217,7 @@
         @keyframes titleFlicker { 0%, 91%, 95%, 100% { opacity: 1; } 93% { opacity: 0.55; } }
         .subtitle { max-width: 580px; font-size: 15px; line-height: 1.6; color: #ecdcc4; margin-bottom: 16px; white-space: pre-line; }
         /* Menu actions share a framed plate and a luminous primary finish. */
-        button, summary, input { cursor: pointer; touch-action: manipulation; }
+        button, input { cursor: pointer; touch-action: manipulation; }
         *, *:focus, *:focus-visible { outline: none !important; -webkit-tap-highlight-color: transparent; } /* no focus rings and no blue flash on a tap */
         .btn-row {
             flex: none; width: min(100%, 440px); display: flex; flex-direction: column; gap: 10px;
@@ -311,7 +311,7 @@
         #toast .letter { animation-duration: 0.55s; } /* these are gone again within a second */
         #title-screen.lit #title-buttons .btn { animation: ghost 0.9s ease-out backwards 0.7s; }
         #title-screen.lit #title-buttons .btn + .btn { animation-delay: 0.85s; } #title-screen.lit #title-buttons .btn + .btn + .btn { animation-delay: 1s; }
-        #title-screen.lit :is(#install-btn, .menu-tools, #title-stats, #floors-btn, .made-by) { animation: ghost 0.9s ease-out backwards 1.15s; }
+        #title-screen.lit :is(#install-btn, .menu-tools, .made-by) { animation: ghost 0.9s ease-out backwards 1.15s; }
         #pause-screen > :not(.title), #gameover-screen > :not(.title) { animation: ghost 0.7s ease-out backwards 0.35s; }
         #gameover-screen > .btn-row { animation-delay: 0.8s; }
         #gate small { animation: ghost 1.6s ease-out backwards 1.5s; }
@@ -348,15 +348,11 @@
         .menu-actions { grid-area: actions; }
         #title-buttons { width: 100%; }
         #title-buttons .btn { text-align: left; min-height: 72px; }
-        .menu-tools {
-            grid-area: tools; display: grid; grid-template-columns: 1fr 1fr; align-items: start;
-            border-block: 1px solid #d8552f66; background: #140505e6;
-        }
-        summary {
-            min-height: 44px; padding: 14px 10px 10px; font-size: 15px; color: #ffe2cc;
-        }
-        summary:hover { background: #ff6a3c2e; color: white; }
-        .menu-tools details[open] { grid-column: 1 / -1; }
+        /* Everything that is not "play" is one quiet row of words */
+        .menu-tools { grid-area: tools; display: flex; flex-wrap: wrap; gap: 0 30px; }
+        .menu-tools button, .page-back { min-height: 44px; padding: 0; background: none; border: 0; cursor: pointer; font: 400 21px/1 'Metal Mania', monospace; letter-spacing: 1px; color: #e6cdb0; text-shadow: 0 1px 4px #000; }
+        :is(.menu-tools button, .page-back):is(:hover, :focus-visible) { color: #ff7a5c; }
+        .made-by { grid-area: stats; }
         /* The install button: a dead phone with somebody inside, who would like to come and live in yours */
         #install-btn {
             width: 100%; margin-top: 8px; display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 8px 14px 8px 16px; text-align: left; border: 0; cursor: pointer;
@@ -374,16 +370,15 @@
         #install-btn.coming svg { animation: rattle 0.12s linear infinite; } @keyframes rattle { 50% { translate: 1.5px -1px; } }
         .calm #install-btn :is(.lids, svg), .calm #install-btn.coming svg { animation: none; } @media (prefers-reduced-motion: reduce) { #install-btn :is(.lids, svg), #install-btn.coming svg { animation: none !important; } }
         @media (max-height: 500px) { #install-btn { min-height: 64px; gap: 12px; padding-block: 5px; } #install-btn svg { width: 32px; height: 54px; } #install-btn b { font-size: 21px; } #install-btn small { margin-top: 2px; font-size: 13px; } }
-        .options, .controls-bar { padding: 0 12px 10px; }
-        .controls-bar { display: flex; flex-wrap: wrap; gap: 6px; }
-        .key-chip { padding: 6px; font-size: 14px; color: #f0dccd; border: 1px solid #ffffff30; }
-        #floors-btn, #floors-back { min-height: 44px; padding: 6px 14px; font: 600 15px/1.2 Barlow, sans-serif; color: #ffe2cc; background: #140505db; border: 1px solid #a2553f; cursor: pointer; }
-        #floors-btn { width: 100%; margin-top: 6px; } #floors-count { margin-left: 6px; font-weight: 500; color: #dcbfae; }
-        :is(#floors-btn, #floors-back):is(:hover, :focus-visible) { background: #5a1a10; border-color: #ffc145; color: #fff; }
+        /* Floors, options and how to play: a page each, on top of the title */
+        .page { justify-content: flex-start; background: radial-gradient(ellipse at 50% 0, #2c0806, #0a0203 70%); }
+        .page > * { flex: none; width: min(100%, 1000px); }
+        .page-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+        .page h2 { font: 400 38px/1 'Metal Mania', monospace; letter-spacing: 1.5px; color: #ff6a4c; }
+        .options { text-align: left; }
+        .keys { display: grid; grid-template-columns: max-content 1fr; gap: 8px 22px; text-align: left; font-size: 16px; line-height: 1.35; } .keys dt { font-weight: 600; color: #ffc98a; } .keys dd { margin: 0; color: #f0dccd; }
+        #p2-keys h3 { margin: 18px 0 8px; text-align: left; font: 400 24px/1 'Metal Mania', monospace; letter-spacing: 1px; color: #e6cdb0; }
         /* Every floor, with an open or a closed padlock */
-        #floors-screen { background: radial-gradient(ellipse at 50% 0, #2c0806, #0a0203 70%); }
-        .floors-head { width: min(100%, 1000px); display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-        #floors-title { font: 400 38px/1 'Metal Mania', monospace; letter-spacing: 1.5px; color: #ff6a4c; }
         #level-select { width: min(100%, 1000px); display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
         #level-select button { display: flex; align-items: center; gap: 14px; min-height: 104px; padding: 10px 14px; text-align: left; background: #2b0f0a; border: 1px solid #a2553f; color: #ffe8d2; cursor: pointer; }
         #level-select svg { flex: none; width: 34px; height: 41px; overflow: visible; color: #ffc145; }
@@ -391,14 +386,12 @@
         #level-select b { font: 400 25px/1.05 'Metal Mania', monospace; letter-spacing: 1px; } #level-select em { margin-top: 3px; font: 500 13px/1.25 Barlow, sans-serif; color: #e6c8b4; }
         #level-select .locked { background: #0e0605; border-color: #4a2a22; color: #a08d80; cursor: not-allowed; } #level-select .locked :is(svg, small, em) { color: #9a8274; }
         #level-select .open:is(:hover, :focus-visible) { background: #5a1a10; border-color: #ffc145; } #level-select .open:active { background: #1a0705; }
-        @media (max-width: 540px) { #level-select { gap: 6px; } #level-select button { min-height: 62px; padding: 5px 12px; } #level-select svg { width: 26px; height: 31px; } #level-select b { font-size: 21px; } #level-select em { margin-top: 0; } .floors-head { margin-bottom: 8px; } #floors-title { font-size: 30px; } }
+        @media (max-width: 540px) { #level-select { gap: 6px; } #level-select button { min-height: 62px; padding: 5px 12px; } #level-select svg { width: 26px; height: 31px; } #level-select b { font-size: 21px; } #level-select em { margin-top: 0; } .page h2 { font-size: 30px; } }
         @media (orientation: landscape) and (max-height: 500px) {
-            #floors-btn { min-height: 40px; } .floors-head { margin-bottom: 6px; } #floors-title { font-size: 28px; }
+            .page-head { margin-bottom: 2px; } .page h2 { font-size: 28px; }
             #level-select { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; } #level-select button { min-height: 78px; gap: 9px; padding: 5px 9px; } #level-select svg { width: 24px; height: 29px; } #level-select b { font-size: 19px; } #level-select em { font-size: 12px; margin-top: 1px; }
         }
-        #title-stats {
-            grid-area: stats; line-height: 1.45; font-size: 13px; color: #dcbfae; text-shadow: 0 1px 3px black;
-        }
+        #title-stats { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-bottom: 12px; font-size: 14px; line-height: 1.4; color: #dcbfae; }
 
         /* On a wide screen the install button stands on the right, so the menu on the left never has to scroll for it */
         @media (orientation: landscape) and (min-width: 960px) and (min-height: 501px) {
@@ -420,7 +413,6 @@
             #title-buttons { gap: 8px; }
             #title-buttons .btn { min-height: 62px; padding: 7px 34px 7px 14px; font-size: 28px; }
             .btn small { font-size: 13px; }
-            summary { font-size: 14px; }
         }
         @media (orientation: landscape) and (max-height: 500px) {
             #title-screen { justify-content: flex-start; }
@@ -432,10 +424,11 @@
             }
             .logo-art { max-height: 52vh; }
             .menu-actions { align-self: start; }
-            .menu-tools summary { font-size: 13px; padding-inline: 5px; }
+            .menu-tools { flex-wrap: nowrap; justify-content: space-between; gap: 8px; } .menu-tools button { font-size: clamp(15px, 2.7vw, 20px); letter-spacing: .5px; white-space: nowrap; }
+            .keys { grid-template-columns: max-content 1fr max-content 1fr; gap: 6px 18px; font-size: 15px; }
             #title-screen { padding-block: calc(8px + var(--safe-t)) calc(8px + var(--safe-b)); }
             #install-btn { margin-top: 6px; } #install-btn b { white-space: nowrap; }
-            .menu-tools summary { min-height: 40px; padding-block: 10px 8px; } .made-by { margin: 2px 0 0; } #title-text { min-height: 0; }
+            .made-by { margin: 2px 0 0; } #title-text { min-height: 0; }
             #go-title { font-size: 36px; margin-bottom: 2px; }
             #gameover-screen .subtitle { max-width: 700px; margin-bottom: 6px; font-size: 14px; line-height: 1.25; }
             .tag { width: min(100%, 640px); margin: 0 0 8px; padding: 9px 24px 10px 56px; }
@@ -449,11 +442,24 @@
         @media (orientation: landscape) and (max-height: 345px) {
             #go-text { white-space: normal; } .overlay { padding-block: calc(8px + var(--safe-t)) calc(8px + var(--safe-b)); }
             #title-buttons .btn { min-height: 46px; padding-block: 2px; font-size: 21px; } #install-btn { min-height: 46px; } #install-btn svg { width: 25px; height: 42px; } #install-btn b { font-size: 18px; }
-            .btn small, #install-btn small { font-size: 12px; margin-top: 0; } #floors-btn { margin-top: 4px; }
+            .btn small, #install-btn small { font-size: 12px; margin-top: 0; }
         }
         @media (orientation: landscape) and (min-height: 501px) and (max-height: 860px) { /* a laptop: the logo gives way first */
             #title-screen { padding-block: 14px; } .menu-layout { gap: 8px; } #title-text { min-height: 0; } #title-buttons { gap: 8px; } #title-buttons .btn { min-height: 64px; padding-block: 6px; }
             .logo-art { max-height: clamp(110px, 100vh - 460px, 36vh); } .made-by { margin: 2px 0 0; }
+        }
+
+        /* A phone held upright: small logo top left, the install phone top right, the corridor between, and everything to press under the thumb */
+        @media (orientation: portrait) {
+            #title-screen { align-items: center; background: linear-gradient(#150203e6, #15020340 34%, #15020340 46%, #0c0203f2 88%); }
+            .menu-layout { width: min(100%, 520px); min-height: 100%; column-gap: 16px; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr auto auto; grid-template-areas: "logo install" "story install" "gap gap" "actions actions" "tools tools" "stats stats"; }
+            .menu-actions { display: contents; } #title-buttons { grid-area: actions; }
+            .logo-art { display: block; width: auto; height: clamp(96px, 17vh, 170px); max-width: 100%; }
+            #title-text { min-height: 2.8em; max-width: 24em; }
+            #install-btn { grid-area: install; align-self: start; width: 128px; min-height: 0; margin: 0; padding: 0; flex-direction: column; gap: 6px; text-align: center; background: none; text-shadow: 0 1px 4px #000; }
+            #install-btn:is(:hover, :focus-visible, .coming) { background: none; }
+            #install-btn svg { width: 44px; height: 74px; } #install-btn b { font-size: 18px; letter-spacing: 1px; } #install-btn small { margin-top: 3px; font-size: 12px; line-height: 1.25; }
+            .menu-tools { flex-wrap: nowrap; justify-content: space-between; gap: 10px; margin-top: 4px; } .made-by { margin: 0; text-align: center; }
         }
 
         /* Buttons that are things. The pictures are made in 7-buttons.js */
@@ -834,59 +840,65 @@
                     </svg>
                     <span><b id="install-title">LET IT INTO YOUR PHONE</b><small id="install-sub">Install the game. Plays offline, full screen</small></span>
                 </button>
-                <button id="floors-btn">ALL FLOORS <span id="floors-count"></span></button>
             </div>
             <div class="menu-tools">
-                <details id="options">
-                    <summary>OPTIONS</summary>
-                    <div class="options">
-                        <label class="calm-row key-only"><input type="checkbox" id="two-box">2 players · Split screen</label>
-                        <label class="calm-row"><input type="checkbox" id="calm-box">Reduce flashing</label>
-                        <label class="calm-row volume">Volume <input type="range" min="0" max="100" aria-label="Volume"></label>
-                    </div>
-                </details>
-                <details id="how"><summary>HOW TO PLAY</summary>
-                    <div class="controls-bar touch-only">
-                        <span class="key-chip">Left thumb : Move</span>
-                        <span class="key-chip">Right thumb : Look. Hold at the edge to keep turning</span>
-                        <span class="key-chip">RUN : Loud</span>
-                        <span class="key-chip">CROUCH : Silent</span>
-                        <span class="key-chip">USE : Hide / Read / hold to search</span>
-                    </div>
-                    <div class="controls-bar key-only">
-                        <span class="key-chip">WASD : Move</span>
-                        <span class="key-chip">SPACE : Jump</span>
-                        <span class="key-chip">SHIFT : Run (loud)</span>
-                        <span class="key-chip">C (hold) : Crouch (silent)</span>
-                        <span class="key-chip">E : Use / Hide / Search</span>
-                        <span class="key-chip">1 / 2 : Buy</span>
-                        <span class="key-chip">F : Flashlight</span>
-                        <span class="key-chip">CLICK : Shoot, if you find a gun</span>
-                        <span class="key-chip">M : Music</span>
-                        <span class="key-chip">V : CRT lines</span>
-                        <span class="key-chip">ESC : Pause</span>
-                    </div>
-                    <div class="controls-bar" id="p2-keys" style="display:none; margin-top: 8px;">
-                        <span class="key-chip">PLAYER 2</span>
-                        <span class="key-chip">ARROWS : Move and turn</span>
-                        <span class="key-chip">RIGHT SHIFT : Run</span>
-                        <span class="key-chip">PERIOD : Jump</span>
-                        <span class="key-chip">SLASH (hold) : Crouch</span>
-                        <span class="key-chip">ENTER : Use</span>
-                        <span class="key-chip">8 / 9 : Buy</span>
-                        <span class="key-chip">COMMA : Flashlight</span>
-                        <span class="key-chip">L : Shoot</span>
-                    </div>
-                </details>
+                <button id="floors-btn" data-page="floors-screen">FLOORS</button>
+                <button data-page="options-screen">OPTIONS</button>
+                <button data-page="how-screen">HOW TO PLAY</button>
             </div>
-            <div id="title-stats"></div>
-            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.9.0</a></p>
+            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.10.0</a></p>
         </div>
     </div>
 
-    <div id="floors-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="floors-title">
-        <div class="floors-head"><h2 id="floors-title">ALL FLOORS</h2><button id="floors-back">BACK</button></div>
+    <div id="floors-screen" class="overlay page hidden" role="dialog" aria-modal="true" aria-label="Floors">
+        <div class="page-head"><h2>FLOORS</h2><button class="page-back">BACK</button></div>
+        <div id="title-stats"></div>
         <div id="level-select"></div>
+    </div>
+    <div id="options-screen" class="overlay page hidden" role="dialog" aria-modal="true" aria-label="Options">
+        <div class="page-head"><h2>OPTIONS</h2><button class="page-back">BACK</button></div>
+        <div class="options">
+            <label class="calm-row volume">Volume <input type="range" min="0" max="100" aria-label="Volume"></label>
+            <label class="calm-row"><input type="checkbox" id="calm-box">Reduce flashing</label>
+            <label class="calm-row key-only"><input type="checkbox" id="two-box">2 players · Split screen</label>
+        </div>
+    </div>
+    <div id="how-screen" class="overlay page hidden" role="dialog" aria-modal="true" aria-label="How to play">
+        <div class="page-head"><h2>HOW TO PLAY</h2><button class="page-back">BACK</button></div>
+        <dl class="keys touch-only">
+            <dt>Left thumb</dt><dd>Move</dd>
+            <dt>Right thumb</dt><dd>Look. Hold at the edge to keep turning</dd>
+            <dt>RUN</dt><dd>Fast, but loud</dd>
+            <dt>CROUCH</dt><dd>Slow and silent</dd>
+            <dt>USE</dt><dd>Hide or read. Hold to search</dd>
+        </dl>
+        <dl class="keys key-only">
+            <dt>W A S D</dt><dd>Move</dd>
+            <dt>Mouse</dt><dd>Look</dd>
+            <dt>Shift</dt><dd>Run. It is loud</dd>
+            <dt>C</dt><dd>Hold to crouch. It is silent</dd>
+            <dt>Space</dt><dd>Jump</dd>
+            <dt>E</dt><dd>Use, hide, search</dd>
+            <dt>F</dt><dd>Flashlight</dd>
+            <dt>1 / 2</dt><dd>Buy a drink or a bar</dd>
+            <dt>Click</dt><dd>Shoot, if you find a gun</dd>
+            <dt>M</dt><dd>Music</dd>
+            <dt>V</dt><dd>Screen lines</dd>
+            <dt>Esc</dt><dd>Pause</dd>
+        </dl>
+        <div id="p2-keys" class="key-only" style="display:none">
+            <h3>PLAYER 2</h3>
+            <dl class="keys">
+            <dt>Arrows</dt><dd>Move and turn</dd>
+            <dt>Right Shift</dt><dd>Run</dd>
+            <dt>/</dt><dd>Hold to crouch</dd>
+            <dt>.</dt><dd>Jump</dd>
+            <dt>Enter</dt><dd>Use, hide, search</dd>
+            <dt>,</dt><dd>Flashlight</dd>
+            <dt>8 / 9</dt><dd>Buy a drink or a bar</dd>
+            <dt>L</dt><dd>Shoot</dd>
+            </dl>
+        </div>
     </div>
 
     <div id="pause-screen" class="overlay hidden">
@@ -7395,9 +7407,8 @@
             $('continue-btn').style.display = unlocked ? '' : 'none';
             $('continue-level').textContent = `${LEVELS[unlocked].floor}: ${LEVELS[unlocked].name}`;
             $('play-btn').classList.toggle('main', !unlocked); // the big choice is whatever comes next for you
-            $('floors-count').textContent = `${unlocked + 1} open · ${LEVELS.length - unlocked - 1} locked`;
-            $('floors-screen').classList.add('hidden');
-            $('title-stats').textContent = [bestFuses && `Best sector: ${bestSector} (${bestFuses} fuses, ${fmt(bestTime)})`, bestRun && `Best full run: ${fmt(bestRun)}`, bestScore && `Best score: ${bestScore}`, `Coins: ${bag.coins}`, `Secrets: ${relicCount()} / ${RELICS.length}`].filter(Boolean).join('   |   ');
+            document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+            $('title-stats').replaceChildren(...[bestFuses && `Best sector: ${bestSector} (${bestFuses} fuses, ${fmt(bestTime)})`, bestRun && `Best full run: ${fmt(bestRun)}`, bestScore && `Best score: ${bestScore}`, `Coins: ${bag.coins}`, `Secrets: ${relicCount()} / ${RELICS.length}`].filter(Boolean).map(t => { const s = document.createElement('span'); s.textContent = t; return s; }));
             buildLevel('title');
             everyone.forEach(p => { p.fx.fade = 0; });
             Object.assign(hall, { next: 8, stage: 0, walk: null, wait: 3, part: 0, rest: 1.2, hit: 0 });
@@ -7802,7 +7813,7 @@
             }
         }
         function wipeClaws() { ui.claws.replaceChildren(); P.claws = null; }
-        // ---------- The page with every floor: an open or a closed padlock on each ----------
+        // ---------- The pages behind the title. Floors has an open or a closed padlock on each floor ----------
         function padlock(open) { // the shackle of an open one has swung up and out
             return `<svg viewBox="0 0 40 48" aria-hidden="true"><path d="${open ? 'M11 23V12a8 8 0 0 1 16 0v3' : 'M11 23V14a9 9 0 0 1 18 0v9'}"${open ? ' transform="rotate(-14 11 23)"' : ''} fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round"/><rect x="5" y="22" width="30" height="23" rx="3" fill="currentColor"/><path d="M20 29a3.400 3.400 0 0 1 1.800 6.200L23 40h-6l1.200-4.800A3.400 3.400 0 0 1 20 29z" fill="#120304"/></svg>`;
         }
@@ -7811,19 +7822,21 @@
                 const b = document.createElement('button'), text = document.createElement('span'), add = (tag, words) => { const e = document.createElement(tag); e.textContent = words; text.append(e); };
                 b.className = open ? 'open' : 'locked'; b.disabled = !open; b.innerHTML = padlock(open);
                 add('small', l.floor); add('b', l.name); add('em', note); b.append(text);
-                if (open) b.onclick = () => { closeFloors(); go(); };
+                if (open) b.onclick = () => { closePage(); go(); };
                 return b;
             };
             $('level-select').replaceChildren(
                 ...LEVELS.map((l, i) => tile(l, i <= unlocked, i < unlocked ? 'Open. You got out' : i === unlocked ? 'Open. Play it' : `Locked. Get out of ${LEVELS[i - 1].name} first`, () => start(i, true))),
                 tile({ floor: 'NO WAY OUT', name: 'ENDLESS MAZE' }, true, 'Always open', () => start('endless', true)));
-            $('floors-count').textContent = `${unlocked + 1} open · ${LEVELS.length - unlocked - 1} locked`;
         }
-        function openFloors() { listFloors(); $('floors-screen').classList.remove('hidden'); $('floors-screen').scrollTop = 0; $('level-select').querySelectorAll('.open')[unlocked].focus({ preventScroll: true }); }
-        function closeFloors() { if ($('floors-screen').classList.contains('hidden')) return; $('floors-screen').classList.add('hidden'); $('floors-btn').focus({ preventScroll: true }); }
-        $('floors-btn').onclick = openFloors;
-        $('floors-back').onclick = closeFloors;
-        addEventListener('keydown', e => { if (e.code === 'Escape') closeFloors(); });
+        // Floors, options and how to play each open on top of the title. BACK or Escape goes back
+        let pageFrom = null;
+        function closePage() { const page = document.querySelector('.page:not(.hidden)'); if (!page) return; page.classList.add('hidden'); pageFrom?.focus({ preventScroll: true, focusVisible: false }); }
+        document.querySelectorAll('[data-page]').forEach(b => {
+            b.onclick = () => { const page = $(b.dataset.page); if (page.id === 'floors-screen') listFloors(); pageFrom = b; page.classList.remove('hidden'); page.scrollTop = 0; page.querySelector('.page-back').focus({ preventScroll: true, focusVisible: false }); };
+        });
+        document.querySelectorAll('.page-back').forEach(b => { b.onclick = closePage; });
+        addEventListener('keydown', e => { if (e.code === 'Escape') closePage(); });
 
         // ---------- The hand on the glass ----------
         // Wait too long before switching the torch on, and a bloody hand slams against the screen, slides down, and leaves everything dripping.
