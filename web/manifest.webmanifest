@@ -2,7 +2,7 @@
     "id": "dead-light",
     "name": "DEAD LIGHT",
     "short_name": "DEAD LIGHT",
-    "description": "A first-person horror game. For adults (18+). Seven floors, from underground to the roof top, and a maze that never ends.",
+    "description": "A first-person horror game. For adults (18+). Eight floors, from underground to the roof top, and a maze that never ends.",
     "start_url": "./",
     "scope": "./",
     "display": "fullscreen",

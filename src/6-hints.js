@@ -3,7 +3,7 @@ const TELL = { // what to do about each of them while it is after you
     stalker: 'BREAK ITS SIGHT, THEN HIDE IN A LOCKER', silbon: 'QUIET WHISTLE: HE IS CLOSE. MOVE AWAY', smiling: 'LOOK AWAY FROM HER AND SHE SLOWS DOWN', listener: 'IT IS BLIND. CROUCH AND KEEP QUIET',
     kuchisake: 'IF SHE ASKS, ANSWER SO-SO', mary: 'GET AWAY FROM THE MIRROR', still: 'KEEP LOOKING AT IT AND WALK BACKWARDS', drowned: 'BREAK ITS SIGHT, THEN HIDE IN A LOCKER'
 };
-const FIND = { fuse: 'A FUSE', key: 'A KEY', tag: 'A TOE TAG', breaker: 'A BREAKER', valve: 'A VALVE' };
+const FIND = { fuse: 'A FUSE', key: 'A KEY', tag: 'A TOE TAG', order: 'AN ORDER', breaker: 'A BREAKER', valve: 'A VALVE' };
 function nextHint() { // [name, text, seconds before the same one may come back]
     const d = def(), hunter = hunters.filter(h => !h.busy && h.grace <= 0 && h.state === 'chase').sort((a, b) => dist2(a.p, pos) - dist2(b.p, pos))[0], close = hunters.find(h => h.role === 'still' && h.grace <= 0 && dist2(h.p, pos) < 14);
     if (escape) return ['exit', 'FOLLOW THE METRES. THEY DROP AS YOU GET CLOSER TO THE EXIT', 99];

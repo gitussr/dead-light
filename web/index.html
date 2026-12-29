@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>DEAD LIGHT: Free Horror Game to Play in Your Browser</title>
-    <meta name="description" content="Play DEAD LIGHT, a free first-person horror game in your browser. Climb seven haunted floors with a dying flashlight, alone or with a friend. No download. 18+.">
+    <meta name="description" content="Play DEAD LIGHT, a free first-person horror game in your browser. Climb eight haunted floors with a dying flashlight, alone or with a friend. No download. 18+.">
     <link rel="canonical" href="https://dead-light.vercel.app/">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="DEAD LIGHT">
     <meta property="og:title" content="DEAD LIGHT: Free Horror Game to Play in Your Browser">
-    <meta property="og:description" content="Play DEAD LIGHT, a free first-person horror game in your browser. Climb seven haunted floors with a dying flashlight, alone or with a friend. No download. 18+.">
+    <meta property="og:description" content="Play DEAD LIGHT, a free first-person horror game in your browser. Climb eight haunted floors with a dying flashlight, alone or with a friend. No download. 18+.">
     <meta property="og:url" content="https://dead-light.vercel.app/">
     <meta property="og:image" content="https://dead-light.vercel.app/share.jpg">
     <meta property="og:image:width" content="1200">
@@ -17,7 +17,7 @@
     <meta property="og:image:alt" content="DEAD LIGHT: a hanging light bulb with a screaming face inside it">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="apple-mobile-web-app-title" content="DEAD LIGHT">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb seven haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.15.0", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb eight haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.16.0", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
     <meta name="author" content="Chiranjit Karmakar">
     <meta name="copyright" content="© 2026 Chiranjit Karmakar">
     <meta name="theme-color" content="#150203">
@@ -902,7 +902,7 @@
             <div class="menu-actions">
                 <div class="btn-row" id="title-buttons">
                     <button id="continue-btn" class="btn main">CONTINUE<small id="continue-level"></small></button>
-                    <button id="play-btn" class="btn">NEW GAME<small>Seven floors, up to the roof top</small></button>
+                    <button id="play-btn" class="btn">NEW GAME<small>Eight floors, up to the roof top</small></button>
                     <button id="endless-btn" class="btn">ENDLESS MAZE<small>New layout every time</small></button>
                 </div>
                 <button id="install-btn" hidden>
@@ -925,7 +925,7 @@
                 <button id="floors-btn" data-page="floors-screen">FLOORS</button>
                 <button data-page="options-screen">OPTIONS</button>
             </div>
-            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.15.0</a></p>
+            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.16.0</a></p>
         </div>
     </div>
 
@@ -1048,7 +1048,7 @@
     <script>
 // The web version comes in parts, so the player sees the loader at once and how far along it is.
 // A download that goes quiet for a while is dropped and asked for again
-const SIZES = {'three.js': 603445, 'game.js': 568848, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
+const SIZES = {'three.js': 603445, 'game.js': 591050, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.earlyInstall = e; }); // the browser may offer this before the game is here to listen
 let themeFile = null, caughtFile = null, shoutFile = null; // the title music and the voice clips, which nobody has to wait for
 // Blood creeping along as the game loads. It is a map of how thick the blood lies: thick is nearly black, thin is red,

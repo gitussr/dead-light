@@ -4,6 +4,10 @@ The newest one is on top. `build.sh` reads its number from here and puts it on t
 
 For every change that goes online, add a new part on top: the last number goes up for a fix, the middle one for something new, the first one for a very big change.
 
+## v1.16.0 (2026-12-29)
+
+- A new floor, THE KITCHEN, between The Supermarket and The Hospital: a dining room laid for nobody, a hot line, a wash-up, a dry store, a butcher and a cold room. Find 6 orders. The pans ring if you run under them, and swing when something goes by. The game has eight floors now, and a seventh secret. Floors you had already opened stay open
+
 ## v1.15.0 (2026-12-29)
 
 - Cleaner sound when a lot happens at once: the mix no longer turns scratchy in a chase, the same sound cannot pile up on itself, and finished sounds are let go at once. In a chase the sound no longer drains away or goes dull for seconds after a scare. The whole mix is a little quieter

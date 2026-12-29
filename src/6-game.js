@@ -9,6 +9,12 @@ let savedPets = 0; // strays saved in this game
 let hunters = [], phantom = null, queue = [], bloodMoon = 0;
 let cast = []; // the creatures on this floor, this time
 let nextBig = 30, nextSmall = 10, lockerTrap = true, guide = null;
+if (store.get('floors', '7') !== '8') { // the kitchen came in under the hospital: move what was already won one floor up
+    const open = parseInt(store.get('unlocked', '0'), 10) || 0, had = parseInt(store.get('relics', '0'), 10) || 0;
+    if (open >= 5) store.set('unlocked', open + 1);
+    if (had & 32) store.set('relics', had & 31 | 64);
+    store.set('floors', '8');
+}
 let unlocked = clamp(parseInt(store.get('unlocked', '0'), 10) || 0, 0, LEVELS.length - 1);
 let bestFuses = parseInt(store.get('best_fuses', '0'), 10) || 0;
 let bestTime = parseInt(store.get('best_time', '0'), 10) || 0;
@@ -21,8 +27,8 @@ everyone.forEach(p => Object.assign(p, freshPlayer()));
 const PRICE = { drink: 3, bar: 8 }, MAX_BARS = 2;
 const whole = (key, most) => clamp(parseInt(store.get(key, '0'), 10) || 0, 0, most);
 const bag = { coins: whole('coins', 999), bars: whole('bars', MAX_BARS), key: false }; // shared by both players
-let score = 0, levelScore = 0, bestScore = whole('best_score', 1e9), relics = whole('relics', 63);
-const RELICS = ['A WIND-UP BIRD, STILL WARM', 'A LIFT BUTTON MARKED 7', "A MINER'S GOLD TOOTH", 'A RUBBER DUCK', 'A COUPON THAT NEVER EXPIRES', 'A WRISTBAND WITH YOUR NAME ON IT']; // one in the locked box of each level
+let score = 0, levelScore = 0, bestScore = whole('best_score', 1e9), relics = whole('relics', 127);
+const RELICS = ['A WIND-UP BIRD, STILL WARM', 'A LIFT BUTTON MARKED 7', "A MINER'S GOLD TOOTH", 'A RUBBER DUCK', 'A COUPON THAT NEVER EXPIRES', 'A SERVICE BELL THAT RINGS BY ITSELF', 'A WRISTBAND WITH YOUR NAME ON IT']; // one in the locked box of each level
 const relicCount = () => RELICS.filter((_, i) => relics >> i & 1).length;
 function saveBag() { store.set('coins', bag.coins); store.set('bars', bag.bars); }
 function addScore(n) { score += n; if (score > bestScore) { bestScore = score; store.set('best_score', score); } }
@@ -46,7 +52,7 @@ function openBox(u) {
     if (!fresh) { showToast('+10 COINS', 2400); return; }
     relics |= 1 << levelId; store.set('relics', relics); addScore(500); audio.pickup(true);
     const n = relicCount();
-    showToast(n === RELICS.length ? 'ALL SIX SECRETS. YOUR LIGHT TURNS TO GOLD.' : `SECRET ${n} / ${RELICS.length}: ${RELICS[levelId]}   +5 COINS`, 4500);
+    showToast(n === RELICS.length ? 'ALL SEVEN SECRETS. YOUR LIGHT TURNS TO GOLD.' : `SECRET ${n} / ${RELICS.length}: ${RELICS[levelId]}   +5 COINS`, 4500);
     if (n === RELICS.length) goldenLight();
 }
 function goldenLight() { const me = P; everyone.forEach(p => { usePlayer(p); if (relicCount() === RELICS.length) flashlight.color.set(0xffc45a); }); usePlayer(me); }
@@ -554,7 +560,7 @@ dust.geometry.setAttribute('mote', new THREE.Float32BufferAttribute(Array.from({
 dust.frustumCulled = false;
 scene.add(dust);
 function updateAir(dt) {
-    if (!hushed) { updateSigns(dt); updateVermin(dt); updateSwarms(dt); updateRoof(dt); }
+    if (!hushed) { updateSigns(dt); updateVermin(dt); updateSwarms(dt); updateRoof(dt); updateKitchen(dt); }
     for (const m of rings) {
         if (!m.visible) continue;
         const t = m.userData.t += dt, s = 0.2 + t * m.userData.size;
@@ -741,7 +747,7 @@ function gainObjective() {
     }
     const left = d.goal[1] - count;
     if (left > 0) {
-        showToast(`${left} LEFT`);
+        showToast(d.menu ? `${left} LEFT. ${d.menu[count - 1]}` : `${left} LEFT`, d.menu ? 2600 : 1900);
         if (Math.random() < (d.pace?.found ?? 0.65) && levelTime > (d.pace?.scare[0] || 0)) after(rand(0.9, 2.6), () => { if (bigScare(pick(['behind', 'face', 'rush']))) nextBig = rand(...(d.pace?.again || [26, 40])); });
     } else {
         showToast('...');

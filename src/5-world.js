@@ -360,7 +360,7 @@ class World {
     pickup(type, x, z) {
         const g = new THREE.Group(), glow = (c, e) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: e, roughness: 0.3 });
         const put = (geo, mat, y = 0) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; g.add(m); return m; };
-        const color = { fuse: 0x22d3ee, battery: 0xfacc15, water: 0xf5e6c4, key: 0xffd070, tag: 0xff8a6a }[type];
+        const color = { fuse: 0x22d3ee, battery: 0xfacc15, water: 0xf5e6c4, key: 0xffd070, tag: 0xff8a6a, order: 0xffdf9a }[type];
         if (type === 'fuse') { // a rusty cylinder with sharp ends, and something still burning inside
             put(new THREE.CylinderGeometry(0.075, 0.075, 0.24, 16), glow(color, 1.1));
             for (const s of [-1, 1]) {
@@ -379,12 +379,15 @@ class World {
             const paper = new THREE.MeshStandardMaterial({ map: TAG_TEX, emissive: 0xffffff, emissiveMap: TAG_TEX, emissiveIntensity: 0.55, side: THREE.DoubleSide });
             const card = put(new THREE.PlaneGeometry(0.2, 0.34), paper, -0.03); card.rotation.z = 0.18; const loop = put(new THREE.TorusGeometry(0.055, 0.005, 6, 18), MAT.dark, 0.2); loop.position.x = -0.04;
         }
+        if (type === 'order') { // a ticket off the rail
+            const card = put(new THREE.PlaneGeometry(0.2, 0.35), new THREE.MeshStandardMaterial({ map: ORDER_TEX, emissive: 0xffffff, emissiveMap: ORDER_TEX, emissiveIntensity: 0.55, side: THREE.DoubleSide })); card.rotation.z = -0.14;
+        }
         const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO_TEX, color, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
         halo.scale.set(1.5, 1.5, 1);
         g.add(halo);
         g.position.set(x, 1, z);
         this.add(g);
-        const item = { type, mesh: g, x, z, goal: ['fuse', 'key', 'tag'].includes(type) };
+        const item = { type, mesh: g, x, z, goal: ['fuse', 'key', 'tag', 'order'].includes(type) };
         this.pickups.push(item);
         return item;
     }
@@ -658,8 +661,17 @@ const LEVELS = [
         notes: ['She asked if she was pretty. My sister said yes. My brother said no.\n\nI said "so-so" and she just stood there, thinking.', 'You know the whistle: do re mi fa so la si. If it hurts your ears, relax, he is far off.\n\nIt was very, very quiet tonight.']
     },
     {
+        pace: { wake: [36, 60, 90, 124], scare: [38, 56], again: [34, 52], found: 0.45, girl: [80, 120], chase: 2, trap: 0.35 }, ease: { speed: 0.9, sight: 0.8, lose: 1.9, start: 6 },
+        name: 'THE KITCHEN', gore: [1, 0], floor: 'FOURTH FLOOR', sign: '4', build: buildKitchen, kinds: ['listener', 'stalker', 'kuchisake', 'smiling'], start: [0, 16.4], goal: ['order', 6], goalName: 'ORDERS', needText: 'NEEDS 6 ORDERS',
+        card: 'Find 6 orders\nWalk under the pans. If you run, they ring\nPans that swing by themselves mean it is near\nJump over counters and tables. They cannot',
+        menu: ['TABLE 2 WANTS A TONGUE', 'TABLE 5 WANTS TWO HANDS', 'TABLE 1 WANTS IT STILL WARM', 'TABLE 3 SENT IT BACK', 'TABLE 6 ASKED FOR YOU'],
+        fog: 0x0d0705, density: 0.046, ambient: [0xd9b08c, 0.27], step: 'concrete', bed: { notes: [46.2, 49, 92.5], cut: 260, room: 'ward', vol: 0.18, air: 0.9, airFreq: 330, far: [['can', 1], ['steam', 0.35], ['trolley', 0.6], ['snip', 0.6], ['chime', 0.35], ['drip', 1.1], ['slamDoor', 0.7], ['groan', 0.6]] },
+        escape: { time: 60, text: 'THE LAST ORDER IS YOU.' }, scrawls: ['WALK UNDER THE PANS', 'PANS MOVE IT IS NEER', 'JUMP THE COWNTER THEY CANT', 'CROWCH IT HAS NO EYES', 'DONT LIFT THE LIDS', 'THE COLD ROOM IS FULL OF US'],
+        notes: ['They ring the bell and I cook. Nobody has come to eat for a very long time, but the plates come back empty.', 'New delivery for the cold room. No label. The driver said it walked in by itself.', 'Six orders tonight. I know five of the names.\n\nThe last one is not a dish.']
+    },
+    {
         pace: { wake: [42, 72, 108, 145], scare: [36, 54], again: [32, 50], found: 0.45, girl: [80, 120], chase: 2, trap: 0.35 }, ease: { speed: 0.9, sight: 0.8, lose: 1.9, start: 5 },
-        name: 'THE HOSPITAL', floor: 'FOURTH FLOOR', sign: '4', build: buildHospital, hospital: true, kinds: ['listener', 'kuchisake', 'mary', 'stalker'], mirrors: 5, start: [0, 19], goal: ['tag', 6], goalName: 'TOE TAGS', needText: 'NEEDS 6 TOE TAGS',
+        name: 'THE HOSPITAL', floor: 'FIFTH FLOOR', sign: '5', build: buildHospital, hospital: true, kinds: ['listener', 'kuchisake', 'mary', 'stalker'], mirrors: 5, start: [0, 19], goal: ['tag', 6], goalName: 'TOE TAGS', needText: 'NEEDS 6 TOE TAGS',
         card: 'Find 6 toe tags\nThe flies know where the dead are\nJump over the beds. They cannot\nHear clicking? Crouch and keep quiet',
         fog: 0x0b0f0a, density: 0.052, ambient: [0xaec4a2, 0.24], step: 'concrete', bed: { notes: [48.9, 51.9, 97.6], cut: 240, room: 'ward', vol: 0.2, air: 0.7, airFreq: 210, far: [['trolley', 0.7], ['trolley', 0.7], ['monitor', 0.16], ['drip', 1.2], ['sob', 0.6], ['slamDoor', 0.7], ['snip', 0.6], ['groan', 0.7]] },
         escape: { time: 65, text: 'THE DRAWERS ARE OPENING. ALL OF THEM.' }, scrawls: ['FOLOW THE FLYS TO A TAG', 'CROWCH IT HAS NO EYES', 'JUMP THE BEDS THEY CANT', 'THE RATS ATE HIM FIRST', 'THE DOKTER SOWED THEM TOGETHR', 'DRINK THE WATTER STAY SAYN'],

@@ -4,7 +4,7 @@ A first-person horror game that runs in the browser. Open `index.html` and play.
 
 **For adults only (18+). Contains gore, rotting bodies, vermin, loud jumpscares and flickering lights.** The title screen has a volume slider and a "Reduce flashing" option.
 
-- Seven floors, from Underground to the Roof Top (by way of a hospital and its morgue), plus the Endless Maze: a new layout every time, 999 sectors. Walls, items, creatures and scares also move on the seven floors, so a second game is not the first one again
+- Eight floors, from Underground to the Roof Top (by way of a kitchen, and a hospital with its morgue), plus the Endless Maze: a new layout every time, 999 sectors. Walls, items, creatures and scares also move on the eight floors, so a second game is not the first one again
 - The writing on the walls is badly spelled, half of it is backwards, and the red writing is good advice. The black writing, scratched in with nails, is by the dead, and it lies
 - Before each floor a toe tag, kept ready for you, says what to find there and what to watch out for
 - Small hints on the screen say what to do next
