@@ -241,7 +241,7 @@ class World {
         this.piece(g, new THREE.CylinderGeometry(0.12, 0.12, 2.6, 10), MAT.pipe, 0, 1.3, -0.12);
         const wheel = this.piece(g, new THREE.TorusGeometry(0.26, 0.035, 8, 20), MAT.redPaint, 0, 1.3, 0.12);
         for (const r of [0, Math.PI / 2]) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.04), MAT.redPaint); s.rotation.z = r; wheel.add(s); }
-        this.objective(f, 'TURN VALVE (LOUD)', 3, 26, () => audio.play('steam', { vol: 0.6 }), dt => { wheel.rotation.z -= dt * 3; });
+        this.objective(f, 'TURN VALVE (LOUD)', 3, 21, () => audio.play('steam', { vol: 0.6 }), dt => { wheel.rotation.z -= dt * 3; });
     }
     objective(f, label, hold, noise, done, turning) {
         const u = { x: f.x + f.nx * 0.3, z: f.z + f.nz * 0.3, hold, noise, goal: true, text: () => u.done ? null : label, turning, use: () => { u.done = true; done(); gainObjective(u); } };
@@ -614,7 +614,7 @@ function castOf(d) {
     return own;
 }
 // "ease" is how gentle the creatures are. speed and sight: how fast they chase and how far they see, against full strength. lose: seconds until
-// one that cannot see you gives up the chase. start: seconds before they come once the door is open
+// one that cannot see you gives up the chase. start: seconds before they come once the door is open. hearing: how far your noise carries
 const EASE = { speed: 0.88, sight: 0.75, lose: 1.8, start: 6 }, FULL = { speed: 1, sight: 1, lose: 2.5, start: 3 };
 const LEVELS = [
     {
@@ -634,7 +634,7 @@ const LEVELS = [
         notes: ['Six hundred million square miles of wet carpet, and I keep finding my own footprints.', 'I counted the statue in this room. One. I turned around to write that down.\n\nIt has moved its arms.']
     },
     {
-        pace: { wake: [48, 85, 125, 165], scare: [42, 62], again: [36, 56], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 },
+        pace: { wake: [85, 135, 185, 235], scare: [42, 62], again: [36, 56], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 }, ease: { speed: 0.78, sight: 0.55, lose: 1.2, start: 9, hearing: 0.55 },
         name: 'THE PIPES', gore: [1, 4], floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'stalker', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
         card: 'Turn 4 valves\nHold E on a valve to turn it. It is loud, so move away after\nThe Listener is blind, but hears every step\nHold C to crouch in silence',
         fog: 0x0c0603, density: 0.075, ambient: [0xc08060, 0.2], step: 'metal', bed: { notes: [36, 54.5, 73], cut: 210, room: 'metal', vol: 0.2, air: 1.1, airFreq: 420, far: [['groan', 1], ['stepMetal', 1], ['steam', 0.4], ['drip', 1], ['slamDoor', 0.7], ['drag', 0.8]] },
@@ -642,7 +642,7 @@ const LEVELS = [
         notes: ['It has no eyes. It grew over them. I walked right past it on my hands and knees and it turned its head to follow my breathing.', 'Turn the valve, then MOVE. It comes to where the noise was, not to where you are.']
     },
     {
-        pace: { wake: [46, 80, 120, 160], scare: [40, 60], again: [35, 55], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 },
+        pace: { wake: [62, 102, 146, 190], scare: [40, 60], again: [35, 55], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 }, ease: { speed: 0.8, sight: 0.58, lose: 1.3, start: 8 },
         name: 'THE POOLROOMS', gore: [2, 0], floor: 'SECOND FLOOR', sign: '2', build: buildPools, kinds: ['drowned', 'smiling', 'mary', 'drowned'], mirrors: 6, goal: ['key', 5], goalName: 'KEYS', needText: 'NEEDS 5 KEYS',
         card: 'Find 5 keys\nWatch the water\nStand still. Any ripples are not yours\nHunted? Get out of its sight, then hide in a locker',
         fog: 0x0a2226, density: 0.04, ambient: [0x9fe8f0, 0.32], step: 'water', bed: { notes: [65, 98.2, 130.4], wave: 'sine', cut: 600, room: 'water', vol: 0.12, air: 0.35, airFreq: 700, far: [['drip', 1.2], ['drip', 1.2], ['stepWater', 0.9], ['childLaugh', 0.45], ['sob', 0.6], ['groan', 0.5]] },
@@ -658,7 +658,7 @@ const LEVELS = [
         notes: ['She asked if she was pretty. My sister said yes. My brother said no.\n\nI said "so-so" and she just stood there, thinking.', 'You know the whistle: do re mi fa so la si. If it hurts your ears, relax, he is far off.\n\nIt was very, very quiet tonight.']
     },
     {
-        pace: { wake: [42, 72, 108, 145], scare: [36, 54], again: [32, 50], found: 0.45, girl: [80, 120], chase: 2, trap: 0.35 },
+        pace: { wake: [42, 72, 108, 145], scare: [36, 54], again: [32, 50], found: 0.45, girl: [80, 120], chase: 2, trap: 0.35 }, ease: { speed: 0.9, sight: 0.8, lose: 1.9, start: 5 },
         name: 'THE HOSPITAL', floor: 'FOURTH FLOOR', sign: '4', build: buildHospital, hospital: true, kinds: ['listener', 'kuchisake', 'mary', 'stalker'], mirrors: 5, start: [0, 19], goal: ['tag', 6], goalName: 'TOE TAGS', needText: 'NEEDS 6 TOE TAGS',
         card: 'Find 6 toe tags\nThe flies know where the dead are\nJump over the beds. They cannot\nHear clicking? Crouch and keep quiet',
         fog: 0x0b0f0a, density: 0.052, ambient: [0xaec4a2, 0.24], step: 'concrete', bed: { notes: [48.9, 51.9, 97.6], cut: 240, room: 'ward', vol: 0.2, air: 0.7, airFreq: 210, far: [['trolley', 0.7], ['trolley', 0.7], ['monitor', 0.16], ['drip', 1.2], ['sob', 0.6], ['slamDoor', 0.7], ['snip', 0.6], ['groan', 0.7]] },
@@ -692,7 +692,7 @@ function buildTitleHall(w) {
 const TITLE = { ...LEVELS[LEVELS.length - 1], name: '', build: buildTitleHall, start: [-0.5, 4], centre: [0, -12], kinds: [], fog: 0x140304, density: 0.045, ambient: [0x5fa9b4, 0.24],
     bed: { notes: [41, 43.5, 61], cut: 170, room: 'ward', vol: 0.2, air: 0.8, airFreq: 260, far: [['slamDoor', 0.5], ['groan', 0.7], ['creakDoor', 0.6], ['sob', 0.5], ['drip', 1], ['childLaugh', 0.3]] } };
 const SECTORS = {
-    ...LEVELS[0], pace: null, gore: [2, 5], name: 'THE MAZE', build: buildEndlessMaze, roof: null, density: 0.056, ambient: [0x8fb3a4, 0.3],
+    ...LEVELS[0], pace: null, wake: [26, 46, 68, 92], gore: [2, 5], name: 'THE MAZE', build: buildEndlessMaze, roof: null, density: 0.056, ambient: [0x8fb3a4, 0.3],
     bed: { notes: [41, 43.5, 61], cut: 160, room: 'concrete', vol: 0.2, air: 0.9, airFreq: 240, far: [['gust', 0.9], ['howl', 0.5], ['slamDoor', 0.6], ['groan', 0.8], ['creakDoor', 0.5]] }, start: null, kinds: LEVELS[4].kinds, mirrors: 8, goal: ['fuse', 9], endless: true, needText: '', escape: null, notes: [],
     scrawls: ['SAY SO-SO', 'LITES FLIKKER THEY ARE NEER', 'LOWD WISTLE IS GOOD', 'YOU WAS HERE BEFOR', 'BUY A BAR IT BRINGS YOU BAK', 'HIDE FROM THE WITE FACE'],
     card: 'Find 5 fuses per sector\nThere is no way out. See how far you get\nEach sector, they are bigger and faster\nEvery third is a blood moon'

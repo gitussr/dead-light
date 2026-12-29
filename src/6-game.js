@@ -120,8 +120,10 @@ function showToast(text, ms = 1900, evil = false) {
 // Every time you die on a floor it gets a little easier, up to a point. Nobody is told
 const falls = {};
 function ease() {
-    const d = def(), e = d.endless || d.final ? FULL : d.ease || EASE, m = d.endless || d.final ? 0 : Math.min(4, falls[levelId] || 0);
-    return { speed: e.speed * (1 - m * 0.035), sight: e.sight * (1 - m * 0.07), lose: e.lose * (1 - m * 0.06), start: e.start + m };
+    const d = def(), first = d.endless ? clamp((sector - 1) / 3, 0, 1) : 1, soft = LEVELS[0].ease; // the maze starts gently, and is at full strength from sector 4
+    if (first < 1) return { speed: lerp(soft.speed, 1, first), sight: lerp(soft.sight, 1, first), lose: lerp(soft.lose, FULL.lose, first), start: FULL.start, hearing: 1 };
+    const e = d.endless || d.final ? FULL : d.ease || EASE, m = d.endless || d.final ? 0 : Math.min(4, falls[levelId] || 0);
+    return { speed: e.speed * (1 - m * 0.035), sight: e.sight * (1 - m * 0.07), lose: e.lose * (1 - m * 0.06), start: e.start + m, hearing: e.hearing || 1 };
 }
 class Hunter {
     constructor(kind, x, z, role = kind) {
@@ -213,7 +215,7 @@ class Hunter {
             const front = d < 4 || ((pos.x - this.p.x) * Math.sin(this.body.group.rotation.y) + (pos.z - this.p.z) * Math.cos(this.body.group.rotation.y)) / d > -0.1;
             const range = (P.light ? 23 : 12) * (P.crouch > 0.5 ? 0.6 : 1) * soft.sight + bonus * 4;
             const visible = !blind && los && front && d < range && (!P.hidden || this.sawHide);
-            const heard = !P.hidden && P.noise > d * (los ? 1 : 1.3);
+            const heard = !P.hidden && P.noise * soft.hearing > d * (los ? 1 : 1.3);
             if (this.grace <= 0) {
                 if (rage && !P.hidden) { this.known = { x: pos.x, z: pos.z }; this.enter('chase'); this.timer = 3; }
                 else if (visible || (blind && heard && d < 13)) { this.known = { x: pos.x, z: pos.z }; this.enter('chase'); this.timer = soft.lose; }
@@ -226,7 +228,7 @@ class Hunter {
                 if (this.timer <= 0) { this.state = 'investigate'; this.timer = 7; }
             } else if (this.state === 'investigate') {
                 target = this.known;
-                speed = blind ? 5.2 : 4.2;
+                speed = blind ? 5.2 * soft.speed : 4.2;
                 if (dist2(this.p, target) < 1.6) {
                     this.timer -= dt; speed = 0;
                     if (this.timer <= 0) this.state = 'patrol';
@@ -298,10 +300,10 @@ class Hunter {
             if (this.state === 'chase') return this.mad ? 6.7 : 2.1;
         } else if (this.kind === 'mary') {
             if (this.special <= 0 && this.grace <= 0 && d > 9 && this.state !== 'chase' && !P.hidden) { // out of the mirror closest to you
-                const m = [...world.mirrors].sort((a, b) => dist2(a, pos) - dist2(b, pos))[0];
+                const wild = def().endless && sector > 2, m = [...world.mirrors].sort((a, b) => dist2(a, pos) - dist2(b, pos))[0];
                 this.special = 3;
-                if (m && dist2(m, pos) < 13 && dist2(m, pos) > (def().endless ? 3.5 : 6)) {
-                    this.p.x = m.x; this.p.z = m.z; this.steer = null; this.special = def().endless ? rand(16, 26) : rand(26, 42); this.grace = def().endless ? 0 : 1.6; // glass breaks first, so you can move
+                if (m && dist2(m, pos) < 13 && dist2(m, pos) > (wild ? 3.5 : 6)) {
+                    this.p.x = m.x; this.p.z = m.z; this.steer = null; this.special = wild ? rand(16, 26) : rand(26, 42); this.grace = wild ? 0 : 1.6; // glass breaks first, so you can move
                     audio.play('glass', { out: audio.at(m.x, m.z), vol: 1.6 }); audio.say('bloodyMary', m.x, m.z, 1.2);
                     this.known = { x: pos.x, z: pos.z }; this.state = 'investigate'; this.timer = 5;
                 }
@@ -699,7 +701,7 @@ function beginLevel(id) {
     after(0.8, () => {
         buildLevel(id);
         if (d.final) kinds.forEach((k, i) => { const h = new Hunter(k, (i % 4 - 1.5) * 1.5, i < 4 ? 13 : 14.6, 'runner'); h.grace = 1.4 + i * 0.2; hunters.push(h); });
-        else cast.forEach((k, i) => { spawnHunter(k).grace = (d.pace?.wake[i] ?? 7 + i * 4) * rand(0.95, 1.4); });
+        else cast.forEach((k, i) => { spawnHunter(k).grace = ((d.pace || d).wake?.[i] ?? 7 + i * 4) * rand(0.95, 1.4); });
         const ghost = d.final ? 'stalker' : pick(kinds);
         phantom = { body: new Creature(ghost), mode: null, t: 0, owner: null };
         phantom.body.group.visible = false;

@@ -363,7 +363,7 @@ class Workshop {
 class AudioEngine {
     constructor() { this.ctx = null; this.musicOn = this.wasOn = store.get('music', '1') !== '0'; this.chased = false; this.volume = clamp(parseFloat(store.get('volume', '0.8')) || 0, 0, 1); this.bank = {}; this.asked = {}; this.waiting = {}; this.voices = new Map(); this.nextOne = 6; this.breathIn = 0;
         this.small = matchMedia('(pointer: coarse)').matches; // a phone: lighter work, and fewer things at once
-        this.rate = this.small ? 32000 : 44100; this.most = this.small ? 20 : 48; this.live = new Set(); this.afterlife = []; this.wokenAt = -1e9;
+        this.rate = this.small ? 32000 : 44100; this.most = this.small ? 18 : 36; this.live = new Set(); this.fine = 0; this.afterlife = []; this.wokenAt = -1e9;
         this.shop = new Workshop(Math.min(2, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)));
         // What the title screen needs is made while the player reads it
         for (const [i, n] of ['charge', 'powerDown', 'room_ward', 'wind', 'stepConcrete', 'claw', 'lampPop', 'earBreath', 'babble', 'violins', 'slamDoor', 'groan', 'drip', 'bones'].entries()) this.ask(n, i / 100);
@@ -387,19 +387,22 @@ class AudioEngine {
             try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older iPhones */ } // or the silent switch mutes the game
             ctx = this.ctx = ctx || new Ctx({ latencyHint: this.small ? 'balanced' : 'interactive' }); // a longer buffer rides out a slow frame without crackling
             this.wokenAt = performance.now();
-            // everything -> ears (goes dull after a shock) -> limiter -> soft ceiling -> volume
+            // everything -> ears (goes dull after a shock) -> press (holds a crowd of sounds together) -> limiter -> soft ceiling -> volume
             this.master = this.gain(1);
             this.ears = this.filter('lowpass', 20000, 0.5);
             const limit = ctx.createDynamicsCompressor();
-            limit.threshold.value = -5; limit.knee.value = 6; limit.ratio.value = 14; limit.attack.value = 0.002; limit.release.value = 0.12;
+            const press = ctx.createDynamicsCompressor(), room = this.gain(0.7);
+            press.threshold.value = -21; press.knee.value = 18; press.ratio.value = 3; press.attack.value = 0.006; press.release.value = 0.25;
+            limit.threshold.value = -6; limit.knee.value = 4; limit.ratio.value = 20; limit.attack.value = 0.001; limit.release.value = 0.15;
             const ceiling = ctx.createWaveShaper(), bend = new Float32Array(4097), shape = new Float32Array(2049);
             // Nothing ever gets past 0.95, to protect ears. Up to 0.6 it changes nothing at all, or high notes turn scratchy. It covers -2 to 2
             for (let i = 0; i < 4097; i++) { const x = i / 1024 - 2, a = Math.abs(x); bend[i] = a < 0.6 ? x : Math.sign(x) * (0.6 + 0.35 * Math.tanh((a - 0.6) / 0.35)); }
             for (let i = 0; i < 2049; i++) shape[i] = Math.tanh((i / 1024 - 1) * 1.6) * 0.9; // for the siren, which should be dirty
-            ceiling.curve = bend; ceiling.oversample = this.small ? '2x' : '4x';
+            ceiling.curve = bend; ceiling.oversample = '2x';
             const half = this.gain(0.5, ceiling);
             this.out = this.gain(this.volume); this.mute = this.gain(1);
-            this.master.connect(this.ears); this.ears.connect(limit); const even = this.gain(0.95); limit.connect(even); even.connect(half); this.duck = this.gain(1, this.mute); ceiling.connect(this.duck); this.dry = this.gain(1, half); // skips the muffling, never the ceiling
+            this.master.connect(this.ears); this.ears.connect(room); room.connect(press); press.connect(limit); const even = this.gain(0.66); // what leaves the limiter has to stay under the 0.6 where the ceiling starts to bend, or a chase turns scratchy
+             limit.connect(even); even.connect(half); this.duck = this.gain(1, this.mute); ceiling.connect(this.duck); this.dry = this.gain(1, half); // skips the muffling, never the ceiling
             this.mute.connect(this.out); 
             if (this.small) { const low = this.filter('highpass', 65, 0.7); this.out.connect(low); low.connect(ctx.destination); } // a phone speaker cannot play the deepest notes, it only rattles
             else this.out.connect(ctx.destination);
@@ -458,33 +461,36 @@ class AudioEngine {
     // A sound that is not ready starts late if it is only a little late, and a loop always starts
     play(name, { out = null, vol = 1, rate = 1, delay = 0, wet = 0.35, loop = false } = {}) {
         if (!this.ctx) return null;
-        const s = this.ctx.createBufferSource(), g = this.gain(vol), now = this.ctx.currentTime, at = now + delay, me = { at };
+        const s = this.ctx.createBufferSource(), g = this.gain(vol), now = this.ctx.currentTime, at = now + delay, me = { at, name }, spot = out?.spot, music = Boolean(out) && out === this.box;
+        if (spot) spot.uses++;
+        const leave = () => { if (spot && !--spot.uses) setTimeout(() => { if (!spot.uses) spot.free(); }, 400); }; // the last sound from a place takes the place with it
         s.playbackRate.value = rate; s.loop = loop;
         const stop = s.stop.bind(s);
         let state = 'waiting', until = Infinity;
         s.stop = (t = 0) => { until = Math.min(until, t || this.ctx.currentTime); if (state === 'playing') stop(t); };
         if (!loop) {
-            if (this.asleep()) return { s, g }; // or everything missed while asleep would come out at once
-            let busy = 0; for (const v of this.live) if (v.at <= at && v.at > at - 8) busy++;
-            if (busy >= this.most * (vol >= 0.6 ? 1.5 : 1)) return { s, g }; // too much already: the loud things that matter go first
+            if (this.asleep()) { leave(); return { s, g }; } // or everything missed while asleep would come out at once
+            let busy = 0, same = 0; for (const v of this.live) if (v.at <= at && v.at > at - 8) { busy++; if (v.name === name && v.at > at - 0.9) same++; }
+            if (busy >= this.most * (vol >= 0.6 ? 1.5 : 1) || (!music && same >= 4)) { leave(); return { s, g }; } // too much already: the loud things that matter go first, and five of the same are only noise
         }
         const begin = () => {
             const t = this.ctx.currentTime;
-            if (until <= t || (!loop && t > at + 0.35)) return;
+            if (until <= t || (!loop && t > at + 0.35)) { leave(); return; }
             s.buffer = this.get(name);
             s.connect(g); g.connect(out || this.master);
-            if (!out && wet) { const w = this.gain(Math.min(0.9, wet * (ROOM_SEND[this.room] || 1))); g.connect(w); w.connect(this.echo); }
+            let w = null;
+            if (!out && wet) { w = this.gain(Math.min(0.9, wet * (ROOM_SEND[this.room] || 1))); g.connect(w); w.connect(this.echo); }
             state = 'playing'; this.live.add(me);
-            s.addEventListener('ended', () => { this.live.delete(me); g.disconnect(); });
+            s.addEventListener('ended', () => { this.live.delete(me); g.disconnect(); w?.disconnect(); leave(); });
             s.start(Math.max(at, t));
             if (until < Infinity) stop(until);
         };
         this.whenReady(name, begin);
         return { s, g };
     }
-    panner(x, y, z, to = this.master) {
+    panner(x, y, z, to = this.master, fine = true) {
         const p = this.ctx.createPanner();
-        p.panningModel = this.small ? 'equalpower' : 'HRTF'; // HRTF is lovely, and far too heavy for a phone
+        p.panningModel = this.small || !fine ? 'equalpower' : 'HRTF'; // HRTF is lovely, and far too heavy for a phone
         p.refDistance = 2.6; p.rolloffFactor = 1.35;
         this.place(p, x, y, z); p.connect(to);
         return p;
@@ -500,8 +506,12 @@ class AudioEngine {
     at(x, z, y = 1.2) {
         if (!this.ctx) return null;
         const d = Math.hypot(x - pos.x, z - pos.z), hidden = world && !world.clear(x, z, pos.x, pos.z), f = this.filter('lowpass', hidden ? 900 : 19000 / (1 + d / 25), 0.4);
-        f.connect(this.panner(x, y, z));
+        const fine = this.fine < 4, p = this.panner(x, y, z, this.master, fine); f.connect(p); // a few at a time in full 3D. More than that and the computer falls behind, and the sound breaks up
         const w = this.gain(clamp(0.14 + d * 0.012, 0, 0.5) * (ROOM_SEND[this.room] || 1) / (1 + d / 22)); f.connect(w); w.connect(this.echo);
+        if (fine) this.fine++;
+        let gone = false;
+        f.spot = { uses: 0, free: () => { if (gone) return; gone = true; if (fine) this.fine--; for (const n of [f, p, w]) n.disconnect(); } };
+        setTimeout(() => { if (!f.spot.uses) f.spot.free(); }, 1000); // nothing was ever played there
         return f;
     }
     setRoom(name) {
@@ -521,8 +531,8 @@ class AudioEngine {
     // ----- Loudness is only frightening next to silence -----
     hush(secs) { // everything drains away...
         if (!this.ctx) return;
-        const t = this.ctx.currentTime;
-        for (const { gain: g } of [this.under, this.underEcho]) { g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.09); g.setTargetAtTime(1, t + secs, 0.9); }
+        const t = this.ctx.currentTime, low = this.tense ? 0.45 : 0; // ...but never in a chase. There it only sounds broken
+        for (const { gain: g } of [this.under, this.underEcho]) { g.cancelScheduledValues(t); g.setTargetAtTime(low, t, 0.09); g.setTargetAtTime(1, t + (this.tense ? Math.min(secs, 1) : secs), this.tense ? 0.3 : 0.9); }
     }
     still(on) { // a room that gives nothing back: no echo, no music, no world
         if (!this.ctx) return;
@@ -533,7 +543,7 @@ class AudioEngine {
     deafen(secs = 2.6) { // ...and afterwards your ears ring
         if (!this.ctx) return;
         const f = this.ears.frequency, t = this.ctx.currentTime;
-        f.cancelScheduledValues(t); f.setValueAtTime(20000, t + 0.75); f.exponentialRampToValueAtTime(420, t + 1.1); f.exponentialRampToValueAtTime(20000, t + 1.1 + secs);
+        f.cancelScheduledValues(t); f.setValueAtTime(20000, t + 0.75); f.exponentialRampToValueAtTime(this.tense ? 2400 : 900, t + 1.1); f.exponentialRampToValueAtTime(20000, t + 1.1 + (this.tense ? 0.6 : secs * 0.6));
         this.play('ringing', { vol: 0.1, delay: 0.7, wet: 0, out: this.dry });
     }
 
@@ -625,6 +635,7 @@ class AudioEngine {
     note(name, f, base, vol, delay = 0) { return this.play(name, { out: this.boxOut(), vol, rate: f / base, delay }); }
     music(dt, key, dread = 0, chase = false) {
         if (!this.ctx) return;
+        this.tense = chase;
         const on = this.musicOn, p = (semi, oct) => key * Math.pow(2, oct + semi / 12);
         if (on !== this.wasOn) { this.wasOn = on; this.fade(this.boxOut(), on ? 1 : 0, 0.15); }
         const climb = !on ? 0 : chase ? 0.13 : Math.max(0, dread - 0.2) * 0.17;
@@ -810,7 +821,7 @@ class AudioEngine {
     }
     jumpscare(kind = 'stalker', full = true) {
         if (!this.ctx) return;
-        this.under.gain.cancelScheduledValues(this.ctx.currentTime); this.under.gain.value = 0.15; this.under.gain.setTargetAtTime(1, this.ctx.currentTime + 1.4, 1.2);
+        this.under.gain.cancelScheduledValues(this.ctx.currentTime); this.under.gain.value = 0.35; this.under.gain.setTargetAtTime(1, this.ctx.currentTime + 0.8, 0.5);
         this.play('slamHit', { vol: 1.5, wet: 0.2 });
         this.play('scream_' + kind, { vol: 1.7, wet: 0.25 });
         if (full) this.play('scream_' + kind, { vol: 0.7, rate: 0.62, wet: 0.2 }); // the same throat an octave down, so it feels huge

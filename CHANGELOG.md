@@ -4,6 +4,12 @@ The newest one is on top. `build.sh` reads its number from here and puts it on t
 
 For every change that goes online, add a new part on top: the last number goes up for a fix, the middle one for something new, the first one for a very big change.
 
+## v1.15.0 (2026-12-29)
+
+- Cleaner sound when a lot happens at once: the mix no longer turns scratchy in a chase, the same sound cannot pile up on itself, and finished sounds are let go at once. In a chase the sound no longer drains away or goes dull for seconds after a scare. The whole mix is a little quieter
+- The Pipes are easier: the creatures wake later, are slower and give up sooner, and the Listener hears less. The Poolrooms are a little easier too, and The Hospital is a little harder
+- The endless maze starts gently and is at full strength from sector 4
+
 ## v1.14.1 (2026-12-29)
 
 - Much less whistling. The Whistler whistles every 25 to 40 seconds, not every 6 to 10, and only once he is awake. He keeps to The Compound, The Supermarket and the endless maze: in The Pipes a Stalker takes his place, and he no longer turns up as a guest on other floors

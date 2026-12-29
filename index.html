@@ -17,7 +17,7 @@
     <meta property="og:image:alt" content="DEAD LIGHT: a hanging light bulb with a screaming face inside it">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="apple-mobile-web-app-title" content="DEAD LIGHT">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb seven haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.14.1", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb seven haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.15.0", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
     <meta name="author" content="Chiranjit Karmakar">
     <meta name="copyright" content="© 2026 Chiranjit Karmakar">
     <meta name="theme-color" content="#150203">
@@ -929,7 +929,7 @@
                 <button id="floors-btn" data-page="floors-screen">FLOORS</button>
                 <button data-page="options-screen">OPTIONS</button>
             </div>
-            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.14.1</a></p>
+            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.15.0</a></p>
         </div>
     </div>
 
@@ -1463,7 +1463,7 @@
         class AudioEngine {
             constructor() { this.ctx = null; this.musicOn = this.wasOn = store.get('music', '1') !== '0'; this.chased = false; this.volume = clamp(parseFloat(store.get('volume', '0.8')) || 0, 0, 1); this.bank = {}; this.asked = {}; this.waiting = {}; this.voices = new Map(); this.nextOne = 6; this.breathIn = 0;
                 this.small = matchMedia('(pointer: coarse)').matches; // a phone: lighter work, and fewer things at once
-                this.rate = this.small ? 32000 : 44100; this.most = this.small ? 20 : 48; this.live = new Set(); this.afterlife = []; this.wokenAt = -1e9;
+                this.rate = this.small ? 32000 : 44100; this.most = this.small ? 18 : 36; this.live = new Set(); this.fine = 0; this.afterlife = []; this.wokenAt = -1e9;
                 this.shop = new Workshop(Math.min(2, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)));
                 // What the title screen needs is made while the player reads it
                 for (const [i, n] of ['charge', 'powerDown', 'room_ward', 'wind', 'stepConcrete', 'claw', 'lampPop', 'earBreath', 'babble', 'violins', 'slamDoor', 'groan', 'drip', 'bones'].entries()) this.ask(n, i / 100);
@@ -1487,19 +1487,22 @@
                     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older iPhones */ } // or the silent switch mutes the game
                     ctx = this.ctx = ctx || new Ctx({ latencyHint: this.small ? 'balanced' : 'interactive' }); // a longer buffer rides out a slow frame without crackling
                     this.wokenAt = performance.now();
-                    // everything -> ears (goes dull after a shock) -> limiter -> soft ceiling -> volume
+                    // everything -> ears (goes dull after a shock) -> press (holds a crowd of sounds together) -> limiter -> soft ceiling -> volume
                     this.master = this.gain(1);
                     this.ears = this.filter('lowpass', 20000, 0.5);
                     const limit = ctx.createDynamicsCompressor();
-                    limit.threshold.value = -5; limit.knee.value = 6; limit.ratio.value = 14; limit.attack.value = 0.002; limit.release.value = 0.12;
+                    const press = ctx.createDynamicsCompressor(), room = this.gain(0.7);
+                    press.threshold.value = -21; press.knee.value = 18; press.ratio.value = 3; press.attack.value = 0.006; press.release.value = 0.25;
+                    limit.threshold.value = -6; limit.knee.value = 4; limit.ratio.value = 20; limit.attack.value = 0.001; limit.release.value = 0.15;
                     const ceiling = ctx.createWaveShaper(), bend = new Float32Array(4097), shape = new Float32Array(2049);
                     // Nothing ever gets past 0.95, to protect ears. Up to 0.6 it changes nothing at all, or high notes turn scratchy. It covers -2 to 2
                     for (let i = 0; i < 4097; i++) { const x = i / 1024 - 2, a = Math.abs(x); bend[i] = a < 0.6 ? x : Math.sign(x) * (0.6 + 0.35 * Math.tanh((a - 0.6) / 0.35)); }
                     for (let i = 0; i < 2049; i++) shape[i] = Math.tanh((i / 1024 - 1) * 1.6) * 0.9; // for the siren, which should be dirty
-                    ceiling.curve = bend; ceiling.oversample = this.small ? '2x' : '4x';
+                    ceiling.curve = bend; ceiling.oversample = '2x';
                     const half = this.gain(0.5, ceiling);
                     this.out = this.gain(this.volume); this.mute = this.gain(1);
-                    this.master.connect(this.ears); this.ears.connect(limit); const even = this.gain(0.95); limit.connect(even); even.connect(half); this.duck = this.gain(1, this.mute); ceiling.connect(this.duck); this.dry = this.gain(1, half); // skips the muffling, never the ceiling
+                    this.master.connect(this.ears); this.ears.connect(room); room.connect(press); press.connect(limit); const even = this.gain(0.66); // what leaves the limiter has to stay under the 0.6 where the ceiling starts to bend, or a chase turns scratchy
+                     limit.connect(even); even.connect(half); this.duck = this.gain(1, this.mute); ceiling.connect(this.duck); this.dry = this.gain(1, half); // skips the muffling, never the ceiling
                     this.mute.connect(this.out); 
                     if (this.small) { const low = this.filter('highpass', 65, 0.7); this.out.connect(low); low.connect(ctx.destination); } // a phone speaker cannot play the deepest notes, it only rattles
                     else this.out.connect(ctx.destination);
@@ -1558,33 +1561,36 @@
             // A sound that is not ready starts late if it is only a little late, and a loop always starts
             play(name, { out = null, vol = 1, rate = 1, delay = 0, wet = 0.35, loop = false } = {}) {
                 if (!this.ctx) return null;
-                const s = this.ctx.createBufferSource(), g = this.gain(vol), now = this.ctx.currentTime, at = now + delay, me = { at };
+                const s = this.ctx.createBufferSource(), g = this.gain(vol), now = this.ctx.currentTime, at = now + delay, me = { at, name }, spot = out?.spot, music = Boolean(out) && out === this.box;
+                if (spot) spot.uses++;
+                const leave = () => { if (spot && !--spot.uses) setTimeout(() => { if (!spot.uses) spot.free(); }, 400); }; // the last sound from a place takes the place with it
                 s.playbackRate.value = rate; s.loop = loop;
                 const stop = s.stop.bind(s);
                 let state = 'waiting', until = Infinity;
                 s.stop = (t = 0) => { until = Math.min(until, t || this.ctx.currentTime); if (state === 'playing') stop(t); };
                 if (!loop) {
-                    if (this.asleep()) return { s, g }; // or everything missed while asleep would come out at once
-                    let busy = 0; for (const v of this.live) if (v.at <= at && v.at > at - 8) busy++;
-                    if (busy >= this.most * (vol >= 0.6 ? 1.5 : 1)) return { s, g }; // too much already: the loud things that matter go first
+                    if (this.asleep()) { leave(); return { s, g }; } // or everything missed while asleep would come out at once
+                    let busy = 0, same = 0; for (const v of this.live) if (v.at <= at && v.at > at - 8) { busy++; if (v.name === name && v.at > at - 0.9) same++; }
+                    if (busy >= this.most * (vol >= 0.6 ? 1.5 : 1) || (!music && same >= 4)) { leave(); return { s, g }; } // too much already: the loud things that matter go first, and five of the same are only noise
                 }
                 const begin = () => {
                     const t = this.ctx.currentTime;
-                    if (until <= t || (!loop && t > at + 0.35)) return;
+                    if (until <= t || (!loop && t > at + 0.35)) { leave(); return; }
                     s.buffer = this.get(name);
                     s.connect(g); g.connect(out || this.master);
-                    if (!out && wet) { const w = this.gain(Math.min(0.9, wet * (ROOM_SEND[this.room] || 1))); g.connect(w); w.connect(this.echo); }
+                    let w = null;
+                    if (!out && wet) { w = this.gain(Math.min(0.9, wet * (ROOM_SEND[this.room] || 1))); g.connect(w); w.connect(this.echo); }
                     state = 'playing'; this.live.add(me);
-                    s.addEventListener('ended', () => { this.live.delete(me); g.disconnect(); });
+                    s.addEventListener('ended', () => { this.live.delete(me); g.disconnect(); w?.disconnect(); leave(); });
                     s.start(Math.max(at, t));
                     if (until < Infinity) stop(until);
                 };
                 this.whenReady(name, begin);
                 return { s, g };
             }
-            panner(x, y, z, to = this.master) {
+            panner(x, y, z, to = this.master, fine = true) {
                 const p = this.ctx.createPanner();
-                p.panningModel = this.small ? 'equalpower' : 'HRTF'; // HRTF is lovely, and far too heavy for a phone
+                p.panningModel = this.small || !fine ? 'equalpower' : 'HRTF'; // HRTF is lovely, and far too heavy for a phone
                 p.refDistance = 2.6; p.rolloffFactor = 1.35;
                 this.place(p, x, y, z); p.connect(to);
                 return p;
@@ -1600,8 +1606,12 @@
             at(x, z, y = 1.2) {
                 if (!this.ctx) return null;
                 const d = Math.hypot(x - pos.x, z - pos.z), hidden = world && !world.clear(x, z, pos.x, pos.z), f = this.filter('lowpass', hidden ? 900 : 19000 / (1 + d / 25), 0.4);
-                f.connect(this.panner(x, y, z));
+                const fine = this.fine < 4, p = this.panner(x, y, z, this.master, fine); f.connect(p); // a few at a time in full 3D. More than that and the computer falls behind, and the sound breaks up
                 const w = this.gain(clamp(0.14 + d * 0.012, 0, 0.5) * (ROOM_SEND[this.room] || 1) / (1 + d / 22)); f.connect(w); w.connect(this.echo);
+                if (fine) this.fine++;
+                let gone = false;
+                f.spot = { uses: 0, free: () => { if (gone) return; gone = true; if (fine) this.fine--; for (const n of [f, p, w]) n.disconnect(); } };
+                setTimeout(() => { if (!f.spot.uses) f.spot.free(); }, 1000); // nothing was ever played there
                 return f;
             }
             setRoom(name) {
@@ -1621,8 +1631,8 @@
             // ----- Loudness is only frightening next to silence -----
             hush(secs) { // everything drains away...
                 if (!this.ctx) return;
-                const t = this.ctx.currentTime;
-                for (const { gain: g } of [this.under, this.underEcho]) { g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.09); g.setTargetAtTime(1, t + secs, 0.9); }
+                const t = this.ctx.currentTime, low = this.tense ? 0.45 : 0; // ...but never in a chase. There it only sounds broken
+                for (const { gain: g } of [this.under, this.underEcho]) { g.cancelScheduledValues(t); g.setTargetAtTime(low, t, 0.09); g.setTargetAtTime(1, t + (this.tense ? Math.min(secs, 1) : secs), this.tense ? 0.3 : 0.9); }
             }
             still(on) { // a room that gives nothing back: no echo, no music, no world
                 if (!this.ctx) return;
@@ -1633,7 +1643,7 @@
             deafen(secs = 2.6) { // ...and afterwards your ears ring
                 if (!this.ctx) return;
                 const f = this.ears.frequency, t = this.ctx.currentTime;
-                f.cancelScheduledValues(t); f.setValueAtTime(20000, t + 0.75); f.exponentialRampToValueAtTime(420, t + 1.1); f.exponentialRampToValueAtTime(20000, t + 1.1 + secs);
+                f.cancelScheduledValues(t); f.setValueAtTime(20000, t + 0.75); f.exponentialRampToValueAtTime(this.tense ? 2400 : 900, t + 1.1); f.exponentialRampToValueAtTime(20000, t + 1.1 + (this.tense ? 0.6 : secs * 0.6));
                 this.play('ringing', { vol: 0.1, delay: 0.7, wet: 0, out: this.dry });
             }
 
@@ -1725,6 +1735,7 @@
             note(name, f, base, vol, delay = 0) { return this.play(name, { out: this.boxOut(), vol, rate: f / base, delay }); }
             music(dt, key, dread = 0, chase = false) {
                 if (!this.ctx) return;
+                this.tense = chase;
                 const on = this.musicOn, p = (semi, oct) => key * Math.pow(2, oct + semi / 12);
                 if (on !== this.wasOn) { this.wasOn = on; this.fade(this.boxOut(), on ? 1 : 0, 0.15); }
                 const climb = !on ? 0 : chase ? 0.13 : Math.max(0, dread - 0.2) * 0.17;
@@ -1910,7 +1921,7 @@
             }
             jumpscare(kind = 'stalker', full = true) {
                 if (!this.ctx) return;
-                this.under.gain.cancelScheduledValues(this.ctx.currentTime); this.under.gain.value = 0.15; this.under.gain.setTargetAtTime(1, this.ctx.currentTime + 1.4, 1.2);
+                this.under.gain.cancelScheduledValues(this.ctx.currentTime); this.under.gain.value = 0.35; this.under.gain.setTargetAtTime(1, this.ctx.currentTime + 0.8, 0.5);
                 this.play('slamHit', { vol: 1.5, wet: 0.2 });
                 this.play('scream_' + kind, { vol: 1.7, wet: 0.25 });
                 if (full) this.play('scream_' + kind, { vol: 0.7, rate: 0.62, wet: 0.2 }); // the same throat an octave down, so it feels huge
@@ -5549,7 +5560,7 @@
                 this.piece(g, new THREE.CylinderGeometry(0.12, 0.12, 2.6, 10), MAT.pipe, 0, 1.3, -0.12);
                 const wheel = this.piece(g, new THREE.TorusGeometry(0.26, 0.035, 8, 20), MAT.redPaint, 0, 1.3, 0.12);
                 for (const r of [0, Math.PI / 2]) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.04), MAT.redPaint); s.rotation.z = r; wheel.add(s); }
-                this.objective(f, 'TURN VALVE (LOUD)', 3, 26, () => audio.play('steam', { vol: 0.6 }), dt => { wheel.rotation.z -= dt * 3; });
+                this.objective(f, 'TURN VALVE (LOUD)', 3, 21, () => audio.play('steam', { vol: 0.6 }), dt => { wheel.rotation.z -= dt * 3; });
             }
             objective(f, label, hold, noise, done, turning) {
                 const u = { x: f.x + f.nx * 0.3, z: f.z + f.nz * 0.3, hold, noise, goal: true, text: () => u.done ? null : label, turning, use: () => { u.done = true; done(); gainObjective(u); } };
@@ -5922,7 +5933,7 @@
             return own;
         }
         // "ease" is how gentle the creatures are. speed and sight: how fast they chase and how far they see, against full strength. lose: seconds until
-        // one that cannot see you gives up the chase. start: seconds before they come once the door is open
+        // one that cannot see you gives up the chase. start: seconds before they come once the door is open. hearing: how far your noise carries
         const EASE = { speed: 0.88, sight: 0.75, lose: 1.8, start: 6 }, FULL = { speed: 1, sight: 1, lose: 2.5, start: 3 };
         const LEVELS = [
             {
@@ -5942,7 +5953,7 @@
                 notes: ['Six hundred million square miles of wet carpet, and I keep finding my own footprints.', 'I counted the statue in this room. One. I turned around to write that down.\n\nIt has moved its arms.']
             },
             {
-                pace: { wake: [48, 85, 125, 165], scare: [42, 62], again: [36, 56], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 },
+                pace: { wake: [85, 135, 185, 235], scare: [42, 62], again: [36, 56], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 }, ease: { speed: 0.78, sight: 0.55, lose: 1.2, start: 9, hearing: 0.55 },
                 name: 'THE PIPES', gore: [1, 4], floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'stalker', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
                 card: 'Turn 4 valves\nHold E on a valve to turn it. It is loud, so move away after\nThe Listener is blind, but hears every step\nHold C to crouch in silence',
                 fog: 0x0c0603, density: 0.075, ambient: [0xc08060, 0.2], step: 'metal', bed: { notes: [36, 54.5, 73], cut: 210, room: 'metal', vol: 0.2, air: 1.1, airFreq: 420, far: [['groan', 1], ['stepMetal', 1], ['steam', 0.4], ['drip', 1], ['slamDoor', 0.7], ['drag', 0.8]] },
@@ -5950,7 +5961,7 @@
                 notes: ['It has no eyes. It grew over them. I walked right past it on my hands and knees and it turned its head to follow my breathing.', 'Turn the valve, then MOVE. It comes to where the noise was, not to where you are.']
             },
             {
-                pace: { wake: [46, 80, 120, 160], scare: [40, 60], again: [35, 55], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 },
+                pace: { wake: [62, 102, 146, 190], scare: [40, 60], again: [35, 55], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 }, ease: { speed: 0.8, sight: 0.58, lose: 1.3, start: 8 },
                 name: 'THE POOLROOMS', gore: [2, 0], floor: 'SECOND FLOOR', sign: '2', build: buildPools, kinds: ['drowned', 'smiling', 'mary', 'drowned'], mirrors: 6, goal: ['key', 5], goalName: 'KEYS', needText: 'NEEDS 5 KEYS',
                 card: 'Find 5 keys\nWatch the water\nStand still. Any ripples are not yours\nHunted? Get out of its sight, then hide in a locker',
                 fog: 0x0a2226, density: 0.04, ambient: [0x9fe8f0, 0.32], step: 'water', bed: { notes: [65, 98.2, 130.4], wave: 'sine', cut: 600, room: 'water', vol: 0.12, air: 0.35, airFreq: 700, far: [['drip', 1.2], ['drip', 1.2], ['stepWater', 0.9], ['childLaugh', 0.45], ['sob', 0.6], ['groan', 0.5]] },
@@ -5966,7 +5977,7 @@
                 notes: ['She asked if she was pretty. My sister said yes. My brother said no.\n\nI said "so-so" and she just stood there, thinking.', 'You know the whistle: do re mi fa so la si. If it hurts your ears, relax, he is far off.\n\nIt was very, very quiet tonight.']
             },
             {
-                pace: { wake: [42, 72, 108, 145], scare: [36, 54], again: [32, 50], found: 0.45, girl: [80, 120], chase: 2, trap: 0.35 },
+                pace: { wake: [42, 72, 108, 145], scare: [36, 54], again: [32, 50], found: 0.45, girl: [80, 120], chase: 2, trap: 0.35 }, ease: { speed: 0.9, sight: 0.8, lose: 1.9, start: 5 },
                 name: 'THE HOSPITAL', floor: 'FOURTH FLOOR', sign: '4', build: buildHospital, hospital: true, kinds: ['listener', 'kuchisake', 'mary', 'stalker'], mirrors: 5, start: [0, 19], goal: ['tag', 6], goalName: 'TOE TAGS', needText: 'NEEDS 6 TOE TAGS',
                 card: 'Find 6 toe tags\nThe flies know where the dead are\nJump over the beds. They cannot\nHear clicking? Crouch and keep quiet',
                 fog: 0x0b0f0a, density: 0.052, ambient: [0xaec4a2, 0.24], step: 'concrete', bed: { notes: [48.9, 51.9, 97.6], cut: 240, room: 'ward', vol: 0.2, air: 0.7, airFreq: 210, far: [['trolley', 0.7], ['trolley', 0.7], ['monitor', 0.16], ['drip', 1.2], ['sob', 0.6], ['slamDoor', 0.7], ['snip', 0.6], ['groan', 0.7]] },
@@ -6000,7 +6011,7 @@
         const TITLE = { ...LEVELS[LEVELS.length - 1], name: '', build: buildTitleHall, start: [-0.5, 4], centre: [0, -12], kinds: [], fog: 0x140304, density: 0.045, ambient: [0x5fa9b4, 0.24],
             bed: { notes: [41, 43.5, 61], cut: 170, room: 'ward', vol: 0.2, air: 0.8, airFreq: 260, far: [['slamDoor', 0.5], ['groan', 0.7], ['creakDoor', 0.6], ['sob', 0.5], ['drip', 1], ['childLaugh', 0.3]] } };
         const SECTORS = {
-            ...LEVELS[0], pace: null, gore: [2, 5], name: 'THE MAZE', build: buildEndlessMaze, roof: null, density: 0.056, ambient: [0x8fb3a4, 0.3],
+            ...LEVELS[0], pace: null, wake: [26, 46, 68, 92], gore: [2, 5], name: 'THE MAZE', build: buildEndlessMaze, roof: null, density: 0.056, ambient: [0x8fb3a4, 0.3],
             bed: { notes: [41, 43.5, 61], cut: 160, room: 'concrete', vol: 0.2, air: 0.9, airFreq: 240, far: [['gust', 0.9], ['howl', 0.5], ['slamDoor', 0.6], ['groan', 0.8], ['creakDoor', 0.5]] }, start: null, kinds: LEVELS[4].kinds, mirrors: 8, goal: ['fuse', 9], endless: true, needText: '', escape: null, notes: [],
             scrawls: ['SAY SO-SO', 'LITES FLIKKER THEY ARE NEER', 'LOWD WISTLE IS GOOD', 'YOU WAS HERE BEFOR', 'BUY A BAR IT BRINGS YOU BAK', 'HIDE FROM THE WITE FACE'],
             card: 'Find 5 fuses per sector\nThere is no way out. See how far you get\nEach sector, they are bigger and faster\nEvery third is a blood moon'
@@ -6127,8 +6138,10 @@
         // Every time you die on a floor it gets a little easier, up to a point. Nobody is told
         const falls = {};
         function ease() {
-            const d = def(), e = d.endless || d.final ? FULL : d.ease || EASE, m = d.endless || d.final ? 0 : Math.min(4, falls[levelId] || 0);
-            return { speed: e.speed * (1 - m * 0.035), sight: e.sight * (1 - m * 0.07), lose: e.lose * (1 - m * 0.06), start: e.start + m };
+            const d = def(), first = d.endless ? clamp((sector - 1) / 3, 0, 1) : 1, soft = LEVELS[0].ease; // the maze starts gently, and is at full strength from sector 4
+            if (first < 1) return { speed: lerp(soft.speed, 1, first), sight: lerp(soft.sight, 1, first), lose: lerp(soft.lose, FULL.lose, first), start: FULL.start, hearing: 1 };
+            const e = d.endless || d.final ? FULL : d.ease || EASE, m = d.endless || d.final ? 0 : Math.min(4, falls[levelId] || 0);
+            return { speed: e.speed * (1 - m * 0.035), sight: e.sight * (1 - m * 0.07), lose: e.lose * (1 - m * 0.06), start: e.start + m, hearing: e.hearing || 1 };
         }
         class Hunter {
             constructor(kind, x, z, role = kind) {
@@ -6220,7 +6233,7 @@
                     const front = d < 4 || ((pos.x - this.p.x) * Math.sin(this.body.group.rotation.y) + (pos.z - this.p.z) * Math.cos(this.body.group.rotation.y)) / d > -0.1;
                     const range = (P.light ? 23 : 12) * (P.crouch > 0.5 ? 0.6 : 1) * soft.sight + bonus * 4;
                     const visible = !blind && los && front && d < range && (!P.hidden || this.sawHide);
-                    const heard = !P.hidden && P.noise > d * (los ? 1 : 1.3);
+                    const heard = !P.hidden && P.noise * soft.hearing > d * (los ? 1 : 1.3);
                     if (this.grace <= 0) {
                         if (rage && !P.hidden) { this.known = { x: pos.x, z: pos.z }; this.enter('chase'); this.timer = 3; }
                         else if (visible || (blind && heard && d < 13)) { this.known = { x: pos.x, z: pos.z }; this.enter('chase'); this.timer = soft.lose; }
@@ -6233,7 +6246,7 @@
                         if (this.timer <= 0) { this.state = 'investigate'; this.timer = 7; }
                     } else if (this.state === 'investigate') {
                         target = this.known;
-                        speed = blind ? 5.2 : 4.2;
+                        speed = blind ? 5.2 * soft.speed : 4.2;
                         if (dist2(this.p, target) < 1.6) {
                             this.timer -= dt; speed = 0;
                             if (this.timer <= 0) this.state = 'patrol';
@@ -6305,10 +6318,10 @@
                     if (this.state === 'chase') return this.mad ? 6.7 : 2.1;
                 } else if (this.kind === 'mary') {
                     if (this.special <= 0 && this.grace <= 0 && d > 9 && this.state !== 'chase' && !P.hidden) { // out of the mirror closest to you
-                        const m = [...world.mirrors].sort((a, b) => dist2(a, pos) - dist2(b, pos))[0];
+                        const wild = def().endless && sector > 2, m = [...world.mirrors].sort((a, b) => dist2(a, pos) - dist2(b, pos))[0];
                         this.special = 3;
-                        if (m && dist2(m, pos) < 13 && dist2(m, pos) > (def().endless ? 3.5 : 6)) {
-                            this.p.x = m.x; this.p.z = m.z; this.steer = null; this.special = def().endless ? rand(16, 26) : rand(26, 42); this.grace = def().endless ? 0 : 1.6; // glass breaks first, so you can move
+                        if (m && dist2(m, pos) < 13 && dist2(m, pos) > (wild ? 3.5 : 6)) {
+                            this.p.x = m.x; this.p.z = m.z; this.steer = null; this.special = wild ? rand(16, 26) : rand(26, 42); this.grace = wild ? 0 : 1.6; // glass breaks first, so you can move
                             audio.play('glass', { out: audio.at(m.x, m.z), vol: 1.6 }); audio.say('bloodyMary', m.x, m.z, 1.2);
                             this.known = { x: pos.x, z: pos.z }; this.state = 'investigate'; this.timer = 5;
                         }
@@ -6706,7 +6719,7 @@
             after(0.8, () => {
                 buildLevel(id);
                 if (d.final) kinds.forEach((k, i) => { const h = new Hunter(k, (i % 4 - 1.5) * 1.5, i < 4 ? 13 : 14.6, 'runner'); h.grace = 1.4 + i * 0.2; hunters.push(h); });
-                else cast.forEach((k, i) => { spawnHunter(k).grace = (d.pace?.wake[i] ?? 7 + i * 4) * rand(0.95, 1.4); });
+                else cast.forEach((k, i) => { spawnHunter(k).grace = ((d.pace || d).wake?.[i] ?? 7 + i * 4) * rand(0.95, 1.4); });
                 const ghost = d.final ? 'stalker' : pick(kinds);
                 phantom = { body: new Creature(ghost), mode: null, t: 0, owner: null };
                 phantom.body.group.visible = false;
