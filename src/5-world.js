@@ -604,8 +604,9 @@ const RUN_LENGTH = 230;
 // "pace" gives the first levels room to breathe. wake: seconds until each creature starts hunting. scare, again: seconds to the first
 // big scare and between the next ones. found: the chance of one after a pickup. girl: seconds to her first visit. chase: how many may chase at once
 // gore: how many bodies lie on the floor, and how many hang
-// Who walks where. Now and then one of the four on a floor is a guest from another, and a line on the wall says how to live through it
-const GUESTS = { stalker: 'LITE OFF ITS HARDR TO SEE YOU', silbon: 'FAINT WISTLE HE IS NEER', smiling: 'DONT STAIR AT HER SMILE', listener: 'CROWCH IT HAS NO EYES', kuchisake: 'IF SHE ASKS SAY SO-SO', mary: 'SHE COMES OUT OF MIRORS' };
+// Who walks where. Now and then one of the four on a floor is a guest from another, and a line on the wall says how to live through it.
+// The Whistler is never a guest: he keeps to his own floors, or the whistling gets tiresome
+const GUESTS = { stalker: 'LITE OFF ITS HARDR TO SEE YOU', smiling: 'DONT STAIR AT HER SMILE', listener: 'CROWCH IT HAS NO EYES', kuchisake: 'IF SHE ASKS SAY SO-SO', mary: 'SHE COMES OUT OF MIRORS' };
 function castOf(d) {
     if (d.final) return d.kinds;
     const own = shuffle([...d.kinds]), other = Object.keys(GUESTS).filter(k => !d.kinds.includes(k) && (k !== 'mary' || d.mirrors));
@@ -634,7 +635,7 @@ const LEVELS = [
     },
     {
         pace: { wake: [48, 85, 125, 165], scare: [42, 62], again: [36, 56], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 },
-        name: 'THE PIPES', gore: [1, 4], floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'silbon', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
+        name: 'THE PIPES', gore: [1, 4], floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'stalker', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
         card: 'Turn 4 valves\nHold E on a valve to turn it. It is loud, so move away after\nThe Listener is blind, but hears every step\nHold C to crouch in silence',
         fog: 0x0c0603, density: 0.075, ambient: [0xc08060, 0.2], step: 'metal', bed: { notes: [36, 54.5, 73], cut: 210, room: 'metal', vol: 0.2, air: 1.1, airFreq: 420, far: [['groan', 1], ['stepMetal', 1], ['steam', 0.4], ['drip', 1], ['slamDoor', 0.7], ['drag', 0.8]] },
         escape: { time: 60, text: 'THE PIPES HAVE BURST. GET OUT BEFORE IT FILLS.', flood: true }, scrawls: ['SHHHH', 'CROWCH OR IT HEERS', 'IT HAS NO EYES', 'TURN THE VALV THEN MOVE', 'WATER COMES UP GET OUT'],

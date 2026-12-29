@@ -4,6 +4,10 @@ The newest one is on top. `build.sh` reads its number from here and puts it on t
 
 For every change that goes online, add a new part on top: the last number goes up for a fix, the middle one for something new, the first one for a very big change.
 
+## v1.14.1 (2026-12-29)
+
+- Much less whistling. The Whistler whistles every 25 to 40 seconds, not every 6 to 10, and only once he is awake. He keeps to The Compound, The Supermarket and the endless maze: in The Pipes a Stalker takes his place, and he no longer turns up as a guest on other floors
+
 ## v1.14.0 (2026-12-28)
 
 - The first page after loading: a white tube light flickers in the dark, and each time there is one more word on the wall. It catches, burns, and dies, and something is standing there. Then a torch rolls in, and you are told to put it on. A tap or a key skips the tube; with less flashing on, the torch is simply there

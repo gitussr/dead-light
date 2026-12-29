@@ -287,7 +287,7 @@ class Hunter {
     ability(d, los, dt) {
         this.special -= dt;
         if (this.kind === 'silbon') {
-            if (this.special <= 0) { audio.whistle(d); this.special = rand(6, 10); }
+            if (this.special <= 0 && this.grace <= 0) { audio.whistle(d); const rest = rand(25, 40); hunters.forEach(h => { if (h.kind === 'silbon') h.special = rest; }); } // seldom, never before he is awake, and never two at once
         } else if (this.kind === 'smiling') {
             const stared = los && d < 24 && onScreen(this.p, 0) && facing(this.p) > 0.9;
             this.stare = clamp((this.stare || 0) + (stared ? dt : -dt * 0.5), 0, 3);
