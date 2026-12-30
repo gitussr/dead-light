@@ -17,7 +17,7 @@
     <meta property="og:image:alt" content="DEAD LIGHT: a hanging light bulb with a screaming face inside it">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="apple-mobile-web-app-title" content="DEAD LIGHT">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb eight haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.16.1", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb eight haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.16.2", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
     <meta name="author" content="Chiranjit Karmakar">
     <meta name="copyright" content="© 2026 Chiranjit Karmakar">
     <meta name="theme-color" content="#150203">
@@ -301,6 +301,7 @@
         #rotate-screen p { margin: 0 0 16px; font-size: 16px; color: #ecdcc4; }
         #upright-btn { min-height: 44px; padding: 8px 20px; border: 1px solid #f6e7cf66; border-radius: 4px; background: none; color: #f6e7cf; font: 600 16px/1.2 Barlow, sans-serif; cursor: pointer; }
 
+        .made-by #test-door { padding: 12px 10px; margin: -12px -6px -12px -10px; font-size: inherit; color: inherit; text-decoration: none; } /* quiet: the way to the test version */
         .made-by { margin-top: 6px; font-size: 12px; letter-spacing: .04em; color: #b7a894; text-shadow: 0 1px 3px #000; } .made-by a { color: #e2c9a6; text-underline-offset: 3px; } .made-by a:is(:hover, :focus-visible) { color: #ff7a5c; } .made-by .ver { margin-left: 6px; padding: 8px 4px; font-size: 11px; color: #a08d7c; text-decoration: none; } /* opens the whole story. Meant to be overlooked */
         #title-screen:not(.lit) .menu-layout > * { opacity: 0; }
         #title-screen.lit .logo { animation: ghost 2s ease-out backwards 0.2s; }
@@ -926,7 +927,7 @@
                 <button id="floors-btn" data-page="floors-screen">FLOORS</button>
                 <button data-page="options-screen">OPTIONS</button>
             </div>
-            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.16.1</a></p>
+            <p class="made-by"><a class="ver" id="test-door" href="https://dead-light-test.vercel.app/" rel="nofollow noopener">&copy;</a> 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.16.2</a></p>
         </div>
     </div>
 

@@ -4,6 +4,10 @@ The newest one is on top. `build.sh` reads its number from here and puts it on t
 
 For every change that goes online, add a new part on top: the last number goes up for a fix, the middle one for something new, the first one for a very big change.
 
+## v1.16.2 (2026-12-30)
+
+- A second quiet link on the title screen, for trying what comes next
+
 ## v1.16.1 (2026-12-30)
 
 - Phones: the sound no longer has to fight for time. The echo is the heaviest part of it, so on a phone it is shorter and the same in both ears; the siren, the chase and the voices are switched off while they are silent; and there is more sound in hand for a slow moment. The metal ring of The Pipes is softer
