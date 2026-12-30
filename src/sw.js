@@ -26,6 +26,8 @@ self.addEventListener('activate', e => e.waitUntil(
     caches.keys().then(names => Promise.all(names.filter(n => n.startsWith('dead-light-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())
 ));
 self.addEventListener('fetch', e => {
+    // The floor loader shares CACHE. It times the gaps between chunks and stores only complete packs.
+    if (new URL(e.request.url).pathname.endsWith('.pack')) return;
     if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
     const page = e.request.mode === 'navigate' && !new URL(e.request.url).pathname.endsWith('/version.html'); // that one is a page of its own
     e.respondWith(caches.open(CACHE).then(c => c.match(page ? './' : e.request, { ignoreSearch: page })).then(hit => hit || fetch(e.request).then(answer => {

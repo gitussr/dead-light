@@ -453,10 +453,25 @@ class AudioEngine {
         this.shop.add({ key: name, name, rank, small: this.small, rate: room && this.ctx ? this.ctx.sampleRate : room ? 48000 : this.rate, done: all => { (this.bank[name] = this.bank[name] || []).push(all); const w = this.waiting[name]; delete this.waiting[name]; w?.forEach(fn => fn()); } });
         return n;
     }
-    prepare(names, rank = 5) { for (const n of names) { this.shop.hurry(n, rank); while ((this.asked[n] || 0) < (VARIANTS[n] || 1)) this.ask(n, rank + Math.min(1, this.asked[n] || 0) * 3); } } // one of each first, then the variations
-    ready(names) { return names.every(n => this.bank[n]); }
+    // The room is already in the recording.
+    usePack(sounds) {
+        if (!this.ctx) return;
+        this.room = null;
+        this.pack = sounds;
+        if (sounds) {
+            this.echo.disconnect(this.wet); this.wet.disconnect();
+        } else {
+            this.echo.connect(this.wet); this.wet.connect(this.back);
+            for (const voice of this.live) voice.release?.();
+        }
+    }
+    covered(n) { return this.pack && (this.pack[n] || n === 'wind' || n.startsWith('room_')); }
+    prepare(names, rank = 5) { for (const n of names) { if (this.covered(n)) continue; this.shop.hurry(n, rank); while ((this.asked[n] || 0) < (VARIANTS[n] || 1)) this.ask(n, rank + Math.min(1, this.asked[n] || 0) * 3); } } // one of each first, then the variations
+    ready(names) { return names.every(n => this.covered(n) || this.bank[n]); }
     // A finished sound, or null if it is still being made. Never makes the game wait
-    get(name) {
+    get(name, far = false) {
+        const baked = (far && this.pack?.[name + '-far']) || this.pack?.[name];
+        if (baked) return pick(baked);
         const list = this.bank[name];
         if (!list) { if (!this.asked[name]) this.ask(name, 0); else this.shop.hurry(name, 0); return null; }
         if ((this.asked[name] || 0) < (VARIANTS[name] || 1)) this.ask(name, 6);
@@ -464,7 +479,7 @@ class AudioEngine {
         if (Array.isArray(list[i])) { const all = list[i], b = this.ctx.createBuffer(all.length, all[0].length, this.rate); all.forEach((c, k) => b.getChannelData(k).set(c)); list[i] = b; }
         return list[i];
     }
-    whenReady(name, fn) { if (this.bank[name]) fn(); else { this.get(name); (this.waiting[name] = this.waiting[name] || []).push(fn); } }
+    whenReady(name, fn) { if (this.pack?.[name] || this.bank[name]) fn(); else { this.get(name); (this.waiting[name] = this.waiting[name] || []).push(fn); } }
     // Always answers with { s, g }, also when nothing will be heard, so nobody has to check.
     // A sound that is not ready starts late if it is only a little late, and a loop always starts
     play(name, { out = null, vol = 1, rate = 1, delay = 0, wet = 0.35, loop = false } = {}) {
@@ -484,10 +499,19 @@ class AudioEngine {
         const begin = () => {
             const t = this.ctx.currentTime;
             if (until <= t || (!loop && t > at + 0.35)) { leave(); return; }
-            s.buffer = this.get(name);
+            s.buffer = this.get(name, spot?.far || out?.far);
+            if (this.pack?.[name]) {
+                me.release = () => {
+                    const now = this.ctx.currentTime;
+                    g.gain.cancelScheduledValues(now);
+                    g.gain.setTargetAtTime(0, now, 0.018);
+                    s.stop(now + 0.18);
+                };
+                if (loop) { g.gain.value = 0; g.gain.setTargetAtTime(vol, Math.max(at, t), 0.012); }
+            }
             s.connect(g); g.connect(out || this.master);
             let w = null;
-            if (!out && wet) { w = this.gain(Math.min(0.9, wet * (ROOM_SEND[this.room] || 1))); g.connect(w); w.connect(this.echo); }
+            if (!this.pack && !out && wet) { w = this.gain(Math.min(0.9, wet * (ROOM_SEND[this.room] || 1))); g.connect(w); w.connect(this.echo); }
             state = 'playing'; this.live.add(me);
             s.addEventListener('ended', () => { this.live.delete(me); g.disconnect(); w?.disconnect(); leave(); });
             s.start(Math.max(at, t));
@@ -518,11 +542,12 @@ class AudioEngine {
         const w = this.gain(clamp(0.14 + d * 0.012, 0, 0.5) * (ROOM_SEND[this.room] || 1) / (1 + d / 22)); f.connect(w); w.connect(this.echo);
         if (fine) this.fine++;
         let gone = false;
-        f.spot = { uses: 0, free: () => { if (gone) return; gone = true; if (fine) this.fine--; for (const n of [f, p, w]) n.disconnect(); } };
+        f.spot = { far: hidden || d > 8, uses: 0, free: () => { if (gone) return; gone = true; if (fine) this.fine--; for (const n of [f, p, w]) n.disconnect(); } };
         setTimeout(() => { if (!f.spot.uses) f.spot.free(); }, 1000); // nothing was ever played there
         return f;
     }
     setRoom(name) {
+        if (this.pack) return;
         if (!this.ctx) return;
         const key = 'room_' + name;
         this.room = name;
@@ -566,6 +591,14 @@ class AudioEngine {
         if (!this.ctx) return;
         this.stopBed();
         this.setRoom(bed.room);
+        if (this.pack) {
+            const g = this.bed = this.gain(0, this.under);
+            this.loops = [this.play('bed', { out: g, loop: true }).s, this.play('babble', { out: this.madPan, loop: true }).s];
+            this.bedParts = []; this.bedDef = bed; this.nextOne = rand(4, 9);
+            this.fade(g, bed.vol * 0.26, 1.2);
+            this.ears.frequency.cancelScheduledValues(this.ctx.currentTime); this.ears.frequency.value = 20000;
+            return;
+        }
         const ctx = this.ctx, g = this.bed = this.gain(0, this.under), f = this.filter('lowpass', bed.cut), nodes = [];
         for (const n of bed.notes) for (const off of [-0.35, 0.35]) { const o = this.osc(bed.wave || 'sawtooth', n + off), p = this.gain(0.5); o.connect(p); p.connect(f); nodes.push(o); } // slightly apart, so it throbs
         const breathe = this.osc('sine', 0.07), ba = this.gain(bed.cut * 0.45); breathe.connect(ba); ba.connect(f.frequency); nodes.push(breathe);
@@ -584,6 +617,7 @@ class AudioEngine {
     stopBed() {
         if (!this.bed) return;
         const g = this.bed, old = this.loops, parts = this.bedParts;
+        this.loops = this.bedParts = null;
         this.fade(g, 0, 0.15); this.fade(this.madGain, 0, 0.1);
         old.forEach(n => n.stop(this.ctx.currentTime + 1));
         setTimeout(() => { g.disconnect(); parts.forEach(n => n.disconnect()); }, 1200);
@@ -609,6 +643,7 @@ class AudioEngine {
             if (!v) {
                 const f = this.filter('lowpass', 900, 0.5), p = this.panner(h.p.x, 1.6, h.p.z, this.under), w = this.gain(0.12, this.underEcho), size = h.body.group.scale.x;
                 f.connect(p); f.connect(w);
+                f.far = dist2(h.p, pos) > 8;
                 v = { ...this.play('idle_' + h.kind, { out: f, vol: 0, loop: true, rate: rand(0.94, 1.05) / Math.pow(size, 0.45) }), f, p, w }; // bigger ones breathe deeper
                 this.voices.set(h, v);
             }

@@ -678,7 +678,18 @@ function levelNote(d) {
 function readOn() { if (noteRead && gameState === 'playing' && phase === 'card') { const go = noteRead; noteRead = null; go(); } }
 addEventListener('pointerdown', e => { if (!e.button) readOn(); });
 
-function beginLevel(id) {
+function beginLevel(id, between = false) {
+    const name = packName(id);
+    if (floorPack && floorPack.name !== name) leavePack();
+    const load = name && !floorPack && id !== attemptedFloor;
+    attemptedFloor = id;
+    if (!between && !load) { floorCard(id); return; }
+    audio.stopBed(); audio.hushCaught();
+    queue = []; noteRead = null;
+    rideLift(id);
+    if (load) loadFloorPack(name);
+}
+function floorCard(id) {
     gunSafe = gun && { ...gun, told: { ...gun.told }, triple: null };
     audio.hushCaught();
     shade.visible = false;
@@ -700,7 +711,7 @@ function beginLevel(id) {
     [...kinds, ...guest, ...(d.final ? [] : ['corpse', ...(d.step === 'water' ? [] : ['headless', ...(kinds.includes('stalker') ? [] : ['stalker'])])])].forEach((k, i) => after(0.1 + i * 0.05, () => creatureParts(k)));
     // Sounds are made beside the game, in this order: what this level cannot do without, then the music, then the rest
     const voices = [...kinds, ...guest].flatMap(k => ['scream_' + k, 'idle_' + k]);
-    const must = ['room_' + d.bed.room, 'wind', 'step' + d.step[0].toUpperCase() + d.step.slice(1), 'heart', 'slamHit', 'stab', 'ringing', 'claw', 'crunch', ...voices];
+    const must = [...(audio.pack ? ['bed'] : ['room_' + d.bed.room, 'wind']), 'step' + d.step[0].toUpperCase() + d.step.slice(1), 'heart', 'slamHit', 'stab', 'ringing', 'claw', 'crunch', ...voices];
     audio.prepare(must, 1);
     audio.prepare(['gunshot', 'gunLoad', 'casing', 'clang', 'childLaugh', 'childBang', 'youDropped', ...GUN_SAY.slice(1), ...(d.step === 'water' || d.final ? [] : ['pour', 'boyScream', 'whimper', 'meow', 'purr', 'snarl', 'bark', 'yowl']), 'blood', 'scream_grudge', 'flies', 'stepGoo', 'gnaw', ...(d.final ? ['thunder'] : []), 'locker', 'pickup', 'charge', 'riser', 'pant', 'gasp', 'earBreath', 'slamDoor', 'can', 'drum', 'tick', 'spiccato', 'brass', 'rising', 'cello', 'box', 'piano', 'pianoBack', 'choir', ...d.bed.far.map(q => q[0])], 2);
     audio.prepare(['scream_stalker', 'scream_mary', ...SOUND_NAMES.filter(n => !/^(scream|idle)_/.test(n))], 4);
@@ -728,6 +739,8 @@ function beginLevel(id) {
     const enter = () => {
         $('card').style.display = 'none';
         phase = 'play';
+        const next = packName(id + 1);
+        if (next) fetchPack(next, true).catch(() => {});
         hud(true);
         audio.surge();
         if (d.final) startEscape();
@@ -840,7 +853,7 @@ function leaveLevel() {
     const next = levelId + 1, final = def().final;
     falls[levelId] = 0;
     if (!final && next > unlocked) { unlocked = next; store.set('unlocked', next); }
-    after(1.6, () => final ? finishGame() : beginLevel(next));
+    after(1.6, () => final ? finishGame() : beginLevel(next, true));
 }
 function finishGame() {
     if (runFromStart && (!bestRun || runTime < bestRun)) { bestRun = Math.floor(runTime); store.set('best_run', bestRun); }
@@ -1526,6 +1539,7 @@ function start(id, fresh = false) {
     lockPointer();
 }
 function showTitle() {
+    closeLift(); leavePack(); attemptedFloor = null;
     gameState = 'title'; phase = 'card'; queue = []; pending = null;
     audio.hushCaught();
     audio.quiet(); audio.stopBed(); audio.setMuted(false);
@@ -1636,6 +1650,10 @@ function frame(now) {
     }
     const dt = clamp((now - lastFrame) / 1000, 0, 0.05); // a slow frame must not push anyone through a wall
     lastFrame = now;
+    if (lift) {
+        if (gameState === 'playing') moveLift(dt);
+        return;
+    }
     if (gameState === 'playing') { tick(dt); if (touchMode) turnOn(dt); updateTouch(); }
     else if (gameState === 'title') updateTitle(dt);
     else if (gameState === 'over') audio.music(dt, 38.89);

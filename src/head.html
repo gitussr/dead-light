@@ -736,6 +736,19 @@
     </style>
 </head>
 <body>
+    <!-- Freight lift -->
+    <style>
+        #lift { position: fixed; inset: 0; z-index: 14; overflow: hidden; background: #030403; pointer-events: none; }
+        #lift canvas { position: absolute; top: 50%; left: 50%; width: max(104vw, 90vh); height: 104vh; transform: translate(-50%, -50%); }
+        #lift-shaft { height: 312vh; will-change: transform; }
+        #lift-sign { position: absolute; top: 7%; left: 50%; transform: translateX(-50%); font: bold 6vh/1 monospace; color: #ffc075; text-shadow: 0 0 1.4vh #ff5b07; }
+    </style>
+    <div id="lift" hidden>
+        <canvas id="lift-shaft"></canvas>
+        <canvas id="lift-gate"></canvas>
+        <span id="lift-sign"></span>
+    </div>
+    <!-- End freight lift -->
     <noscript><p style="position:fixed;inset:0;z-index:999;padding:12vh 24px;background:#0a0203;color:#ead9c8;font-size:20px;text-align:center">DEAD LIGHT is a first-person horror game that runs in your browser. Turn on JavaScript to play it.</p></noscript>
     <div id="loader" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100">
         <div class="it-glow"></div>

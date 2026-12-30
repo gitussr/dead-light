@@ -489,10 +489,25 @@ class AudioEngine {
         this.shop.add({ key: name, name, rank, small: this.small, rate: room && this.ctx ? this.ctx.sampleRate : room ? 48000 : this.rate, done: all => { (this.bank[name] = this.bank[name] || []).push(all); const w = this.waiting[name]; delete this.waiting[name]; w?.forEach(fn => fn()); } });
         return n;
     }
-    prepare(names, rank = 5) { for (const n of names) { this.shop.hurry(n, rank); while ((this.asked[n] || 0) < (VARIANTS[n] || 1)) this.ask(n, rank + Math.min(1, this.asked[n] || 0) * 3); } } // one of each first, then the variations
-    ready(names) { return names.every(n => this.bank[n]); }
+    // The room is already in the recording.
+    usePack(sounds) {
+        if (!this.ctx) return;
+        this.room = null;
+        this.pack = sounds;
+        if (sounds) {
+            this.echo.disconnect(this.wet); this.wet.disconnect();
+        } else {
+            this.echo.connect(this.wet); this.wet.connect(this.back);
+            for (const voice of this.live) voice.release?.();
+        }
+    }
+    covered(n) { return this.pack && (this.pack[n] || n === 'wind' || n.startsWith('room_')); }
+    prepare(names, rank = 5) { for (const n of names) { if (this.covered(n)) continue; this.shop.hurry(n, rank); while ((this.asked[n] || 0) < (VARIANTS[n] || 1)) this.ask(n, rank + Math.min(1, this.asked[n] || 0) * 3); } } // one of each first, then the variations
+    ready(names) { return names.every(n => this.covered(n) || this.bank[n]); }
     // A finished sound, or null if it is still being made. Never makes the game wait
-    get(name) {
+    get(name, far = false) {
+        const baked = (far && this.pack?.[name + '-far']) || this.pack?.[name];
+        if (baked) return pick(baked);
         const list = this.bank[name];
         if (!list) { if (!this.asked[name]) this.ask(name, 0); else this.shop.hurry(name, 0); return null; }
         if ((this.asked[name] || 0) < (VARIANTS[name] || 1)) this.ask(name, 6);
@@ -500,7 +515,7 @@ class AudioEngine {
         if (Array.isArray(list[i])) { const all = list[i], b = this.ctx.createBuffer(all.length, all[0].length, this.rate); all.forEach((c, k) => b.getChannelData(k).set(c)); list[i] = b; }
         return list[i];
     }
-    whenReady(name, fn) { if (this.bank[name]) fn(); else { this.get(name); (this.waiting[name] = this.waiting[name] || []).push(fn); } }
+    whenReady(name, fn) { if (this.pack?.[name] || this.bank[name]) fn(); else { this.get(name); (this.waiting[name] = this.waiting[name] || []).push(fn); } }
     // Always answers with { s, g }, also when nothing will be heard, so nobody has to check.
     // A sound that is not ready starts late if it is only a little late, and a loop always starts
     play(name, { out = null, vol = 1, rate = 1, delay = 0, wet = 0.35, loop = false } = {}) {
@@ -520,10 +535,19 @@ class AudioEngine {
         const begin = () => {
             const t = this.ctx.currentTime;
             if (until <= t || (!loop && t > at + 0.35)) { leave(); return; }
-            s.buffer = this.get(name);
+            s.buffer = this.get(name, spot?.far || out?.far);
+            if (this.pack?.[name]) {
+                me.release = () => {
+                    const now = this.ctx.currentTime;
+                    g.gain.cancelScheduledValues(now);
+                    g.gain.setTargetAtTime(0, now, 0.018);
+                    s.stop(now + 0.18);
+                };
+                if (loop) { g.gain.value = 0; g.gain.setTargetAtTime(vol, Math.max(at, t), 0.012); }
+            }
             s.connect(g); g.connect(out || this.master);
             let w = null;
-            if (!out && wet) { w = this.gain(Math.min(0.9, wet * (ROOM_SEND[this.room] || 1))); g.connect(w); w.connect(this.echo); }
+            if (!this.pack && !out && wet) { w = this.gain(Math.min(0.9, wet * (ROOM_SEND[this.room] || 1))); g.connect(w); w.connect(this.echo); }
             state = 'playing'; this.live.add(me);
             s.addEventListener('ended', () => { this.live.delete(me); g.disconnect(); w?.disconnect(); leave(); });
             s.start(Math.max(at, t));
@@ -554,11 +578,12 @@ class AudioEngine {
         const w = this.gain(clamp(0.14 + d * 0.012, 0, 0.5) * (ROOM_SEND[this.room] || 1) / (1 + d / 22)); f.connect(w); w.connect(this.echo);
         if (fine) this.fine++;
         let gone = false;
-        f.spot = { uses: 0, free: () => { if (gone) return; gone = true; if (fine) this.fine--; for (const n of [f, p, w]) n.disconnect(); } };
+        f.spot = { far: hidden || d > 8, uses: 0, free: () => { if (gone) return; gone = true; if (fine) this.fine--; for (const n of [f, p, w]) n.disconnect(); } };
         setTimeout(() => { if (!f.spot.uses) f.spot.free(); }, 1000); // nothing was ever played there
         return f;
     }
     setRoom(name) {
+        if (this.pack) return;
         if (!this.ctx) return;
         const key = 'room_' + name;
         this.room = name;
@@ -602,6 +627,14 @@ class AudioEngine {
         if (!this.ctx) return;
         this.stopBed();
         this.setRoom(bed.room);
+        if (this.pack) {
+            const g = this.bed = this.gain(0, this.under);
+            this.loops = [this.play('bed', { out: g, loop: true }).s, this.play('babble', { out: this.madPan, loop: true }).s];
+            this.bedParts = []; this.bedDef = bed; this.nextOne = rand(4, 9);
+            this.fade(g, bed.vol * 0.26, 1.2);
+            this.ears.frequency.cancelScheduledValues(this.ctx.currentTime); this.ears.frequency.value = 20000;
+            return;
+        }
         const ctx = this.ctx, g = this.bed = this.gain(0, this.under), f = this.filter('lowpass', bed.cut), nodes = [];
         for (const n of bed.notes) for (const off of [-0.35, 0.35]) { const o = this.osc(bed.wave || 'sawtooth', n + off), p = this.gain(0.5); o.connect(p); p.connect(f); nodes.push(o); } // slightly apart, so it throbs
         const breathe = this.osc('sine', 0.07), ba = this.gain(bed.cut * 0.45); breathe.connect(ba); ba.connect(f.frequency); nodes.push(breathe);
@@ -620,6 +653,7 @@ class AudioEngine {
     stopBed() {
         if (!this.bed) return;
         const g = this.bed, old = this.loops, parts = this.bedParts;
+        this.loops = this.bedParts = null;
         this.fade(g, 0, 0.15); this.fade(this.madGain, 0, 0.1);
         old.forEach(n => n.stop(this.ctx.currentTime + 1));
         setTimeout(() => { g.disconnect(); parts.forEach(n => n.disconnect()); }, 1200);
@@ -645,6 +679,7 @@ class AudioEngine {
             if (!v) {
                 const f = this.filter('lowpass', 900, 0.5), p = this.panner(h.p.x, 1.6, h.p.z, this.under), w = this.gain(0.12, this.underEcho), size = h.body.group.scale.x;
                 f.connect(p); f.connect(w);
+                f.far = dist2(h.p, pos) > 8;
                 v = { ...this.play('idle_' + h.kind, { out: f, vol: 0, loop: true, rate: rand(0.94, 1.05) / Math.pow(size, 0.45) }), f, p, w }; // bigger ones breathe deeper
                 this.voices.set(h, v);
             }
@@ -1098,6 +1133,156 @@ MAT.web.onBeforeCompile = s => { // threads catch the light from any side, so th
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vViewPosition); vec3 geometryNormal = normal;');
 };
 
+// ---------- One floor at a time ----------
+const packBuild = '641336728'; // only replaced in the web build
+let attemptedFloor = null;
+const packName = id => packBuild[0] === '@' ? null : LEVELS[id]?.pack;
+let delivery = null, unpacking = null, floorPack = null;
+
+async function downloadPack(file, signal) {
+    let pieces = [], have = 0, tag = null;
+    for (let attempt = 1; ; attempt++) {
+        const stop = new AbortController(), cancel = () => stop.abort();
+        signal.addEventListener('abort', cancel);
+        let timer;
+        const beat = () => { clearTimeout(timer); timer = setTimeout(cancel, Math.min(30000, 6000 + attempt * 4000)); };
+        try {
+            if (signal.aborted) throw Error('Left the lift');
+            beat();
+            const headers = tag && have ? { Range: 'bytes=' + have + '-', 'If-Range': tag } : {};
+            const r = await fetch(file, { headers, signal: stop.signal, cache: 'no-cache' });
+            if (!r.ok) throw Error(file + ' ' + r.status);
+            if (r.status === 206) {
+                if (!tag || !r.headers.get('Content-Range')?.startsWith('bytes ' + have + '-')) { tag = null; throw Error('Wrong part'); }
+            } else { pieces = []; have = 0; }
+            tag = r.headers.get('Content-Encoding') ? null : r.headers.get('ETag');
+            if (tag?.startsWith('W/')) tag = null;
+            const reader = r.body.getReader();
+            for (;;) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                beat(); pieces.push(value); have += value.length;
+            }
+            return new Blob(pieces);
+        } catch (e) {
+            if (signal.aborted || attempt >= 6) throw e;
+        } finally {
+            clearTimeout(timer); signal.removeEventListener('abort', cancel);
+        }
+        await new Promise(done => setTimeout(done, Math.min(8000, 300 * attempt * attempt)));
+    }
+}
+
+// The same cache as sw.js, even on the first visit, before it takes control.
+async function storePack(name, signal, ahead) {
+    const file = 'packs/' + name + '.pack?v=' + packBuild;
+    let cache;
+    try {
+        cache = await caches.open('dead-light-' + packBuild);
+        const hit = await cache.match(file);
+        if (hit) return hit.blob();
+    } catch { if (ahead) return null; }
+    const blob = await downloadPack(file, signal);
+    if (signal.aborted) return null;
+    try { await cache?.put(file, new Response(blob)); } catch { /* full: still playable */ }
+    return blob;
+}
+function fetchPack(name, ahead = false) {
+    if (delivery?.name === name) return delivery.job;
+    delivery?.stop.abort();
+    const stop = new AbortController(), job = storePack(name, stop.signal, ahead);
+    delivery = { name, stop, job };
+    job.finally(() => { if (delivery?.job === job) delivery = null; }).catch(() => {});
+    return job;
+}
+
+// Read PCM directly. Browser decoders resample everything to the speakers, even at 96 kHz.
+function unpackWave(bytes) {
+    const view = new DataView(bytes), channels = view.getUint16(22, true), rate = view.getUint32(24, true);
+    const frames = (bytes.byteLength - 44) / (channels * 2);
+    if (view.getUint32(0) !== 0x52494646 || view.getUint16(20, true) !== 1 || view.getUint16(34, true) !== 16 ||
+        view.getUint32(40, true) !== bytes.byteLength - 44 || !Number.isInteger(frames)) throw Error('Bad WAV');
+    const buffer = audio.ctx.createBuffer(channels, frames, rate);
+    for (let c = 0; c < channels; c++) {
+        const data = buffer.getChannelData(c);
+        for (let i = 0, j = 44 + 2 * c; i < frames; i++, j += 2 * channels) data[i] = view.getInt16(j, true) / 32768;
+    }
+    return buffer;
+}
+function freePack(pack) {
+    for (const m of Object.values(pack.materials)) {
+        m.dispose();
+        m.map = m.normalMap = m.roughnessMap = null;
+    }
+    for (const t of pack.textures) { t.dispose(); t.image.close(); t.image = null; }
+    pack.textures.length = 0;
+    pack.sounds = {};
+}
+async function unpackFloor(pack, blob) {
+    const check = () => { if (unpacking !== pack) throw Error('Left the lift'); };
+    check();
+    const start = 4 + new DataView(await blob.slice(0, 4).arrayBuffer()).getUint32(0, true);
+    const { version, decoded, surfaces, files } = JSON.parse(await blob.slice(4, start).text());
+    if (version !== 1 || decoded >= 45000000) throw Error('Wrong pack');
+    const part = name => {
+        const [offset, length] = files[name];
+        if (start + offset + length > blob.size) throw Error('Short pack');
+        return blob.slice(start + offset, start + offset + length);
+    };
+    for (const [name, [tile, metalness]] of Object.entries(surfaces)) {
+        const m = pack.materials[name] = new THREE.MeshStandardMaterial({ roughness: 1, metalness });
+        m.userData.tile = tile;
+        for (const [slot, kind] of [['map', 'colour'], ['normalMap', 'normal'], ['roughnessMap', 'rough']]) {
+            check();
+            const size = SMALL ? 512 : 1024;
+            const image = await createImageBitmap(part(name + '-' + kind + '.png'), {
+                imageOrientation: 'flipY', colorSpaceConversion: 'none', resizeWidth: size, resizeHeight: size, resizeQuality: 'high'
+            });
+            if (unpacking !== pack || image.width !== size || image.height !== size) { image.close(); throw Error('Picture unavailable'); }
+            const t = m[slot] = new THREE.Texture(image);
+            pack.textures.push(t);
+            t.wrapS = t.wrapT = THREE.RepeatWrapping;
+            t.anisotropy = SMALL ? 2 : 4; t.needsUpdate = true;
+            renderer.initTexture(t);
+            await new Promise(requestAnimationFrame); // one upload at a time
+        }
+    }
+    let bytes = 0;
+    for (const file of Object.keys(files)) {
+        if (!file.endsWith('.wav')) continue;
+        const raw = await part(file).arrayBuffer();
+        check();
+        const [, name, index] = /^(.+)-(\d+)\.wav$/.exec(file);
+        const b = unpackWave(raw);
+        bytes += b.length * b.numberOfChannels * 4;
+        (pack.sounds[name] ||= [])[Number(index)] = b;
+    }
+    if (bytes !== decoded || !pack.sounds.bed) throw Error('Missing sounds');
+    check();
+}
+function loadFloorPack(name) {
+    const pack = unpacking = { name, materials: {}, textures: [], sounds: {} };
+    const timer = setTimeout(() => cancelPack(pack), 40000);
+    fetchPack(name).then(blob => unpackFloor(pack, blob)).then(() => {
+        if (unpacking !== pack) return;
+        unpacking = null;
+        floorPack = pack;
+        audio.usePack(pack.sounds);
+    }).catch(() => cancelPack(pack)).finally(() => clearTimeout(timer));
+}
+function cancelPack(pack) {
+    if (!pack || unpacking !== pack) return;
+    unpacking = null;
+    delivery?.stop.abort();
+    freePack(pack);
+}
+function leavePack() {
+    cancelPack(unpacking);
+    if (!floorPack) return;
+    audio.usePack(null);
+    freePack(floorPack);
+    floorPack = null;
+}
 // ---------- Creatures ----------
 // Each body is sculpted from a signed distance field (flesh blended over bone), turned into one
 // smooth mesh, shaded with baked occlusion, and then rigged with bones so it can move.
@@ -3234,6 +3419,128 @@ function buildKitchen(w) {
     w.faces = w.faces.filter(f => !w.blocked(f.x + f.nx * 0.95, f.z + f.nz * 0.95, 0.75) && !nearDoor(f.x, f.z, 1.7)); // nothing may stand in front of a wall we hang things on
     return [hw * 2 + 2, hd * 2 + 2];
 }
+// ---------- Freight lift ----------
+// Paint the landings once. Only their position changes on a frame.
+let lift = null;
+function paintLift(canvas, gate) {
+    canvas.width = 960; canvas.height = gate ? 600 : 1200;
+    const g = canvas.getContext('2d');
+    if (!g) return;
+    const box = (x, y, w, h, fill) => { g.fillStyle = fill; g.fillRect(x, y, w, h); };
+    function light(x, y, r, colour) {
+        const a = g.createRadialGradient(x, y, 0, x, y, r);
+        a.addColorStop(0, colour); a.addColorStop(1, 'transparent');
+        box(x - r, y - r, r * 2, r * 2, a);
+    }
+    function steel(x, y, w, h) {
+        const a = g.createLinearGradient(x, y, x + w, y);
+        ['#080906', '#604a33', '#392b21', '#171814', '#090909'].forEach((c, i) => a.addColorStop(i / 4, c));
+        box(x, y, w, h, a);
+    }
+    function bolt(x, y) {
+        box(x - 3, y - 3, 7, 8, '#080907'); box(x - 3, y - 3, 6, 5, '#53412e'); box(x - 2, y - 3, 4, 1, '#a58a63');
+    }
+    if (!gate) for (let j = 0; j < 2; j++) {
+        g.save(); g.translate(0, j * 600);
+        box(0, 0, 960, 600, '#070b0b');
+        box(60, 126, 840, 364, '#202a26');
+        box(60, 349, 840, 141, '#111c19');
+        light(j ? 356 : 584, 233, 235, j ? '#ac6934' : '#7b9380');
+        for (let x = 82; x < 900; x += 156) {
+            box(x, 126, 3, 370, '#0006');
+            for (let i = 0; i < 20; i++) box(x + rand(-9, 12), 137, rand(1, 5), rand(8, 290), '#140a051c');
+        }
+        for (const x of [218, 569]) {
+            box(x - 7, 178, 182, 311, '#101311'); box(x, 185, 168, 304, '#050807');
+            box(x, 185, 4, 304, '#76634b'); box(x + 16, 202, 143, 281, '#0e1411');
+        }
+        for (const x of [303, 653]) box(x - 29, 204, 58, 4, '#e3c793');
+        box(40, 483, 880, 10, '#484335'); box(40, 497, 880, 24, '#171410');
+        for (const x of [126, 149, 786]) steel(x, 0, 17, 600);
+        for (const y of [28, 540]) { box(0, y, 960, 22, '#181814'); box(0, y, 960, 2, '#433828'); }
+        if (j) {
+            g.fillStyle = '#070807';
+            g.beginPath(); g.ellipse(416, 253, 22, 32, -0.25, 0, Math.PI * 2); g.fill();
+            g.beginPath(); g.moveTo(413, 266); g.lineTo(383, 287); g.lineTo(375, 416); g.lineTo(391, 326);
+            g.lineTo(387, 472); g.lineTo(415, 483); g.lineTo(425, 400); g.lineTo(433, 483);
+            g.lineTo(454, 476); g.lineTo(447, 329); g.lineTo(463, 439); g.lineTo(460, 296); g.lineTo(428, 272); g.fill();
+        }
+        g.restore();
+    }
+    if (gate) {
+        // Scissor gate. Every joint has a pin.
+        for (let x = -60; x < 1060; x += 112) {
+            for (let y = 30; y < 600; y += 164) {
+                for (const side of [-1, 1]) {
+                    g.save(); g.translate(x, y); g.rotate(side * 0.33);
+                    steel(-6, -96, 12, 192); g.restore();
+                }
+                bolt(x, y); bolt(x + 56, y + 82);
+            }
+        }
+        for (const x of [184, 746]) {
+            steel(x, 0, 30, 600);
+            for (let y = 20; y < 600; y += 64) bolt(x + 12, y);
+        }
+        for (const y of [0, 523]) {
+            box(0, y, 960, y ? 77 : 108, '#241e17');
+            box(0, y + 3, 960, 7, '#090907'); box(0, y + 12, 960, 2, '#705137');
+        }
+        light(480, 14, 356, '#e691354d');
+        box(361, 23, 238, 73, '#110d09'); box(367, 26, 226, 65, '#483622'); box(371, 30, 218, 57, '#100e09');
+        for (const x of [383, 577]) for (const y of [41, 77]) bolt(x, y);
+        box(402, 98, 156, 8, '#ffdea1'); light(480, 108, 194, '#e089404d');
+        for (let x = 409; x < 559; x += 16) box(x, 98, 3, 9, '#0b0805');
+        const dark = g.createRadialGradient(480, 288, 132, 480, 288, 520);
+        dark.addColorStop(0, '#0000'); dark.addColorStop(1, '#010302fa'); box(0, 0, 960, 600, dark);
+    }
+    for (let i = 0; i < 9500; i++) {
+        const x = rand(0, 960), y = rand(0, canvas.height);
+        if (gate && y > 108 && y < 523) continue;
+        box(x, y, rand(1, 5), rand(1, 3), i % 5 ? '#09070338' : '#c685481c');
+    }
+}
+function rideLift(id) {
+    phase = 'lift';
+    const shaft = $('lift-shaft'), gate = $('lift-gate');
+    paintLift(shaft, false); paintLift(gate, true);
+    lift = { id, shaft, gate, t: 0, travel: 0, brake: 0, still: calm || matchMedia('(prefers-reduced-motion: reduce)').matches };
+    $('lift').hidden = false;
+    $('lift-sign').textContent = LEVELS[id - 1]?.sign || 'B';
+    audio.play('creakDoor', { vol: 0.25, rate: 0.76, wet: 0 });
+    audio.tone('sine', 48, 66, 4.6, 0.11);
+    moveLift(0);
+}
+function closeLift() {
+    if (!lift) return;
+    $('lift').hidden = true;
+    lift.gate.width = lift.shaft.width = 0;
+    lift = null;
+}
+function moveLift(dt) {
+    const l = lift;
+    l.t += dt;
+    if (!l.brake && l.t >= 4.35 && !unpacking) {
+        l.brake = l.t;
+        audio.play('slamHit', { vol: 0.45, rate: 0.68, delay: 0.42, wet: 0 });
+    }
+    const braking = l.brake ? clamp((l.t - l.brake) / 0.55, 0, 1) : 0;
+    const speed = Math.min(1, l.t * 1.4) * (1 - braking);
+    l.travel += dt * speed * (l.still ? 0.24 : 0.83);
+    const y = ((l.travel + 0.5) % 2) - 1;
+    const shake = l.still ? 0 : speed * (Math.sin(l.t * 29) + Math.sin(l.t * 19)) * 0.16;
+    l.shaft.style.transform = 'translate(-50%, ' + (-50 + y * 50) + '%)';
+    l.gate.style.transform = 'translate(-50%, ' + (-50 + shake) + '%)';
+    const dim = !l.still && l.t % 4.6 > 2.3 && l.t % 4.6 < 2.43;
+    l.gate.style.opacity = dim ? '0.87' : '1';
+    l.shaft.style.opacity = dim ? '0.64' : '1';
+    const sign = l.brake ? LEVELS[l.id].sign : l.t < 1.2 ? LEVELS[l.id - 1]?.sign || 'B' : '↑';
+    if ($('lift-sign').textContent !== sign) $('lift-sign').textContent = sign;
+    if (l.brake && l.t - l.brake >= 0.85) {
+        closeLift();
+        floorCard(l.id);
+    }
+}
 // ---------- Dogs and cats, alive and otherwise. Designed with Codex (GPT-6.3 Astra) ----------
 // Measurements below are in millimetres. Only the finished buffers and pivots use metres.
 const PET = (() => {
@@ -4494,10 +4801,14 @@ class World {
         this.merge(geo, mat);
         if (solid) this.colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, tall: tall && !low, low, top: y + h / 2 });
     }
-    pipe(ax, ay, az, bx, by, bz, r, mat = MAT.pipe) {
+    pipe(ax, ay, az, bx, by, bz, r, mat = this.pipeMat || MAT.pipe) {
         if (r >= 0.04) this.pipes.push([new THREE.Vector3(ax, ay, az), new THREE.Vector3(bx, by, bz), r]); // they ring when they are shot
         const a = new THREE.Vector3(ax, ay, az), dir = new THREE.Vector3(bx, by, bz).sub(a), len = dir.length();
         const geo = new THREE.CylinderGeometry(r, r, len, r < 0.025 ? 5 : 8);
+        if (mat === this.pipeMat) {
+            const uv = geo.attributes.uv;
+            for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * len / mat.userData.tile);
+        }
         geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize())));
         geo.translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
         this.merge(geo, mat);
@@ -4696,7 +5007,7 @@ class World {
     }
     valve(f) {
         const g = this.onFace(f, 0.3);
-        this.piece(g, new THREE.CylinderGeometry(0.12, 0.12, 2.6, 10), MAT.pipe, 0, 1.3, -0.12);
+        this.piece(g, new THREE.CylinderGeometry(0.12, 0.12, 2.6, 10), this.pipeMat || MAT.pipe, 0, 1.3, -0.12);
         const wheel = this.piece(g, new THREE.TorusGeometry(0.26, 0.035, 8, 20), MAT.redPaint, 0, 1.3, 0.12);
         for (const r of [0, Math.PI / 2]) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.04), MAT.redPaint); s.rotation.z = r; wheel.add(s); }
         this.objective(f, 'TURN VALVE (LOUD)', 3, 21, () => audio.play('steam', { vol: 0.6 }), dt => { wheel.rotation.z -= dt * 3; });
@@ -4994,8 +5305,10 @@ function buildLobby(w) {
 }
 function buildPipes(w) {
     const cell = 4, n = 14, h = 2.75;
-    const m = buildMaze(w, { cols: n, rows: n, cell, keep: 0.72, height: h, thick: 0.4, wall: MAT.rust });
-    slab(w, m.width, m.depth, MAT.grate, MAT.rust, h);
+    const skin = floorPack?.materials;
+    w.pipeMat = skin?.pipe;
+    const m = buildMaze(w, { cols: n, rows: n, cell, keep: 0.72, height: h, thick: 0.4, wall: skin?.wall || MAT.rust });
+    slab(w, m.width, m.depth, skin?.grate || MAT.grate, skin?.ceiling || MAT.rust, h);
     const half = m.width / 2;
     for (let i = 0; i < n; i++) {
         const p = (i - n / 2) * cell + 0.55;
@@ -5096,7 +5409,7 @@ const LEVELS = [
     },
     {
         pace: { wake: [85, 135, 185, 235], scare: [42, 62], again: [36, 56], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 }, ease: { speed: 0.78, sight: 0.55, lose: 1.2, start: 9, hearing: 0.55 },
-        name: 'THE PIPES', gore: [1, 4], floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'stalker', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
+        pack: 'pipes', name: 'THE PIPES', gore: [1, 4], floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'stalker', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
         card: 'Turn 4 valves\nHold E on a valve to turn it. It is loud, so move away after\nThe Listener is blind, but hears every step\nHold C to crouch in silence',
         fog: 0x0c0603, density: 0.075, ambient: [0xc08060, 0.2], step: 'metal', bed: { notes: [36, 54.5, 73], cut: 210, room: 'metal', vol: 0.2, air: 1.1, airFreq: 420, far: [['groan', 1], ['stepMetal', 1], ['steam', 0.4], ['drip', 1], ['slamDoor', 0.7], ['drag', 0.8]] },
         escape: { time: 60, text: 'THE PIPES HAVE BURST. GET OUT BEFORE IT FILLS.', flood: true }, scrawls: ['SHHHH', 'CROWCH OR IT HEERS', 'IT HAS NO EYES', 'TURN THE VALV THEN MOVE', 'WATER COMES UP GET OUT'],
@@ -5847,7 +6160,18 @@ function levelNote(d) {
 function readOn() { if (noteRead && gameState === 'playing' && phase === 'card') { const go = noteRead; noteRead = null; go(); } }
 addEventListener('pointerdown', e => { if (!e.button) readOn(); });
 
-function beginLevel(id) {
+function beginLevel(id, between = false) {
+    const name = packName(id);
+    if (floorPack && floorPack.name !== name) leavePack();
+    const load = name && !floorPack && id !== attemptedFloor;
+    attemptedFloor = id;
+    if (!between && !load) { floorCard(id); return; }
+    audio.stopBed(); audio.hushCaught();
+    queue = []; noteRead = null;
+    rideLift(id);
+    if (load) loadFloorPack(name);
+}
+function floorCard(id) {
     gunSafe = gun && { ...gun, told: { ...gun.told }, triple: null };
     audio.hushCaught();
     shade.visible = false;
@@ -5869,7 +6193,7 @@ function beginLevel(id) {
     [...kinds, ...guest, ...(d.final ? [] : ['corpse', ...(d.step === 'water' ? [] : ['headless', ...(kinds.includes('stalker') ? [] : ['stalker'])])])].forEach((k, i) => after(0.1 + i * 0.05, () => creatureParts(k)));
     // Sounds are made beside the game, in this order: what this level cannot do without, then the music, then the rest
     const voices = [...kinds, ...guest].flatMap(k => ['scream_' + k, 'idle_' + k]);
-    const must = ['room_' + d.bed.room, 'wind', 'step' + d.step[0].toUpperCase() + d.step.slice(1), 'heart', 'slamHit', 'stab', 'ringing', 'claw', 'crunch', ...voices];
+    const must = [...(audio.pack ? ['bed'] : ['room_' + d.bed.room, 'wind']), 'step' + d.step[0].toUpperCase() + d.step.slice(1), 'heart', 'slamHit', 'stab', 'ringing', 'claw', 'crunch', ...voices];
     audio.prepare(must, 1);
     audio.prepare(['gunshot', 'gunLoad', 'casing', 'clang', 'childLaugh', 'childBang', 'youDropped', ...GUN_SAY.slice(1), ...(d.step === 'water' || d.final ? [] : ['pour', 'boyScream', 'whimper', 'meow', 'purr', 'snarl', 'bark', 'yowl']), 'blood', 'scream_grudge', 'flies', 'stepGoo', 'gnaw', ...(d.final ? ['thunder'] : []), 'locker', 'pickup', 'charge', 'riser', 'pant', 'gasp', 'earBreath', 'slamDoor', 'can', 'drum', 'tick', 'spiccato', 'brass', 'rising', 'cello', 'box', 'piano', 'pianoBack', 'choir', ...d.bed.far.map(q => q[0])], 2);
     audio.prepare(['scream_stalker', 'scream_mary', ...SOUND_NAMES.filter(n => !/^(scream|idle)_/.test(n))], 4);
@@ -5897,6 +6221,8 @@ function beginLevel(id) {
     const enter = () => {
         $('card').style.display = 'none';
         phase = 'play';
+        const next = packName(id + 1);
+        if (next) fetchPack(next, true).catch(() => {});
         hud(true);
         audio.surge();
         if (d.final) startEscape();
@@ -6009,7 +6335,7 @@ function leaveLevel() {
     const next = levelId + 1, final = def().final;
     falls[levelId] = 0;
     if (!final && next > unlocked) { unlocked = next; store.set('unlocked', next); }
-    after(1.6, () => final ? finishGame() : beginLevel(next));
+    after(1.6, () => final ? finishGame() : beginLevel(next, true));
 }
 function finishGame() {
     if (runFromStart && (!bestRun || runTime < bestRun)) { bestRun = Math.floor(runTime); store.set('best_run', bestRun); }
@@ -6695,6 +7021,7 @@ function start(id, fresh = false) {
     lockPointer();
 }
 function showTitle() {
+    closeLift(); leavePack(); attemptedFloor = null;
     gameState = 'title'; phase = 'card'; queue = []; pending = null;
     audio.hushCaught();
     audio.quiet(); audio.stopBed(); audio.setMuted(false);
@@ -6805,6 +7132,10 @@ function frame(now) {
     }
     const dt = clamp((now - lastFrame) / 1000, 0, 0.05); // a slow frame must not push anyone through a wall
     lastFrame = now;
+    if (lift) {
+        if (gameState === 'playing') moveLift(dt);
+        return;
+    }
     if (gameState === 'playing') { tick(dt); if (touchMode) turnOn(dt); updateTouch(); }
     else if (gameState === 'title') updateTitle(dt);
     else if (gameState === 'over') audio.music(dt, 38.89);

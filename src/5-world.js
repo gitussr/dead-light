@@ -41,10 +41,14 @@ class World {
         this.merge(geo, mat);
         if (solid) this.colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, tall: tall && !low, low, top: y + h / 2 });
     }
-    pipe(ax, ay, az, bx, by, bz, r, mat = MAT.pipe) {
+    pipe(ax, ay, az, bx, by, bz, r, mat = this.pipeMat || MAT.pipe) {
         if (r >= 0.04) this.pipes.push([new THREE.Vector3(ax, ay, az), new THREE.Vector3(bx, by, bz), r]); // they ring when they are shot
         const a = new THREE.Vector3(ax, ay, az), dir = new THREE.Vector3(bx, by, bz).sub(a), len = dir.length();
         const geo = new THREE.CylinderGeometry(r, r, len, r < 0.025 ? 5 : 8);
+        if (mat === this.pipeMat) {
+            const uv = geo.attributes.uv;
+            for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * len / mat.userData.tile);
+        }
         geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize())));
         geo.translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
         this.merge(geo, mat);
@@ -243,7 +247,7 @@ class World {
     }
     valve(f) {
         const g = this.onFace(f, 0.3);
-        this.piece(g, new THREE.CylinderGeometry(0.12, 0.12, 2.6, 10), MAT.pipe, 0, 1.3, -0.12);
+        this.piece(g, new THREE.CylinderGeometry(0.12, 0.12, 2.6, 10), this.pipeMat || MAT.pipe, 0, 1.3, -0.12);
         const wheel = this.piece(g, new THREE.TorusGeometry(0.26, 0.035, 8, 20), MAT.redPaint, 0, 1.3, 0.12);
         for (const r of [0, Math.PI / 2]) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.04), MAT.redPaint); s.rotation.z = r; wheel.add(s); }
         this.objective(f, 'TURN VALVE (LOUD)', 3, 21, () => audio.play('steam', { vol: 0.6 }), dt => { wheel.rotation.z -= dt * 3; });
@@ -541,8 +545,10 @@ function buildLobby(w) {
 }
 function buildPipes(w) {
     const cell = 4, n = 14, h = 2.75;
-    const m = buildMaze(w, { cols: n, rows: n, cell, keep: 0.72, height: h, thick: 0.4, wall: MAT.rust });
-    slab(w, m.width, m.depth, MAT.grate, MAT.rust, h);
+    const skin = floorPack?.materials;
+    w.pipeMat = skin?.pipe;
+    const m = buildMaze(w, { cols: n, rows: n, cell, keep: 0.72, height: h, thick: 0.4, wall: skin?.wall || MAT.rust });
+    slab(w, m.width, m.depth, skin?.grate || MAT.grate, skin?.ceiling || MAT.rust, h);
     const half = m.width / 2;
     for (let i = 0; i < n; i++) {
         const p = (i - n / 2) * cell + 0.55;
@@ -643,7 +649,7 @@ const LEVELS = [
     },
     {
         pace: { wake: [85, 135, 185, 235], scare: [42, 62], again: [36, 56], found: 0.45, girl: [80, 120], chase: 1, trap: 0.35 }, ease: { speed: 0.78, sight: 0.55, lose: 1.2, start: 9, hearing: 0.55 },
-        name: 'THE PIPES', gore: [1, 4], floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'stalker', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
+        pack: 'pipes', name: 'THE PIPES', gore: [1, 4], floor: 'FIRST FLOOR', sign: '1', build: buildPipes, roof: 2.75, kinds: ['listener', 'stalker', 'listener', 'mary'], mirrors: 5, goal: ['valve', 4], goalName: 'VALVES', needText: 'TURN 4 VALVES',
         card: 'Turn 4 valves\nHold E on a valve to turn it. It is loud, so move away after\nThe Listener is blind, but hears every step\nHold C to crouch in silence',
         fog: 0x0c0603, density: 0.075, ambient: [0xc08060, 0.2], step: 'metal', bed: { notes: [36, 54.5, 73], cut: 210, room: 'metal', vol: 0.2, air: 1.1, airFreq: 420, far: [['groan', 1], ['stepMetal', 1], ['steam', 0.4], ['drip', 1], ['slamDoor', 0.7], ['drag', 0.8]] },
         escape: { time: 60, text: 'THE PIPES HAVE BURST. GET OUT BEFORE IT FILLS.', flood: true }, scrawls: ['SHHHH', 'CROWCH OR IT HEERS', 'IT HAS NO EYES', 'TURN THE VALV THEN MOVE', 'WATER COMES UP GET OUT'],
