@@ -116,6 +116,7 @@ for (const name of bank.names) {
             if (far && !distant.has(name) && !/^scream_|^idle_/.test(name)) continue;
             const a = new Float32Array(loop ? dry.length : dry.length + (far ? 1.85 : 0.64) * rate);
             let dull = 0;
+            if (loop) for (let i = dry.length - 200; i < dry.length; i++) dull += 0.47 * (dry[i] - dull); // start where the last round ended, or every round clicks
             for (let i = 0; i < a.length; i++) {
                 const direct = dry[i] || 0;
                 dull += 0.47 * (direct - dull);
