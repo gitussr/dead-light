@@ -654,7 +654,7 @@
         /* Single-player touch layout. Only visible messages take up rows. */
         .touch {
             --key-size: clamp(48px, 13vw, 60px);
-            --controls-height: 170px;
+            --controls-height: 192px; --bars-up: 158px; --bar-width: min(120px, 50vw - 82px);
         }
         .touch.playing:not(.two) {
             display: grid; grid-template-columns: minmax(0, 1fr);
@@ -678,6 +678,14 @@
         .touch .meter svg { width: 16px; height: 16px; }
         .touch .meter-row { flex-wrap: wrap; column-gap: 4px; margin-bottom: 2px; font-size: 11px; letter-spacing: 0; }
         .touch .meter .meter-track { height: 4px; }
+        .touch .meter:last-child { grid-column: 3; }
+        /* Stamina and sanity sit low in the middle, between the thumbs, so the corners of the view stay clear */
+        .touch.playing:not(.two) .meter:not(:last-child) {
+            --middle: calc(50% + (var(--safe-l) - var(--safe-r)) / 2);
+            position: fixed; z-index: 15; bottom: calc(var(--bars-up) + var(--safe-b)); left: calc(var(--middle) + 7px); width: var(--bar-width);
+            pointer-events: none; text-shadow: 0 1px 3px #000;
+        }
+        .touch.playing:not(.two) .meter:first-child { left: calc(var(--middle) - 7px - var(--bar-width)); }
         .touch .escape {
             grid-area: escape; position: static; transform: none; justify-self: center;
             padding: 2px 6px;
@@ -715,7 +723,7 @@
         .touch #touch-choices:empty { display: none; }
 
         @media (orientation: landscape) {
-            .touch { --key-size: clamp(48px, 13vh, 60px); --controls-height: 10px; }
+            .touch { --key-size: clamp(48px, 13vh, 60px); --controls-height: 46px; --bars-up: 14px; --bar-width: min(150px, 50vw - 196px - max(var(--safe-l), var(--safe-r))); }
             .touch .hud-top { gap: 182px; }
             .touch .hud-top .hud-badge { width: calc(50% - 91px); }
             .touch .hud-bottom { grid-template-columns: 1fr 1fr 154px 1fr 1fr; }

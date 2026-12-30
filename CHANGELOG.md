@@ -9,6 +9,7 @@ For every change that goes online, add a new part on top: the last number goes u
 - The Pipes is a floor of its own to download: new rusty walls, pipes, ceiling and grates, and sounds with the room already in them. It arrives while you play the floor before, stays on the device, and leaves the memory when you go on. If it cannot be loaded, the old one opens
 - A ride in an old freight lift between the floors
 - Phones: no more live echo, only two light repeats of a sound. A chase asks less of the phone
+- Phones: stamina and sanity moved from the top left to the bottom middle, out of the corner of your eye
 - The menus, tags and buttons have more depth, all lit by one lamp
 
 ## v1.16.1 (2026-12-30)
