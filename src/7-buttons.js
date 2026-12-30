@@ -147,8 +147,8 @@ function tagPaper(w, h, q, seed) {
         o[3] = clamp(e * q, 0, 1) * clamp((hole - 6) * q, 0, 1); if (!o[3]) return;
         const fibre = handNoise(x * 0.9, y * 0.35) * 0.05 + handNoise(x * 2.3, y * 2.3) * 0.05, old = handCloud(x * 0.012 + seed, y * 0.02), foxed = smooth(0.7, 0.78, handCloud(x * 0.075, y * 0.075 + 40)) * 0.14, bend = Math.abs(x - w * 0.47 - (handNoise(y * 0.06, 4) - 0.5) * 5), fold = bend < 1.1 ? 0.2 : bend < 4 ? -0.05 : 0;
         const ring = Math.abs(Math.hypot(x - w * 0.72, y - h * 0.98) - 46), cup = smooth(3.4, 0.6, ring) * 0.16 * handNoise(x * 0.08, y * 0.08 + 9), grime = smooth(26, 0, e) * 0.34 * (0.5 + old);
-        let l = 0.9 + fibre + (old - 0.5) * 0.3 - foxed - fold - cup - grime, r = 205 * l, gr = 176 * l, b = 128 * l;
-        if (hole < 14) { const k = hole < 7.5 || hole > 13 ? 0.45 : 0.8 - (y - hy) * 0.02; r = 150 * k; gr = 72 * k; b = 44 * k; } // the reinforced ring
+        let l = 0.99 - 0.07 * x / w - 0.1 * y / h + fibre + (old - 0.5) * 0.3 - foxed - fold - cup - grime, r = 205 * l, gr = 176 * l, b = 128 * l;
+        if (hole < 14) { const k = hole < 7.5 || hole > 13 ? 0.45 : 0.8 - (y - hy) * 0.022 - (x - hx) * 0.012; r = 150 * k; gr = 72 * k; b = 44 * k; } // the reinforced ring
         const stain = (k, thick) => { k = clamp(k, 0, 1); r = lerp(r, lerp(112, 58, thick), k); gr = lerp(gr, 6, k); b = lerp(b, 6, k); };
         const soak = handCloud(x * 0.05 + 11, y * 0.06 + seed) * 60 - (w - x) * 0.52 - y * 0.62 + (w < 400 ? -8 : 14); // blood come in from the corner, darker where it dried
         if (soak > 0) stain(smooth(0, 2, soak) * 0.86, smooth(5, 0, soak) * 0.8 + handNoise(x * 0.3, y * 0.3) * 0.3);
@@ -168,7 +168,7 @@ for (const tag of [$('go-stats'), $('card-tag')]) {
         const paper = tag.querySelector('.tag-paper'), old = paper.firstChild;
         try {
             const card = tagPaper(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(330000 / (w * h))), Math.floor(Math.random() * 50));
-            if (blank(card)) throw new Error('blank');
+            if (blank(card)) { card.width = card.height = 0; throw new Error('blank'); }
             paper.replaceChildren(card); paper.classList.add('drawn'); size = w + 'x' + h;
         } catch { paper.replaceChildren(); paper.classList.remove('drawn'); } // no memory for it: the plain card of the style sheet, so the words can still be read
         if (old) old.width = old.height = 0;
@@ -179,11 +179,12 @@ const things = [];
 function dress(id, kind) {
     const b = $(id), fx = document.createElement('span'), it = { b, fx, kind, w: 0, h: 0, hot: false, still: false };
     fx.className = 'fx'; fx.setAttribute('aria-hidden', 'true'); b.classList.add('thing', kind); b.prepend(fx); things.push(it);
-    b.addEventListener('pointerenter', () => { it.hot = true; }); b.addEventListener('pointerdown', () => { it.hot = true; });
-    for (const e of ['pointerleave', 'pointerup', 'pointercancel']) b.addEventListener(e, () => { it.hot = false; });
+    for (const e of ['pointerenter', 'pointerdown']) b.addEventListener(e, () => { it.hot = true; }, { passive: true });
+    for (const e of ['pointerleave', 'pointerup', 'pointercancel']) b.addEventListener(e, () => { it.hot = false; }, { passive: true });
     new ResizeObserver(() => { // made to measure, whenever it is shown at a new size
         const w = b.offsetWidth, h = b.offsetHeight;
         if (!w || (w === it.w && h === it.h)) return;
+        for (const old of fx.querySelectorAll('canvas')) old.width = old.height = 0;
         it.w = w; it.h = h; it.live = null; it.still = false;
         const q = Math.min(devicePixelRatio || 1, 2);
         if (kind === 'door' || kind === 'grave') {
@@ -191,7 +192,7 @@ function dress(id, kind) {
             if (kind === 'door') {
                 const hole = document.createElement('span'), lid = document.createElement('i'); hole.className = 'hole'; it.eye = eyeball(Math.round(h * 1.25 * q)); it.eye.style.width = it.eye.style.height = h * 1.25 + 'px';
                 hole.append(it.eye, lid); fx.prepend(hole);
-            } else { const grab = document.createElement('span'); grab.className = 'grab'; drawHand(h * 0.98).then(hand => { hand.style.cssText = `width:${1.95 * h * 0.98}px;height:auto`; grab.replaceChildren(hand); }); fx.append(grab); }
+            } else { const grab = document.createElement('span'); grab.className = 'grab'; drawHand(h * 0.98).then(hand => { if (!fx.contains(grab)) { hand.width = hand.height = 0; return; } hand.style.cssText = `width:${1.95 * h * 0.98}px;height:auto`; grab.replaceChildren(hand); }); fx.append(grab); }
         } else if (kind === 'board') fx.replaceChildren(oldBoard(w, h, q));
         else if (kind === 'torch') { const can = torch(w + 40, h + 30, q, h / 2), beam = document.createElement('i'), knob = document.createElement('i'); beam.className = 'beam'; knob.className = 'knob'; fx.replaceChildren(beam, can, knob); }
         else { it.live = kind === 'maze' ? corridor(w, h) : heartbeat(w, h, q); fx.replaceChildren(it.live.can); }
@@ -199,12 +200,11 @@ function dress(id, kind) {
 }
 dress('gate-btn', 'torch'); dress('play-btn', 'door'); dress('endless-btn', 'maze'); dress('continue-btn', 'pulse'); dress('resume-btn', 'pulse'); dress('retry-btn', 'grave'); dress('quit-btn', 'board'); dress('menu-btn', 'board');
 let lookX = 0, lookY = 0, lastThing = 0, stareAt = [0, 0], stareNext = 0;
-addEventListener('pointermove', e => { lookX = e.clientX; lookY = e.clientY; stareNext = performance.now() + 2500; });
-setInterval(() => { // 20 times a second, and only what can be seen
+function watchDoor(e) { lookX = e.clientX; lookY = e.clientY; stareNext = performance.now() + 2500; }
+function moveThings(screen) { // 20 times a second, and only what can be seen
     const now = performance.now(), dt = Math.min(0.1, (now - lastThing) / 1000); lastThing = now;
-    if (document.hidden || gameState === 'playing') return;
     for (const it of things) {
-        if (!it.w || !it.b.offsetWidth || (!hall.on && it.kind !== 'torch')) continue;
+        if (!it.w || !screen.contains(it.b) || it.b.style.display === 'none') continue;
         if (it.live && !(it.still && quiet())) { const pulse = it.live.draw(quiet() ? 0.6 : dt, it.hot && !quiet(), now / 1000); it.still = true; if (pulse !== undefined) it.b.style.setProperty('--beat', quiet() ? 0 : pulse.toFixed(3)); }
         if (it.eye && !quiet()) {
             if (now > stareNext) { stareNext = now + rand(500, 2600); stareAt = [rand(-1, 1), rand(-0.6, 0.6)]; } // nobody moves: it looks around by itself
@@ -213,4 +213,4 @@ setInterval(() => { // 20 times a second, and only what can be seen
             it.eye.style.transform = `translate(${stareAt[0] * r.height * 0.3}px, ${stareAt[1] * r.height * 0.17}px)`;
         }
     }
-}, 50);
+}

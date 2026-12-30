@@ -24,11 +24,11 @@ $('install-btn').onclick = async () => {
     if (outcome === 'accepted') lure('IT IS COMING IN', 'Installing', true);
     else { lure('IT WILL WAIT', 'Reload the page to install it later'); setTimeout(() => { if (!installPrompt) $('install-btn').hidden = true; }, 5000); }
 };
-addEventListener('pointermove', e => { // it watches the pointer
-    if (calm || gameState !== 'title' || $('install-btn').hidden) return;
+function watchInstall(e) { // it watches the pointer
+    if ($('install-btn').hidden) return;
     const b = $('install-btn').querySelector('svg').getBoundingClientRect(), dx = e.clientX - b.x - b.width / 2, dy = e.clientY - b.y - b.height * 0.42, l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / 60);
     $('install-btn').querySelector('.pupils').setAttribute('transform', `translate(${(dx / l * 2.6 * k).toFixed(2)} ${(dy / l * 2 * k).toFixed(2)})`);
-});
+}
 
 // Everything is ready: the loader fades and the dark room behind it is there
 $('loader').classList.add('gone');
