@@ -128,9 +128,14 @@ async function unpackFloor(pack, blob) {
     if (bytes !== decoded || !pack.sounds.bed) throw Error('Missing sounds');
     check();
 }
+// The next floor that has to be fetched, however far up it is: the earlier it starts, the shorter the ride
+function fetchAhead(id) {
+    const next = LEVELS.slice(id).find(l => l.pack);
+    if (next && packBuild[0] !== '@' && next.pack !== floorPack?.name) fetchPack(next.pack, true).catch(() => {});
+}
 function loadFloorPack(name) {
     const pack = unpacking = { name, materials: {}, textures: [], sounds: {} };
-    const timer = setTimeout(() => cancelPack(pack), 40000);
+    const timer = setTimeout(() => cancelPack(pack), 180000); // a slow line gets a long ride. A dead one gives up by itself, much sooner
     fetchPack(name).then(blob => unpackFloor(pack, blob)).then(() => {
         if (unpacking !== pack) return;
         unpacking = null;

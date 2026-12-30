@@ -1152,7 +1152,7 @@ MAT.web.onBeforeCompile = s => { // threads catch the light from any side, so th
 };
 
 // ---------- One floor at a time ----------
-const packBuild = '2432904100'; // only replaced in the web build
+const packBuild = '1690218031'; // only replaced in the web build
 let attemptedFloor = null;
 const packName = id => packBuild[0] === '@' ? null : LEVELS[id]?.pack;
 let delivery = null, unpacking = null, floorPack = null;
@@ -1281,9 +1281,14 @@ async function unpackFloor(pack, blob) {
     if (bytes !== decoded || !pack.sounds.bed) throw Error('Missing sounds');
     check();
 }
+// The next floor that has to be fetched, however far up it is: the earlier it starts, the shorter the ride
+function fetchAhead(id) {
+    const next = LEVELS.slice(id).find(l => l.pack);
+    if (next && packBuild[0] !== '@' && next.pack !== floorPack?.name) fetchPack(next.pack, true).catch(() => {});
+}
 function loadFloorPack(name) {
     const pack = unpacking = { name, materials: {}, textures: [], sounds: {} };
-    const timer = setTimeout(() => cancelPack(pack), 40000);
+    const timer = setTimeout(() => cancelPack(pack), 180000); // a slow line gets a long ride. A dead one gives up by itself, much sooner
     fetchPack(name).then(blob => unpackFloor(pack, blob)).then(() => {
         if (unpacking !== pack) return;
         unpacking = null;
@@ -3443,6 +3448,7 @@ function buildKitchen(w) {
 // ---------- Freight lift ----------
 // Paint the landings once. Only their position changes on a frame.
 let lift = null;
+const LIFT_LINES = ['It is a long way up', 'Do not put your fingers through the gate', 'Something got on the roof of the lift', 'It stops where it wants to', 'Do not look at the ones who are waiting'];
 function paintLift(canvas, gate) {
     canvas.width = 960; canvas.height = gate ? 600 : 1800;
     const g = canvas.getContext('2d');
@@ -3530,7 +3536,7 @@ function rideLift(id) {
     paintLift(shaft, false); paintLift(gate, true);
     lift = { id, shaft, gate, t: 0, travel: 0, brake: 0, still: calm || matchMedia('(prefers-reduced-motion: reduce)').matches };
     $('lift').hidden = false;
-    $('lift-sign').textContent = LEVELS[id - 1]?.sign || 'B';
+    $('lift-sign').textContent = LEVELS[id - 1]?.sign || 'B'; $('lift-line').textContent = '';
     audio.play('creakDoor', { vol: 0.25, rate: 0.76, wet: 0 });
     audio.tone('sine', 48, 66, 4.6, 0.11);
     moveLift(0);
@@ -3548,6 +3554,11 @@ function moveLift(dt) {
     if (!l.brake && l.t >= 4.35 && !unpacking) {
         l.brake = l.t;
         audio.play('slamHit', { vol: 0.45, rate: 0.68, delay: 0.42, wet: 0 });
+    }
+    const n = l.brake ? -1 : Math.floor((l.t - 8) / 8); // a long ride: it gets less comfortable
+    if (n >= 0 && n !== l.line) {
+        l.line = n; $('lift-line').textContent = LIFT_LINES[n % LIFT_LINES.length];
+        audio.play(n % 5 === 2 ? 'slamDoor' : n % 2 ? 'drag' : 'groan', { vol: 0.28, rate: rand(0.7, 0.9), wet: 0 });
     }
     const braking = l.brake ? clamp((l.t - l.brake) / 0.55, 0, 1) : 0;
     const speed = Math.min(1, l.t * 1.4) * (1 - braking);
@@ -6246,8 +6257,7 @@ function floorCard(id) {
     const enter = () => {
         $('card').style.display = 'none';
         phase = 'play';
-        const next = packName(id + 1);
-        if (next) fetchPack(next, true).catch(() => {});
+        if (id !== 'endless') fetchAhead(id + 1);
         hud(true);
         audio.surge();
         if (d.final) startEscape();
@@ -7140,6 +7150,7 @@ function updateTitle(dt) {
 $('gate-btn').onclick = () => {
     if (hall.on) return;
     audio.init(); audio.setBed(TITLE.bed); audio.loadTheme();
+    if (unlocked) audio.themeWait?.then(() => fetchAhead(0)); // after the music, so they do not fight over a slow line
     audio.play('charge', { vol: 0.7 }); audio.play('powerDown', { vol: 0.35, rate: 1.4, delay: 0.25 });
     hall.on = true; blackout = 0.25;
     $('gate').classList.add('gone'); $('title-screen').classList.add('lit');

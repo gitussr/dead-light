@@ -866,12 +866,14 @@
         #lift { position: fixed; inset: 0; z-index: 14; overflow: hidden; background: #030403; pointer-events: none; }
         #lift canvas { position: absolute; top: 50%; left: 50%; width: max(104vw, 90vh); height: 104vh; transform: translate(-50%, -50%); }
         #lift-shaft { height: 312vh; will-change: transform; }
+        #lift-line { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); left: 5%; right: 5%; text-align: center; font: 17px/1.3 'Special Elite', monospace; color: #e2c9a6; text-shadow: 0 1px 4px #000, 0 0 12px #000; }
         #lift-sign { position: absolute; top: 7%; left: 50%; transform: translateX(-50%); font: bold 6vh/1 monospace; color: #ffc075; text-shadow: 0 0 1.4vh #ff5b07; }
     </style>
     <div id="lift" hidden>
         <canvas id="lift-shaft"></canvas>
         <canvas id="lift-gate"></canvas>
         <span id="lift-sign"></span>
+        <span id="lift-line"></span>
     </div>
     <!-- End freight lift -->
     <noscript><p style="position:fixed;inset:0;z-index:999;padding:12vh 24px;background:#0a0203;color:#ead9c8;font-size:20px;text-align:center">DEAD LIGHT is a first-person horror game that runs in your browser. Turn on JavaScript to play it.</p></noscript>
@@ -1188,7 +1190,7 @@
     <script>
 // The web version comes in parts, so the player sees the loader at once and how far along it is.
 // A download that goes quiet for a while is dropped and asked for again
-const SIZES = {'three.js': 603445, 'game.js': 616173, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
+const SIZES = {'three.js': 603445, 'game.js': 617202, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.earlyInstall = e; }); // the browser may offer this before the game is here to listen
 let themeFile = null, caughtFile = null, shoutFile = null; // the title music and the voice clips, which nobody has to wait for
 // Blood creeping along as the game loads. It is a map of how thick the blood lies: thick is nearly black, thin is red,

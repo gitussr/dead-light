@@ -1,6 +1,7 @@
 // ---------- Freight lift ----------
 // Paint the landings once. Only their position changes on a frame.
 let lift = null;
+const LIFT_LINES = ['It is a long way up', 'Do not put your fingers through the gate', 'Something got on the roof of the lift', 'It stops where it wants to', 'Do not look at the ones who are waiting'];
 function paintLift(canvas, gate) {
     canvas.width = 960; canvas.height = gate ? 600 : 1800;
     const g = canvas.getContext('2d');
@@ -88,7 +89,7 @@ function rideLift(id) {
     paintLift(shaft, false); paintLift(gate, true);
     lift = { id, shaft, gate, t: 0, travel: 0, brake: 0, still: calm || matchMedia('(prefers-reduced-motion: reduce)').matches };
     $('lift').hidden = false;
-    $('lift-sign').textContent = LEVELS[id - 1]?.sign || 'B';
+    $('lift-sign').textContent = LEVELS[id - 1]?.sign || 'B'; $('lift-line').textContent = '';
     audio.play('creakDoor', { vol: 0.25, rate: 0.76, wet: 0 });
     audio.tone('sine', 48, 66, 4.6, 0.11);
     moveLift(0);
@@ -106,6 +107,11 @@ function moveLift(dt) {
     if (!l.brake && l.t >= 4.35 && !unpacking) {
         l.brake = l.t;
         audio.play('slamHit', { vol: 0.45, rate: 0.68, delay: 0.42, wet: 0 });
+    }
+    const n = l.brake ? -1 : Math.floor((l.t - 8) / 8); // a long ride: it gets less comfortable
+    if (n >= 0 && n !== l.line) {
+        l.line = n; $('lift-line').textContent = LIFT_LINES[n % LIFT_LINES.length];
+        audio.play(n % 5 === 2 ? 'slamDoor' : n % 2 ? 'drag' : 'groan', { vol: 0.28, rate: rand(0.7, 0.9), wet: 0 });
     }
     const braking = l.brake ? clamp((l.t - l.brake) / 0.55, 0, 1) : 0;
     const speed = Math.min(1, l.t * 1.4) * (1 - braking);

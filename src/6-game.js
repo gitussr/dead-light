@@ -739,8 +739,7 @@ function floorCard(id) {
     const enter = () => {
         $('card').style.display = 'none';
         phase = 'play';
-        const next = packName(id + 1);
-        if (next) fetchPack(next, true).catch(() => {});
+        if (id !== 'endless') fetchAhead(id + 1);
         hud(true);
         audio.surge();
         if (d.final) startEscape();
@@ -1633,6 +1632,7 @@ function updateTitle(dt) {
 $('gate-btn').onclick = () => {
     if (hall.on) return;
     audio.init(); audio.setBed(TITLE.bed); audio.loadTheme();
+    if (unlocked) audio.themeWait?.then(() => fetchAhead(0)); // after the music, so they do not fight over a slow line
     audio.play('charge', { vol: 0.7 }); audio.play('powerDown', { vol: 0.35, rate: 1.4, delay: 0.25 });
     hall.on = true; blackout = 0.25;
     $('gate').classList.add('gone'); $('title-screen').classList.add('lit');
