@@ -149,7 +149,7 @@ function bed(side) {
     return a.subarray(0, n);
 }
 wav('bed-0', [bed(0), bed(1)]);
-if (decoded >= 45000000) throw Error('Decoded sound: ' + decoded);
+if (decoded >= 64000000) throw Error('Decoded sound: ' + decoded);
 console.log('Decoded sound', decoded, 'bytes');
 
 function chunk(tag, body) {

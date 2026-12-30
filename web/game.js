@@ -354,7 +354,7 @@ function synth(SR) {
         names: Object.keys(BANK),
         build(name, small) { // a list of channels
             if (name === 'wind') return windBed();
-            if (name.startsWith('room_')) { const r = ROOMS[name.slice(5)]; return small ? roomEcho({ ...r, hum: 0.015, secs: Math.min(1.4, r.secs * 0.45) }, 1) : roomEcho(r); } // the echo is by far the heaviest work in the sound, all the time. A phone gets a shorter one, the same in both ears, or it falls behind and crackles
+            if (name.startsWith('room_')) { const r = ROOMS[name.slice(5)]; return roomEcho(r); }
             const d = BANK[name]();
             if (!/^idle_|babble|rising/.test(name)) for (let k = 0; k < 400; k++) d[d.length - 1 - k] *= k / 400; // no click at the end
             return [d];
@@ -366,6 +366,9 @@ const PI2 = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, noise = () => Math
 const VARIANTS = { stepConcrete: 5, stepCarpet: 5, stepMetal: 5, stepWater: 5, claw: 3, slamDoor: 3, bones: 4, drag: 4, drip: 4, stepGoo: 4, gnaw: 2, halyard: 2, knocks: 2, rubble: 2, squeak: 3, dig: 2, can: 3, lampPop: 2, crunch: 2, stab: 2, spiccato: 3, tick: 3 };
 const ROOM_SEND = { bunker: 1.9 }; // how much more of every sound goes into the echo here
 const ROOM_WET = { bunker: 0.8, concrete: 0.5, carpet: 0.4, metal: 0.75, water: 0.8, shop: 0.5, ward: 0.6, open: 0.35 };
+
+// A phone has no real echo, that is far too heavy and crackles. It gets two repeats of every sound that answer each other: seconds, seconds
+const ROOM_TAPS = { bunker: [0.061, 0.144], concrete: [0.09, 0.29], carpet: [0.017, 0.031], metal: [0.055, 0.127], water: [0.11, 0.23], shop: [0.067, 0.12], ward: [0.047, 0.083], open: [0.21, 0.37] };
 
 // ---------- The workshop: builds sounds in the background, the most wanted first ----------
 class Workshop {
@@ -402,7 +405,7 @@ class AudioEngine {
         this.rate = this.small ? 32000 : 44100; this.most = this.small ? 18 : 36; this.live = new Set(); this.fine = 0; this.afterlife = []; this.wokenAt = -1e9;
         this.shop = new Workshop(Math.min(2, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)));
         // What the title screen needs is made while the player reads it
-        for (const [i, n] of ['charge', 'powerDown', 'room_ward', 'wind', 'stepConcrete', 'claw', 'lampPop', 'earBreath', 'babble', 'violins', 'slamDoor', 'groan', 'drip', 'bones'].entries()) this.ask(n, i / 100);
+        for (const [i, n] of ['charge', 'powerDown', ...(this.small ? [] : ['room_ward']), 'wind', 'stepConcrete', 'claw', 'lampPop', 'earBreath', 'babble', 'violins', 'slamDoor', 'groan', 'drip', 'bones'].entries()) this.ask(n, i / 100);
         // Phones stop the sound for a call, another app or a locked screen, and only a touch may start it again
         for (const type of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(type, () => this.wake(), { capture: true, passive: true });
         document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.hidden) this.ctx.suspend?.()?.catch?.(() => {}); else this.wake(); });
@@ -443,7 +446,9 @@ class AudioEngine {
             if (this.small) { const low = this.filter('highpass', 65, 0.7); this.out.connect(low); low.connect(ctx.destination); } // a phone speaker cannot play the deepest notes, it only rattles
             else this.out.connect(ctx.destination);
             this.under = this.gain(1); this.under.connect(this.master); // ambience, music and breathing: this is what falls silent before a scare
-            this.echo = this.gain(0.5); this.wet = ctx.createConvolver(); if (this.small) { this.wet.channelCount = 1; this.wet.channelCountMode = 'explicit'; } this.back = this.gain(1, this.master); this.echo.connect(this.wet); this.wet.connect(this.back);
+            this.echo = this.gain(0.5); this.back = this.gain(1, this.master);
+            if (this.small) this.wet = this.repeats(); else { this.wet = ctx.createConvolver(); this.wet.connect(this.back); }
+            this.echo.connect(this.wet);
             this.underEcho = this.gain(1, this.echo); // the echo of the quiet things, so it can fall silent with them
 
             this.chaseGain = this.gain(0, this.under);
@@ -462,6 +467,12 @@ class AudioEngine {
             this.madGain = this.gain(0, this.under); this.madPan = ctx.createStereoPanner ? ctx.createStereoPanner() : this.gain(1); this.madGain.feed = this.madPan;
         }
         this.wake();
+    }
+    repeats() {
+        const soft = this.filter('lowpass', 2200, 0.4), [a, b] = this.taps = [0, 1].map(() => this.ctx.createDelay(0.5)), round = this.gain(0.32, a);
+        soft.channelCount = 1; soft.channelCountMode = 'explicit';
+        soft.connect(a); a.connect(b); b.connect(round); a.connect(this.gain(0.5, this.back)); b.connect(this.gain(0.34, this.back));
+        return soft;
     }
     gain(v, to = null) { const g = this.ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }
     osc(type, f) { const o = this.ctx.createOscillator(); o.type = type; o.frequency.value = f; o.start(); return o; }
@@ -495,13 +506,13 @@ class AudioEngine {
         this.room = null;
         this.pack = sounds;
         if (sounds) {
-            this.echo.disconnect(this.wet); this.wet.disconnect();
+            this.echo.disconnect(this.wet); this.back.disconnect();
         } else {
-            this.echo.connect(this.wet); this.wet.connect(this.back);
+            this.echo.connect(this.wet); this.back.connect(this.master);
             for (const voice of this.live) voice.release?.();
         }
     }
-    covered(n) { return this.pack && (this.pack[n] || n === 'wind' || n.startsWith('room_')); }
+    covered(n) { return this.small && n.startsWith('room_') || this.pack && (this.pack[n] || n === 'wind' || n.startsWith('room_')); }
     prepare(names, rank = 5) { for (const n of names) { if (this.covered(n)) continue; this.shop.hurry(n, rank); while ((this.asked[n] || 0) < (VARIANTS[n] || 1)) this.ask(n, rank + Math.min(1, this.asked[n] || 0) * 3); } } // one of each first, then the variations
     ready(names) { return names.every(n => this.covered(n) || this.bank[n]); }
     // A finished sound, or null if it is still being made. Never makes the game wait
@@ -587,6 +598,13 @@ class AudioEngine {
         if (!this.ctx) return;
         const key = 'room_' + name;
         this.room = name;
+        if (this.small) { // move the repeats while they cannot be heard
+            const [a, b] = ROOM_TAPS[name], t = this.ctx.currentTime;
+            this.echo.gain.setTargetAtTime(0, t, 0.02); this.back.gain.setTargetAtTime(0, t, 0.02);
+            this.taps[0].delayTime.setValueAtTime(a, t + 0.15); this.taps[1].delayTime.setValueAtTime(b, t + 0.15);
+            this.back.gain.setTargetAtTime(1, t + 0.17, 0.02); this.echo.gain.setTargetAtTime(ROOM_WET[name], t + 0.17, 0.1);
+            return;
+        }
         this.echo.gain.value = 0; // no echo until this room has one
         this.whenReady(key, () => {
             if (this.room !== name) return;
@@ -1134,7 +1152,7 @@ MAT.web.onBeforeCompile = s => { // threads catch the light from any side, so th
 };
 
 // ---------- One floor at a time ----------
-const packBuild = '641336728'; // only replaced in the web build
+const packBuild = '3375587504'; // only replaced in the web build
 let attemptedFloor = null;
 const packName = id => packBuild[0] === '@' ? null : LEVELS[id]?.pack;
 let delivery = null, unpacking = null, floorPack = null;
@@ -1223,7 +1241,7 @@ async function unpackFloor(pack, blob) {
     check();
     const start = 4 + new DataView(await blob.slice(0, 4).arrayBuffer()).getUint32(0, true);
     const { version, decoded, surfaces, files } = JSON.parse(await blob.slice(4, start).text());
-    if (version !== 1 || decoded >= 45000000) throw Error('Wrong pack');
+    if (version !== 1 || decoded >= 64000000) throw Error('Wrong pack');
     const part = name => {
         const [offset, length] = files[name];
         if (start + offset + length > blob.size) throw Error('Short pack');
@@ -3423,7 +3441,7 @@ function buildKitchen(w) {
 // Paint the landings once. Only their position changes on a frame.
 let lift = null;
 function paintLift(canvas, gate) {
-    canvas.width = 960; canvas.height = gate ? 600 : 1200;
+    canvas.width = 960; canvas.height = gate ? 600 : 1800;
     const g = canvas.getContext('2d');
     if (!g) return;
     const box = (x, y, w, h, fill) => { g.fillStyle = fill; g.fillRect(x, y, w, h); };
@@ -3467,6 +3485,8 @@ function paintLift(canvas, gate) {
         }
         g.restore();
     }
+    // Repeat the first landing below the second so the join is out of sight.
+    if (!gate) g.drawImage(canvas, 0, 0, 960, 600, 0, 1200, 960, 600);
     if (gate) {
         // Scissor gate. Every joint has a pin.
         for (let x = -60; x < 1060; x += 112) {
@@ -3496,6 +3516,7 @@ function paintLift(canvas, gate) {
     }
     for (let i = 0; i < 9500; i++) {
         const x = rand(0, 960), y = rand(0, canvas.height);
+        if (!gate && y >= 1200) continue;
         if (gate && y > 108 && y < 523) continue;
         box(x, y, rand(1, 5), rand(1, 3), i % 5 ? '#09070338' : '#c685481c');
     }
@@ -3515,6 +3536,7 @@ function closeLift() {
     if (!lift) return;
     $('lift').hidden = true;
     lift.gate.width = lift.shaft.width = 0;
+    for (const c of [lift.gate, lift.shaft]) { c.style.opacity = ''; c.style.transform = ''; }
     lift = null;
 }
 function moveLift(dt) {
@@ -3527,9 +3549,9 @@ function moveLift(dt) {
     const braking = l.brake ? clamp((l.t - l.brake) / 0.55, 0, 1) : 0;
     const speed = Math.min(1, l.t * 1.4) * (1 - braking);
     l.travel += dt * speed * (l.still ? 0.24 : 0.83);
-    const y = ((l.travel + 0.5) % 2) - 1;
+    const y = ((l.travel + 1) % 2) - 1;
     const shake = l.still ? 0 : speed * (Math.sin(l.t * 29) + Math.sin(l.t * 19)) * 0.16;
-    l.shaft.style.transform = 'translate(-50%, ' + (-50 + y * 50) + '%)';
+    l.shaft.style.transform = 'translate(-50%, ' + (-50 + y * 100 / 3) + '%)';
     l.gate.style.transform = 'translate(-50%, ' + (-50 + shake) + '%)';
     const dim = !l.still && l.t % 4.6 > 2.3 && l.t % 4.6 < 2.43;
     l.gate.style.opacity = dim ? '0.87' : '1';
@@ -7333,8 +7355,8 @@ function tagPaper(w, h, q, seed) {
         o[3] = clamp(e * q, 0, 1) * clamp((hole - 6) * q, 0, 1); if (!o[3]) return;
         const fibre = handNoise(x * 0.9, y * 0.35) * 0.05 + handNoise(x * 2.3, y * 2.3) * 0.05, old = handCloud(x * 0.012 + seed, y * 0.02), foxed = smooth(0.7, 0.78, handCloud(x * 0.075, y * 0.075 + 40)) * 0.14, bend = Math.abs(x - w * 0.47 - (handNoise(y * 0.06, 4) - 0.5) * 5), fold = bend < 1.1 ? 0.2 : bend < 4 ? -0.05 : 0;
         const ring = Math.abs(Math.hypot(x - w * 0.72, y - h * 0.98) - 46), cup = smooth(3.4, 0.6, ring) * 0.16 * handNoise(x * 0.08, y * 0.08 + 9), grime = smooth(26, 0, e) * 0.34 * (0.5 + old);
-        let l = 0.9 + fibre + (old - 0.5) * 0.3 - foxed - fold - cup - grime, r = 205 * l, gr = 176 * l, b = 128 * l;
-        if (hole < 14) { const k = hole < 7.5 || hole > 13 ? 0.45 : 0.8 - (y - hy) * 0.02; r = 150 * k; gr = 72 * k; b = 44 * k; } // the reinforced ring
+        let l = 0.99 - 0.07 * x / w - 0.1 * y / h + fibre + (old - 0.5) * 0.3 - foxed - fold - cup - grime, r = 205 * l, gr = 176 * l, b = 128 * l;
+        if (hole < 14) { const k = hole < 7.5 || hole > 13 ? 0.45 : 0.8 - (y - hy) * 0.022 - (x - hx) * 0.012; r = 150 * k; gr = 72 * k; b = 44 * k; } // the reinforced ring
         const stain = (k, thick) => { k = clamp(k, 0, 1); r = lerp(r, lerp(112, 58, thick), k); gr = lerp(gr, 6, k); b = lerp(b, 6, k); };
         const soak = handCloud(x * 0.05 + 11, y * 0.06 + seed) * 60 - (w - x) * 0.52 - y * 0.62 + (w < 400 ? -8 : 14); // blood come in from the corner, darker where it dried
         if (soak > 0) stain(smooth(0, 2, soak) * 0.86, smooth(5, 0, soak) * 0.8 + handNoise(x * 0.3, y * 0.3) * 0.3);
@@ -7354,7 +7376,7 @@ for (const tag of [$('go-stats'), $('card-tag')]) {
         const paper = tag.querySelector('.tag-paper'), old = paper.firstChild;
         try {
             const card = tagPaper(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(330000 / (w * h))), Math.floor(Math.random() * 50));
-            if (blank(card)) throw new Error('blank');
+            if (blank(card)) { card.width = card.height = 0; throw new Error('blank'); }
             paper.replaceChildren(card); paper.classList.add('drawn'); size = w + 'x' + h;
         } catch { paper.replaceChildren(); paper.classList.remove('drawn'); } // no memory for it: the plain card of the style sheet, so the words can still be read
         if (old) old.width = old.height = 0;
@@ -7365,11 +7387,12 @@ const things = [];
 function dress(id, kind) {
     const b = $(id), fx = document.createElement('span'), it = { b, fx, kind, w: 0, h: 0, hot: false, still: false };
     fx.className = 'fx'; fx.setAttribute('aria-hidden', 'true'); b.classList.add('thing', kind); b.prepend(fx); things.push(it);
-    b.addEventListener('pointerenter', () => { it.hot = true; }); b.addEventListener('pointerdown', () => { it.hot = true; });
-    for (const e of ['pointerleave', 'pointerup', 'pointercancel']) b.addEventListener(e, () => { it.hot = false; });
+    for (const e of ['pointerenter', 'pointerdown']) b.addEventListener(e, () => { it.hot = true; }, { passive: true });
+    for (const e of ['pointerleave', 'pointerup', 'pointercancel']) b.addEventListener(e, () => { it.hot = false; }, { passive: true });
     new ResizeObserver(() => { // made to measure, whenever it is shown at a new size
         const w = b.offsetWidth, h = b.offsetHeight;
         if (!w || (w === it.w && h === it.h)) return;
+        for (const old of fx.querySelectorAll('canvas')) old.width = old.height = 0;
         it.w = w; it.h = h; it.live = null; it.still = false;
         const q = Math.min(devicePixelRatio || 1, 2);
         if (kind === 'door' || kind === 'grave') {
@@ -7377,7 +7400,7 @@ function dress(id, kind) {
             if (kind === 'door') {
                 const hole = document.createElement('span'), lid = document.createElement('i'); hole.className = 'hole'; it.eye = eyeball(Math.round(h * 1.25 * q)); it.eye.style.width = it.eye.style.height = h * 1.25 + 'px';
                 hole.append(it.eye, lid); fx.prepend(hole);
-            } else { const grab = document.createElement('span'); grab.className = 'grab'; drawHand(h * 0.98).then(hand => { hand.style.cssText = `width:${1.95 * h * 0.98}px;height:auto`; grab.replaceChildren(hand); }); fx.append(grab); }
+            } else { const grab = document.createElement('span'); grab.className = 'grab'; drawHand(h * 0.98).then(hand => { if (!fx.contains(grab)) { hand.width = hand.height = 0; return; } hand.style.cssText = `width:${1.95 * h * 0.98}px;height:auto`; grab.replaceChildren(hand); }); fx.append(grab); }
         } else if (kind === 'board') fx.replaceChildren(oldBoard(w, h, q));
         else if (kind === 'torch') { const can = torch(w + 40, h + 30, q, h / 2), beam = document.createElement('i'), knob = document.createElement('i'); beam.className = 'beam'; knob.className = 'knob'; fx.replaceChildren(beam, can, knob); }
         else { it.live = kind === 'maze' ? corridor(w, h) : heartbeat(w, h, q); fx.replaceChildren(it.live.can); }
@@ -7385,12 +7408,11 @@ function dress(id, kind) {
 }
 dress('gate-btn', 'torch'); dress('play-btn', 'door'); dress('endless-btn', 'maze'); dress('continue-btn', 'pulse'); dress('resume-btn', 'pulse'); dress('retry-btn', 'grave'); dress('quit-btn', 'board'); dress('menu-btn', 'board');
 let lookX = 0, lookY = 0, lastThing = 0, stareAt = [0, 0], stareNext = 0;
-addEventListener('pointermove', e => { lookX = e.clientX; lookY = e.clientY; stareNext = performance.now() + 2500; });
-setInterval(() => { // 20 times a second, and only what can be seen
+function watchDoor(e) { lookX = e.clientX; lookY = e.clientY; stareNext = performance.now() + 2500; }
+function moveThings(screen) { // 20 times a second, and only what can be seen
     const now = performance.now(), dt = Math.min(0.1, (now - lastThing) / 1000); lastThing = now;
-    if (document.hidden || gameState === 'playing') return;
     for (const it of things) {
-        if (!it.w || !it.b.offsetWidth || (!hall.on && it.kind !== 'torch')) continue;
+        if (!it.w || !screen.contains(it.b) || it.b.style.display === 'none') continue;
         if (it.live && !(it.still && quiet())) { const pulse = it.live.draw(quiet() ? 0.6 : dt, it.hot && !quiet(), now / 1000); it.still = true; if (pulse !== undefined) it.b.style.setProperty('--beat', quiet() ? 0 : pulse.toFixed(3)); }
         if (it.eye && !quiet()) {
             if (now > stareNext) { stareNext = now + rand(500, 2600); stareAt = [rand(-1, 1), rand(-0.6, 0.6)]; } // nobody moves: it looks around by itself
@@ -7399,7 +7421,7 @@ setInterval(() => { // 20 times a second, and only what can be seen
             it.eye.style.transform = `translate(${stareAt[0] * r.height * 0.3}px, ${stareAt[1] * r.height * 0.17}px)`;
         }
     }
-}, 50);
+}
 // ---------- Nails across the glass ----------
 // As one of them gets closer its nails rake the screen: a short one at the edge first, longer and nearer the middle later. Every mark is
 // drawn once, never the same twice, and it dries and fades when they lose you. So it is something that happens to you, not a frame round the picture
@@ -7454,6 +7476,98 @@ function updateClaws(dt, near) {
     }
 }
 function wipeClaws() { ui.claws.replaceChildren(); P.claws = null; }
+// ---------- A little give in the fittings ----------
+(() => {
+    const title = $('title-screen'), gate = $('gate'), card = $('card');
+    const screens = [...document.querySelectorAll('.overlay')], pages = screens.filter(s => s.classList.contains('page'));
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)'), coarse = matchMedia('(pointer: coarse)');
+    const passive = { passive: true };
+    let front, still, timer, frame, zero, pointer, x, y, layers = [], drift = [];
+
+    function visible() {
+        if (document.hidden) return null;
+        if (!gate.classList.contains('gone')) return gate;
+        const shown = s => !s.classList.contains('hidden');
+        return pages.find(shown) || screens.find(s => s !== title && shown(s)) ||
+            (shown(title) ? title : card.style.display === 'flex' && !card.classList.contains('leaving') ? card : null);
+    }
+    function pose(side, up, height) {
+        return `perspective(1600px) translate(${side * height}px, ${up * height}px) rotateX(${-up * 2}deg) rotateY(${side * 2}deg)`;
+    }
+    function turn() {
+        frame = 0;
+        if (pointer) {
+            x = pointer.clientX / innerWidth * 2 - 1;
+            y = pointer.clientY / innerHeight * 2 - 1;
+            if (front === title) { watchDoor(pointer); watchInstall(pointer); }
+            pointer = null;
+        }
+        for (const movement of drift) movement.cancel();
+        drift = [];
+        for (const [el, height] of layers) el.style.transform = pose(x, y, height);
+    }
+    function point(e) {
+        if (e.pointerType === 'touch') return;
+        pointer = e;
+        if (!frame) frame = requestAnimationFrame(turn);
+    }
+    function tilt(e) {
+        if (e.beta == null || e.gamma == null) return;
+        const angle = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
+        if (!zero || zero.angle !== angle) { zero = { angle, beta: e.beta, gamma: e.gamma }; return; }
+        const dx = (e.gamma - zero.gamma) / 25, dy = (e.beta - zero.beta) / 25;
+        if (Math.abs(dx) + Math.abs(dy) < .08 && drift.length) return;
+        x = clamp(dx * Math.cos(angle) + dy * Math.sin(angle), -1, 1);
+        y = clamp(dy * Math.cos(angle) - dx * Math.sin(angle), -1, 1);
+        if (!frame) frame = requestAnimationFrame(turn);
+    }
+    function hang(screen) {
+        // The sign stands further out from the wall than the buttons
+        for (const el of screen.querySelectorAll('.logo, .btn-row, .fusebox, .tag')) {
+            const height = el.matches('.logo, .tag') ? 4 : 2;
+            el.classList.add('depth');
+            layers.push([el, height]);
+            if (coarse.matches) {
+                const keys = [[0, 0], [.55, -.35], [-.45, .45], [0, 0]].map(([u, v]) => ({ transform: pose(u, v, height), easing: 'ease-in-out' }));
+                drift.push(el.animate(keys, { duration: 22000, delay: 400, iterations: Infinity }));
+            }
+        }
+        if (!layers.length) return;
+        addEventListener('pointermove', point, passive);
+        // Never ask to use a sensor. If no readings arrive, the slow swing carries on
+        if (coarse.matches && window.DeviceOrientationEvent && !DeviceOrientationEvent.requestPermission) {
+            addEventListener('deviceorientation', tilt, passive);
+        }
+    }
+    function change() {
+        const screen = visible(), stopped = quiet();
+        if (front === screen && still === stopped) return;
+        clearInterval(timer);
+        cancelAnimationFrame(frame);
+        frame = 0; pointer = zero = null;
+        removeEventListener('pointermove', point);
+        removeEventListener('deviceorientation', tilt);
+        for (const movement of drift) movement.cancel();
+        for (const [el] of layers) { el.classList.remove('depth'); el.style.removeProperty('transform'); }
+        layers = []; drift = [];
+        front = screen; still = stopped;
+        for (const s of [gate, card, ...screens]) {
+            s.classList.toggle('asleep', document.hidden || s === title && screen !== title || s === card && screen !== card);
+        }
+        if (!front) return;
+        if (!still) hang(front);
+        if (front === title || front === $('pause-screen')) {
+            if (still) requestAnimationFrame(() => { if (front === screen && still) moveThings(screen); });
+            else timer = setInterval(() => moveThings(screen), 50);
+        }
+    }
+    const watch = new MutationObserver(change);
+    for (const el of [document.body, gate, ...screens]) watch.observe(el, { attributeFilter: ['class'] });
+    watch.observe(card, { attributeFilter: ['class', 'style'] });
+    document.addEventListener('visibilitychange', change, passive);
+    reduce.addEventListener('change', change, passive);
+    change();
+})();
 // ---------- The pages behind the title. Floors has an open or a closed padlock on each floor ----------
 function padlock(open) { // the shackle of an open one has swung up and out
     return `<svg viewBox="0 0 40 48" aria-hidden="true"><path d="${open ? 'M11 23V12a8 8 0 0 1 16 0v3' : 'M11 23V14a9 9 0 0 1 18 0v9'}"${open ? ' transform="rotate(-14 11 23)"' : ''} fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round"/><rect x="5" y="22" width="30" height="23" rx="3" fill="currentColor"/><path d="M20 29a3.400 3.400 0 0 1 1.800 6.200L23 40h-6l1.200-4.800A3.400 3.400 0 0 1 20 29z" fill="#120304"/></svg>`;
@@ -7728,11 +7842,11 @@ $('install-btn').onclick = async () => {
     if (outcome === 'accepted') lure('IT IS COMING IN', 'Installing', true);
     else { lure('IT WILL WAIT', 'Reload the page to install it later'); setTimeout(() => { if (!installPrompt) $('install-btn').hidden = true; }, 5000); }
 };
-addEventListener('pointermove', e => { // it watches the pointer
-    if (calm || gameState !== 'title' || $('install-btn').hidden) return;
+function watchInstall(e) { // it watches the pointer
+    if ($('install-btn').hidden) return;
     const b = $('install-btn').querySelector('svg').getBoundingClientRect(), dx = e.clientX - b.x - b.width / 2, dy = e.clientY - b.y - b.height * 0.42, l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / 60);
     $('install-btn').querySelector('.pupils').setAttribute('transform', `translate(${(dx / l * 2.6 * k).toFixed(2)} ${(dy / l * 2 * k).toFixed(2)})`);
-});
+}
 
 // Everything is ready: the loader fades and the dark room behind it is there
 $('loader').classList.add('gone');

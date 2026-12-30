@@ -318,7 +318,7 @@ function synth(SR) {
         names: Object.keys(BANK),
         build(name, small) { // a list of channels
             if (name === 'wind') return windBed();
-            if (name.startsWith('room_')) { const r = ROOMS[name.slice(5)]; return small ? roomEcho({ ...r, hum: 0.015, secs: Math.min(1.4, r.secs * 0.45) }, 1) : roomEcho(r); } // the echo is by far the heaviest work in the sound, all the time. A phone gets a shorter one, the same in both ears, or it falls behind and crackles
+            if (name.startsWith('room_')) { const r = ROOMS[name.slice(5)]; return roomEcho(r); }
             const d = BANK[name]();
             if (!/^idle_|babble|rising/.test(name)) for (let k = 0; k < 400; k++) d[d.length - 1 - k] *= k / 400; // no click at the end
             return [d];
@@ -330,6 +330,9 @@ const PI2 = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, noise = () => Math
 const VARIANTS = { stepConcrete: 5, stepCarpet: 5, stepMetal: 5, stepWater: 5, claw: 3, slamDoor: 3, bones: 4, drag: 4, drip: 4, stepGoo: 4, gnaw: 2, halyard: 2, knocks: 2, rubble: 2, squeak: 3, dig: 2, can: 3, lampPop: 2, crunch: 2, stab: 2, spiccato: 3, tick: 3 };
 const ROOM_SEND = { bunker: 1.9 }; // how much more of every sound goes into the echo here
 const ROOM_WET = { bunker: 0.8, concrete: 0.5, carpet: 0.4, metal: 0.75, water: 0.8, shop: 0.5, ward: 0.6, open: 0.35 };
+
+// A phone has no real echo, that is far too heavy and crackles. It gets two repeats of every sound that answer each other: seconds, seconds
+const ROOM_TAPS = { bunker: [0.061, 0.144], concrete: [0.09, 0.29], carpet: [0.017, 0.031], metal: [0.055, 0.127], water: [0.11, 0.23], shop: [0.067, 0.12], ward: [0.047, 0.083], open: [0.21, 0.37] };
 
 // ---------- The workshop: builds sounds in the background, the most wanted first ----------
 class Workshop {
@@ -366,7 +369,7 @@ class AudioEngine {
         this.rate = this.small ? 32000 : 44100; this.most = this.small ? 18 : 36; this.live = new Set(); this.fine = 0; this.afterlife = []; this.wokenAt = -1e9;
         this.shop = new Workshop(Math.min(2, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)));
         // What the title screen needs is made while the player reads it
-        for (const [i, n] of ['charge', 'powerDown', 'room_ward', 'wind', 'stepConcrete', 'claw', 'lampPop', 'earBreath', 'babble', 'violins', 'slamDoor', 'groan', 'drip', 'bones'].entries()) this.ask(n, i / 100);
+        for (const [i, n] of ['charge', 'powerDown', ...(this.small ? [] : ['room_ward']), 'wind', 'stepConcrete', 'claw', 'lampPop', 'earBreath', 'babble', 'violins', 'slamDoor', 'groan', 'drip', 'bones'].entries()) this.ask(n, i / 100);
         // Phones stop the sound for a call, another app or a locked screen, and only a touch may start it again
         for (const type of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(type, () => this.wake(), { capture: true, passive: true });
         document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.hidden) this.ctx.suspend?.()?.catch?.(() => {}); else this.wake(); });
@@ -407,7 +410,9 @@ class AudioEngine {
             if (this.small) { const low = this.filter('highpass', 65, 0.7); this.out.connect(low); low.connect(ctx.destination); } // a phone speaker cannot play the deepest notes, it only rattles
             else this.out.connect(ctx.destination);
             this.under = this.gain(1); this.under.connect(this.master); // ambience, music and breathing: this is what falls silent before a scare
-            this.echo = this.gain(0.5); this.wet = ctx.createConvolver(); if (this.small) { this.wet.channelCount = 1; this.wet.channelCountMode = 'explicit'; } this.back = this.gain(1, this.master); this.echo.connect(this.wet); this.wet.connect(this.back);
+            this.echo = this.gain(0.5); this.back = this.gain(1, this.master);
+            if (this.small) this.wet = this.repeats(); else { this.wet = ctx.createConvolver(); this.wet.connect(this.back); }
+            this.echo.connect(this.wet);
             this.underEcho = this.gain(1, this.echo); // the echo of the quiet things, so it can fall silent with them
 
             this.chaseGain = this.gain(0, this.under);
@@ -426,6 +431,12 @@ class AudioEngine {
             this.madGain = this.gain(0, this.under); this.madPan = ctx.createStereoPanner ? ctx.createStereoPanner() : this.gain(1); this.madGain.feed = this.madPan;
         }
         this.wake();
+    }
+    repeats() {
+        const soft = this.filter('lowpass', 2200, 0.4), [a, b] = this.taps = [0, 1].map(() => this.ctx.createDelay(0.5)), round = this.gain(0.32, a);
+        soft.channelCount = 1; soft.channelCountMode = 'explicit';
+        soft.connect(a); a.connect(b); b.connect(round); a.connect(this.gain(0.5, this.back)); b.connect(this.gain(0.34, this.back));
+        return soft;
     }
     gain(v, to = null) { const g = this.ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }
     osc(type, f) { const o = this.ctx.createOscillator(); o.type = type; o.frequency.value = f; o.start(); return o; }
@@ -459,13 +470,13 @@ class AudioEngine {
         this.room = null;
         this.pack = sounds;
         if (sounds) {
-            this.echo.disconnect(this.wet); this.wet.disconnect();
+            this.echo.disconnect(this.wet); this.back.disconnect();
         } else {
-            this.echo.connect(this.wet); this.wet.connect(this.back);
+            this.echo.connect(this.wet); this.back.connect(this.master);
             for (const voice of this.live) voice.release?.();
         }
     }
-    covered(n) { return this.pack && (this.pack[n] || n === 'wind' || n.startsWith('room_')); }
+    covered(n) { return this.small && n.startsWith('room_') || this.pack && (this.pack[n] || n === 'wind' || n.startsWith('room_')); }
     prepare(names, rank = 5) { for (const n of names) { if (this.covered(n)) continue; this.shop.hurry(n, rank); while ((this.asked[n] || 0) < (VARIANTS[n] || 1)) this.ask(n, rank + Math.min(1, this.asked[n] || 0) * 3); } } // one of each first, then the variations
     ready(names) { return names.every(n => this.covered(n) || this.bank[n]); }
     // A finished sound, or null if it is still being made. Never makes the game wait
@@ -551,6 +562,13 @@ class AudioEngine {
         if (!this.ctx) return;
         const key = 'room_' + name;
         this.room = name;
+        if (this.small) { // move the repeats while they cannot be heard
+            const [a, b] = ROOM_TAPS[name], t = this.ctx.currentTime;
+            this.echo.gain.setTargetAtTime(0, t, 0.02); this.back.gain.setTargetAtTime(0, t, 0.02);
+            this.taps[0].delayTime.setValueAtTime(a, t + 0.15); this.taps[1].delayTime.setValueAtTime(b, t + 0.15);
+            this.back.gain.setTargetAtTime(1, t + 0.17, 0.02); this.echo.gain.setTargetAtTime(ROOM_WET[name], t + 0.17, 0.1);
+            return;
+        }
         this.echo.gain.value = 0; // no echo until this room has one
         this.whenReady(key, () => {
             if (this.room !== name) return;
