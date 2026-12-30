@@ -297,12 +297,12 @@ function synth(SR) {
         metal: { secs: 3.6, dull: 3400, slaps: [0.021, 0.034, 0.055, 0.089], wet: 0.75, ring: [173, 291, 466] }, water: { secs: 4.8, dull: 5200, slaps: [0.03, 0.06, 0.11], wet: 0.8 },
         shop: { secs: 3, dull: 3000, slaps: [0.05, 0.12], wet: 0.5 }, ward: { secs: 2.4, dull: 3800, slaps: [0.018, 0.036, 0.054], wet: 0.6 }, open: { secs: 1.5, dull: 1300, slaps: [0.21, 0.37], wet: 0.35 }
     };
-    function roomEcho(r) {
-        return [0, 1].map(() => {
+    function roomEcho(r, ears = 2) {
+        return Array.from({ length: ears }, () => {
             const a = track(r.secs); let y = 0;
             for (let i = 0; i < a.length; i++) { const t = i / a.length, k = 1 - Math.exp(-PI2 * r.dull * (1 - t * 0.85) / SR); y += k * (noise() - y); a[i] = y * Math.exp(-6.5 * t) * Math.min(1, i / (0.012 * SR)); }
             for (const s of r.slaps) { const at = Math.floor(s * rand(0.93, 1.07) * SR); for (let i = 0; i < 260 && at + i < a.length; i++) a[at + i] += noise() * 0.8 * Math.exp(-i / 60); }
-            for (const f of r.ring || []) for (let i = 0; i < a.length; i++) a[i] += Math.sin(i / SR * PI2 * f) * 0.035 * Math.exp(-4 * i / a.length);
+            for (const f of r.ring || []) for (let i = 0; i < a.length; i++) a[i] += Math.sin(i / SR * PI2 * f) * (r.hum || 0.035) * Math.exp(-4 * i / a.length);
             if (r.flutter) for (let n = 1; n < 9; n++) { const at = Math.floor(n * r.flutter * rand(0.985, 1.015) * SR), g = 0.75 * Math.pow(0.68, n); for (let i = 0; i < 700 && at + i < a.length; i++) a[at + i] += noise() * g * Math.exp(-i / 160); } // clap in a bare concrete hall: it answers, and answers
         let e = 0; for (const v of a) e += v * v; const g = 1 / Math.sqrt(e); // every room equally loud
             for (let i = 0; i < a.length; i++) a[i] *= g;
@@ -318,7 +318,7 @@ function synth(SR) {
         names: Object.keys(BANK),
         build(name, small) { // a list of channels
             if (name === 'wind') return windBed();
-            if (name.startsWith('room_')) { const r = ROOMS[name.slice(5)]; return roomEcho(small ? { ...r, secs: Math.min(2.1, r.secs * 0.62) } : r); } // a long echo is heavy work for a phone, all the time
+            if (name.startsWith('room_')) { const r = ROOMS[name.slice(5)]; return small ? roomEcho({ ...r, hum: 0.015, secs: Math.min(1.4, r.secs * 0.45) }, 1) : roomEcho(r); } // the echo is by far the heaviest work in the sound, all the time. A phone gets a shorter one, the same in both ears, or it falls behind and crackles
             const d = BANK[name]();
             if (!/^idle_|babble|rising/.test(name)) for (let k = 0; k < 400; k++) d[d.length - 1 - k] *= k / 400; // no click at the end
             return [d];
@@ -385,7 +385,7 @@ class AudioEngine {
             if (!ctx && !Ctx) return;
             this.offline = Boolean(ctx);
             try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older iPhones */ } // or the silent switch mutes the game
-            ctx = this.ctx = ctx || new Ctx({ latencyHint: this.small ? 'balanced' : 'interactive' }); // a longer buffer rides out a slow frame without crackling
+            ctx = this.ctx = ctx || new Ctx({ latencyHint: this.small ? 0.1 : 'interactive' }); // a tenth of a second in hand rides out a slow moment on a phone without crackling. 'balanced' can be as little as a hundredth
             this.wokenAt = performance.now();
             // everything -> ears (goes dull after a shock) -> press (holds a crowd of sounds together) -> limiter -> soft ceiling -> volume
             this.master = this.gain(1);
@@ -407,34 +407,42 @@ class AudioEngine {
             if (this.small) { const low = this.filter('highpass', 65, 0.7); this.out.connect(low); low.connect(ctx.destination); } // a phone speaker cannot play the deepest notes, it only rattles
             else this.out.connect(ctx.destination);
             this.under = this.gain(1); this.under.connect(this.master); // ambience, music and breathing: this is what falls silent before a scare
-            this.echo = this.gain(0.5); this.wet = ctx.createConvolver(); this.echo.connect(this.wet); this.wet.connect(this.master);
+            this.echo = this.gain(0.5); this.wet = ctx.createConvolver(); if (this.small) { this.wet.channelCount = 1; this.wet.channelCountMode = 'explicit'; } this.back = this.gain(1, this.master); this.echo.connect(this.wet); this.wet.connect(this.back);
             this.underEcho = this.gain(1, this.echo); // the echo of the quiet things, so it can fall silent with them
 
             this.chaseGain = this.gain(0, this.under);
             const cf = this.filter('lowpass', 900); cf.connect(this.chaseGain);
             [55, 58.27, 82.4, 87.3, 116.5].forEach(f => this.osc('sawtooth', f).connect(cf));
-            const pulse = this.osc('sine', 5.2), pd = this.gain(0.35), trem = this.gain(0.65); pulse.connect(pd); pd.connect(trem.gain); cf.disconnect(); cf.connect(trem); trem.connect(this.chaseGain);
+            const pulse = this.osc('sine', 5.2), pd = this.gain(0.35), trem = this.gain(0.65); pulse.connect(pd); pd.connect(trem.gain); cf.disconnect(); cf.connect(trem); this.chaseGain.feed = trem;
 
             // An old hand-cranked siren: slow to rise, slow to fall
             this.sirenGain = this.gain(0, this.under);
             const horn = this.filter('bandpass', 760, 0.8), edge = ctx.createWaveShaper(); edge.curve = shape.map(v => Math.tanh(v * 5));
             const sweep = this.osc('sine', 0.11);
             for (const f of [330, 334.5, 247]) { const o = this.osc('sawtooth', f), amt = this.gain(f * 0.42); sweep.connect(amt); amt.connect(o.frequency); o.connect(edge); }
-            edge.connect(horn); horn.connect(this.sirenGain); this.sirenGain.connect(this.underEcho);
+            edge.connect(horn); this.sirenGain.feed = horn; this.sirenGain.connect(this.underEcho);
 
             // Voices that get louder as your mind goes
-            this.madGain = this.gain(0, this.under); this.madPan = ctx.createStereoPanner ? ctx.createStereoPanner() : this.gain(1); this.madPan.connect(this.madGain);
+            this.madGain = this.gain(0, this.under); this.madPan = ctx.createStereoPanner ? ctx.createStereoPanner() : this.gain(1); this.madGain.feed = this.madPan;
         }
         this.wake();
     }
     gain(v, to = null) { const g = this.ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }
     osc(type, f) { const o = this.ctx.createOscillator(); o.type = type; o.frequency.value = f; o.start(); return o; }
     filter(type, f, q = 1) { const n = this.ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; }
-    fade(g, v, t = 0.4) { if (this.ctx && g) { g.toGain = v; g.gain.setTargetAtTime(v, this.ctx.currentTime, t); } }
+    // The siren, the chase and the voices run for ever. While they are silent they are unplugged, so they cost nothing
+    plug(g, v) {
+        if (!g.feed) return;
+        clearTimeout(g.unplug); g.unplug = 0;
+        if (v > 0) { if (!g.fed) { g.fed = true; g.feed.connect(g); } }
+        else if (g.fed) g.unplug = setTimeout(() => { g.fed = false; g.feed.disconnect(g); }, 5000); // after it has died away
+    }
+    fade(g, v, t = 0.4) { if (this.ctx && g) { this.plug(g, v); g.toGain = v; g.gain.setTargetAtTime(v, this.ctx.currentTime, t); } }
     // For things set on every frame: speaks up only when the value has really moved. Sixty orders a second pile up, and Safari slows down under them
     glide(node, param, v, t) {
         const key = param === 'gain' ? 'toGain' : 'to_' + param, was = node[key];
         if (was !== undefined && Math.abs(v - was) <= Math.abs(was) * 0.03 && (v !== 0 || was === 0)) return;
+        if (param === 'gain') this.plug(node, v);
         node[key] = v; node[param].setTargetAtTime(v, this.ctx.currentTime, t);
     }
     setVolume(v) { this.volume = v; store.set('volume', v); if (this.ctx) this.fade(this.out, v, 0.03); }
@@ -522,9 +530,15 @@ class AudioEngine {
         this.whenReady(key, () => {
             if (this.room !== name) return;
             const made = this.bank[key];
-            if (Array.isArray(made[0])) { const all = made[0], SR = this.ctx.sampleRate, b = this.ctx.createBuffer(2, all[0].length, SR); all.forEach((c, k) => b.getChannelData(k).set(c)); made[0] = b; } // an echo must have the rate of the speakers
-            this.wet.normalize = false; this.wet.buffer = made[0];
-            this.echo.gain.setTargetAtTime(ROOM_WET[name], this.ctx.currentTime, 0.1);
+            if (Array.isArray(made[0])) { const all = made[0], SR = this.ctx.sampleRate, b = this.ctx.createBuffer(all.length, all[0].length, SR); all.forEach((c, k) => b.getChannelData(k).set(c)); made[0] = b; } // an echo must have the rate of the speakers
+            const swap = () => { // the old echo dies away first. Cut off in the middle, it clicks
+                if (this.room !== name) return;
+                if (this.wet.buffer !== made[0]) { this.wet.normalize = false; this.wet.buffer = made[0]; }
+                const t = this.ctx.currentTime;
+                this.back.gain.setTargetAtTime(1, t, 0.02); this.echo.gain.setTargetAtTime(ROOM_WET[name], t, 0.1);
+            };
+            if (this.offline || !this.wet.buffer || this.wet.buffer === made[0]) swap();
+            else { this.back.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02); setTimeout(swap, 150); }
         });
     }
 
@@ -564,14 +578,15 @@ class AudioEngine {
         this.fade(g, bed.vol * 0.26, 1.2);
         this.nextOne = rand(4, 9);
         nodes.push(this.play('babble', { out: this.madPan, loop: true }).s);
+        this.bedParts = [f, wf, sg, ba];
         this.ears.frequency.cancelScheduledValues(ctx.currentTime); this.ears.frequency.value = 20000;
     }
     stopBed() {
         if (!this.bed) return;
-        const g = this.bed, old = this.loops;
+        const g = this.bed, old = this.loops, parts = this.bedParts;
         this.fade(g, 0, 0.15); this.fade(this.madGain, 0, 0.1);
         old.forEach(n => n.stop(this.ctx.currentTime + 1));
-        setTimeout(() => g.disconnect(), 1200);
+        setTimeout(() => { g.disconnect(); parts.forEach(n => n.disconnect()); }, 1200);
         this.bed = null;
     }
     setMuted(m) { if (this.ctx) this.fade(this.mute, m ? 0 : 1, 0.06); }
@@ -602,7 +617,7 @@ class AudioEngine {
             this.glide(v.g, 'gain', h.kind === 'silbon' ? 0.4 : h.state === 'chase' ? 1.5 : 0.95, 0.25);
         }
     }
-    dropVoice(h) { const v = this.voices.get(h); this.voices.delete(h); this.fade(v.g, 0, 0.12); v.s.stop(this.ctx.currentTime + 0.8); setTimeout(() => { v.p.disconnect(); v.w.disconnect(); }, 1000); }
+    dropVoice(h) { const v = this.voices.get(h); this.voices.delete(h); this.fade(v.g, 0, 0.12); v.s.stop(this.ctx.currentTime + 0.8); setTimeout(() => { v.f.disconnect(); v.p.disconnect(); v.w.disconnect(); }, 1000); }
 
     // ----- Your own body -----
     body(dt, { tired, scared, hidden, sanity }) {
@@ -749,9 +764,9 @@ class AudioEngine {
     speak(clip) {
         if (!this.ctx || !clip) return;
         this.hushCaught();
-        const s = this.ctx.createBufferSource(), g = this.gain(0.9, this.mute), t = this.ctx.currentTime;
+        const s = this.ctx.createBufferSource(), g = this.gain(0.8, this.mute), t = this.ctx.currentTime;
         s.buffer = clip; s.connect(g); s.start();
-        this.duck.gain.cancelScheduledValues(t); this.duck.gain.setValueAtTime(0.3, t);
+        this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(0.18, t, 0.01); // 0.8 for the voice and 0.18 of 0.95 for the rest stay under 1 together
         this.duck.gain.setTargetAtTime(1, t + clip.duration, 0.4);
         const me = this.voice = { s, g };
         s.onended = () => { if (this.voice === me) this.voice = null; };

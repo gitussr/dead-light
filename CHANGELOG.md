@@ -4,6 +4,13 @@ The newest one is on top. `build.sh` reads its number from here and puts it on t
 
 For every change that goes online, add a new part on top: the last number goes up for a fix, the middle one for something new, the first one for a very big change.
 
+## v1.16.1 (2026-12-30)
+
+- Phones: the sound no longer has to fight for time. The echo is the heaviest part of it, so on a phone it is shorter and the same in both ears; the siren, the chase and the voices are switched off while they are silent; and there is more sound in hand for a slow moment. The metal ring of The Pipes is softer
+- No click when one floor's echo makes way for the next, and the recorded voices cannot push the sound over its limit
+- Phones: the pictures of a floor (writing on the walls, signs, the sky) are thrown away when you leave it or try again. They used to stay, and after a few floors a phone could run out of memory
+- The tag on the game over screen can always be read, also when a phone has no memory left to paint the old card
+
 ## v1.16.0 (2026-12-29)
 
 - A new floor, THE KITCHEN, between The Supermarket and The Hospital: a dining room laid for nobody, a hot line, a wash-up, a dry store, a butcher and a cold room. Find 6 orders. The pans ring if you run under them, and swing when something goes by. The game has eight floors now, and a seventh secret. Floors you had already opened stay open

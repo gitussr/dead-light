@@ -48,7 +48,7 @@ function updateClaws(dt, near) {
         if (!m.going && m.t > 2 && (near > m.at + 2.5 || P.state !== 'up')) m.going = true;
         if (m.going) m.show -= dt / 3.5;
         m.can.style.opacity = Math.max(0, m.show * (calm ? 0.55 : 0.92)).toFixed(2);
-        if (m.show <= 0) { m.can.remove(); c.marks.splice(c.marks.indexOf(m), 1); }
+        if (m.show <= 0) { m.can.remove(); m.can.width = m.can.height = 0; c.marks.splice(c.marks.indexOf(m), 1); }
     }
 }
 function wipeClaws() { ui.claws.replaceChildren(); P.claws = null; }

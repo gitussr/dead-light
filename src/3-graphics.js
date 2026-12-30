@@ -128,10 +128,11 @@ const monsterGlow = new THREE.PointLight(0xff2020, 0, 7);
 scene.add(monsterGlow);
 
 // ---------- Textures and materials ----------
-function canvasTexture(w, h, paint) {
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    paint(c.getContext('2d'), w, h);
+// share: how much of its full size it is really painted at. A phone gets less of the big ones
+function canvasTexture(w, h, paint, share = 1) {
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = w * share; c.height = h * share;
+    if (g) { g.scale(share, share); paint(g, w, h); } // a phone that is out of memory gives no paint. Then it stays blank, and the game goes on
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 4;

@@ -17,7 +17,7 @@
     <meta property="og:image:alt" content="DEAD LIGHT: a hanging light bulb with a screaming face inside it">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="apple-mobile-web-app-title" content="DEAD LIGHT">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb eight haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.16.0", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb eight haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.16.1", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
     <meta name="author" content="Chiranjit Karmakar">
     <meta name="copyright" content="© 2026 Chiranjit Karmakar">
     <meta name="theme-color" content="#150203">
@@ -177,6 +177,7 @@
         /* The end screen's numbers: a morgue tag. The card itself is painted in 7-buttons.js */
         .tag { position: relative; isolation: isolate; width: min(100%, 580px); margin: 6px 0 26px; padding: 16px 26px 20px 58px; text-align: left; color: #2a1710; font-family: 'Special Elite', 'Courier New', monospace; transform-origin: 24px 50%; rotate: -1.3deg; }
         .tag-paper { position: absolute; inset: 0; z-index: -1; filter: drop-shadow(0 12px 16px #000) drop-shadow(0 2px 2px #000); } .tag-paper canvas { width: 100%; height: 100%; display: block; }
+        .tag-paper:not(.drawn) { background: linear-gradient(100deg, #a98c60, #cdb080 30%, #c4a674 70%, #8f7348); clip-path: polygon(30px 0, 100% 0, 100% 100%, 30px 100%, 0 calc(100% - 30px), 0 30px); } /* until it is painted, or if a phone cannot */
         .tag-string { position: absolute; left: -96px; top: calc(50% - 150px); width: 130px; height: 160px; overflow: visible; fill: none; stroke-linecap: round; pointer-events: none; }
         .tag-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 22px; padding: 0 0 7px; border-bottom: 2px solid #3a2015b0; box-shadow: 0 3px 0 -2px #3a2015b0; }
         .tag-name { font: 600 19px/1 Barlow, sans-serif; letter-spacing: 3px; text-transform: uppercase; } .tag-no { font-size: 17px; color: #8a1510; white-space: nowrap; }
@@ -925,7 +926,7 @@
                 <button id="floors-btn" data-page="floors-screen">FLOORS</button>
                 <button data-page="options-screen">OPTIONS</button>
             </div>
-            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.16.0</a></p>
+            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.16.1</a></p>
         </div>
     </div>
 
@@ -1048,7 +1049,7 @@
     <script>
 // The web version comes in parts, so the player sees the loader at once and how far along it is.
 // A download that goes quiet for a while is dropped and asked for again
-const SIZES = {'three.js': 603445, 'game.js': 591050, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
+const SIZES = {'three.js': 603445, 'game.js': 594195, 'fonts/barlow-500.woff2': 22428, 'fonts/barlow-600.woff2': 22984, 'fonts/metal-mania.woff2': 76484, 'fonts/special-elite.woff2': 53296, };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.earlyInstall = e; }); // the browser may offer this before the game is here to listen
 let themeFile = null, caughtFile = null, shoutFile = null; // the title music and the voice clips, which nobody has to wait for
 // Blood creeping along as the game loads. It is a map of how thick the blood lies: thick is nearly black, thin is red,

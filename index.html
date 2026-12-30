@@ -17,7 +17,7 @@
     <meta property="og:image:alt" content="DEAD LIGHT: a hanging light bulb with a screaming face inside it">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="apple-mobile-web-app-title" content="DEAD LIGHT">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb eight haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.16.0", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb eight haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.16.1", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
     <meta name="author" content="Chiranjit Karmakar">
     <meta name="copyright" content="© 2026 Chiranjit Karmakar">
     <meta name="theme-color" content="#150203">
@@ -181,6 +181,7 @@
         /* The end screen's numbers: a morgue tag. The card itself is painted in 7-buttons.js */
         .tag { position: relative; isolation: isolate; width: min(100%, 580px); margin: 6px 0 26px; padding: 16px 26px 20px 58px; text-align: left; color: #2a1710; font-family: 'Special Elite', 'Courier New', monospace; transform-origin: 24px 50%; rotate: -1.3deg; }
         .tag-paper { position: absolute; inset: 0; z-index: -1; filter: drop-shadow(0 12px 16px #000) drop-shadow(0 2px 2px #000); } .tag-paper canvas { width: 100%; height: 100%; display: block; }
+        .tag-paper:not(.drawn) { background: linear-gradient(100deg, #a98c60, #cdb080 30%, #c4a674 70%, #8f7348); clip-path: polygon(30px 0, 100% 0, 100% 100%, 30px 100%, 0 calc(100% - 30px), 0 30px); } /* until it is painted, or if a phone cannot */
         .tag-string { position: absolute; left: -96px; top: calc(50% - 150px); width: 130px; height: 160px; overflow: visible; fill: none; stroke-linecap: round; pointer-events: none; }
         .tag-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 22px; padding: 0 0 7px; border-bottom: 2px solid #3a2015b0; box-shadow: 0 3px 0 -2px #3a2015b0; }
         .tag-name { font: 600 19px/1 Barlow, sans-serif; letter-spacing: 3px; text-transform: uppercase; } .tag-no { font-size: 17px; color: #8a1510; white-space: nowrap; }
@@ -929,7 +930,7 @@
                 <button id="floors-btn" data-page="floors-screen">FLOORS</button>
                 <button data-page="options-screen">OPTIONS</button>
             </div>
-            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.16.0</a></p>
+            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.16.1</a></p>
         </div>
     </div>
 
@@ -1097,7 +1098,7 @@
             set(k, v) { try { localStorage.setItem('deadlight_' + k, String(v)); } catch { /* not saved */ } }
         };
         let calm = store.get('calm', matchMedia('(prefers-reduced-motion: reduce)').matches ? '1' : '0') === '1';
-
+        const SMALL = matchMedia('(pointer: coarse)').matches; // a phone or tablet: less memory, and a slower chip
         // ---------- Sound (almost no sound files: nearly every noise is built from maths) ----------
         // Building them all takes seconds of hard work on a phone. Done where the game runs, that froze the picture and tore the sound,
         // so everything inside synth() is also sent, as text, to workers that do the building beside the game. It may use nothing from
@@ -1397,12 +1398,12 @@
                 metal: { secs: 3.6, dull: 3400, slaps: [0.021, 0.034, 0.055, 0.089], wet: 0.75, ring: [173, 291, 466] }, water: { secs: 4.8, dull: 5200, slaps: [0.03, 0.06, 0.11], wet: 0.8 },
                 shop: { secs: 3, dull: 3000, slaps: [0.05, 0.12], wet: 0.5 }, ward: { secs: 2.4, dull: 3800, slaps: [0.018, 0.036, 0.054], wet: 0.6 }, open: { secs: 1.5, dull: 1300, slaps: [0.21, 0.37], wet: 0.35 }
             };
-            function roomEcho(r) {
-                return [0, 1].map(() => {
+            function roomEcho(r, ears = 2) {
+                return Array.from({ length: ears }, () => {
                     const a = track(r.secs); let y = 0;
                     for (let i = 0; i < a.length; i++) { const t = i / a.length, k = 1 - Math.exp(-PI2 * r.dull * (1 - t * 0.85) / SR); y += k * (noise() - y); a[i] = y * Math.exp(-6.5 * t) * Math.min(1, i / (0.012 * SR)); }
                     for (const s of r.slaps) { const at = Math.floor(s * rand(0.93, 1.07) * SR); for (let i = 0; i < 260 && at + i < a.length; i++) a[at + i] += noise() * 0.8 * Math.exp(-i / 60); }
-                    for (const f of r.ring || []) for (let i = 0; i < a.length; i++) a[i] += Math.sin(i / SR * PI2 * f) * 0.035 * Math.exp(-4 * i / a.length);
+                    for (const f of r.ring || []) for (let i = 0; i < a.length; i++) a[i] += Math.sin(i / SR * PI2 * f) * (r.hum || 0.035) * Math.exp(-4 * i / a.length);
                     if (r.flutter) for (let n = 1; n < 9; n++) { const at = Math.floor(n * r.flutter * rand(0.985, 1.015) * SR), g = 0.75 * Math.pow(0.68, n); for (let i = 0; i < 700 && at + i < a.length; i++) a[at + i] += noise() * g * Math.exp(-i / 160); } // clap in a bare concrete hall: it answers, and answers
                 let e = 0; for (const v of a) e += v * v; const g = 1 / Math.sqrt(e); // every room equally loud
                     for (let i = 0; i < a.length; i++) a[i] *= g;
@@ -1418,7 +1419,7 @@
                 names: Object.keys(BANK),
                 build(name, small) { // a list of channels
                     if (name === 'wind') return windBed();
-                    if (name.startsWith('room_')) { const r = ROOMS[name.slice(5)]; return roomEcho(small ? { ...r, secs: Math.min(2.1, r.secs * 0.62) } : r); } // a long echo is heavy work for a phone, all the time
+                    if (name.startsWith('room_')) { const r = ROOMS[name.slice(5)]; return small ? roomEcho({ ...r, hum: 0.015, secs: Math.min(1.4, r.secs * 0.45) }, 1) : roomEcho(r); } // the echo is by far the heaviest work in the sound, all the time. A phone gets a shorter one, the same in both ears, or it falls behind and crackles
                     const d = BANK[name]();
                     if (!/^idle_|babble|rising/.test(name)) for (let k = 0; k < 400; k++) d[d.length - 1 - k] *= k / 400; // no click at the end
                     return [d];
@@ -1485,7 +1486,7 @@
                     if (!ctx && !Ctx) return;
                     this.offline = Boolean(ctx);
                     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older iPhones */ } // or the silent switch mutes the game
-                    ctx = this.ctx = ctx || new Ctx({ latencyHint: this.small ? 'balanced' : 'interactive' }); // a longer buffer rides out a slow frame without crackling
+                    ctx = this.ctx = ctx || new Ctx({ latencyHint: this.small ? 0.1 : 'interactive' }); // a tenth of a second in hand rides out a slow moment on a phone without crackling. 'balanced' can be as little as a hundredth
                     this.wokenAt = performance.now();
                     // everything -> ears (goes dull after a shock) -> press (holds a crowd of sounds together) -> limiter -> soft ceiling -> volume
                     this.master = this.gain(1);
@@ -1507,34 +1508,42 @@
                     if (this.small) { const low = this.filter('highpass', 65, 0.7); this.out.connect(low); low.connect(ctx.destination); } // a phone speaker cannot play the deepest notes, it only rattles
                     else this.out.connect(ctx.destination);
                     this.under = this.gain(1); this.under.connect(this.master); // ambience, music and breathing: this is what falls silent before a scare
-                    this.echo = this.gain(0.5); this.wet = ctx.createConvolver(); this.echo.connect(this.wet); this.wet.connect(this.master);
+                    this.echo = this.gain(0.5); this.wet = ctx.createConvolver(); if (this.small) { this.wet.channelCount = 1; this.wet.channelCountMode = 'explicit'; } this.back = this.gain(1, this.master); this.echo.connect(this.wet); this.wet.connect(this.back);
                     this.underEcho = this.gain(1, this.echo); // the echo of the quiet things, so it can fall silent with them
 
                     this.chaseGain = this.gain(0, this.under);
                     const cf = this.filter('lowpass', 900); cf.connect(this.chaseGain);
                     [55, 58.27, 82.4, 87.3, 116.5].forEach(f => this.osc('sawtooth', f).connect(cf));
-                    const pulse = this.osc('sine', 5.2), pd = this.gain(0.35), trem = this.gain(0.65); pulse.connect(pd); pd.connect(trem.gain); cf.disconnect(); cf.connect(trem); trem.connect(this.chaseGain);
+                    const pulse = this.osc('sine', 5.2), pd = this.gain(0.35), trem = this.gain(0.65); pulse.connect(pd); pd.connect(trem.gain); cf.disconnect(); cf.connect(trem); this.chaseGain.feed = trem;
 
                     // An old hand-cranked siren: slow to rise, slow to fall
                     this.sirenGain = this.gain(0, this.under);
                     const horn = this.filter('bandpass', 760, 0.8), edge = ctx.createWaveShaper(); edge.curve = shape.map(v => Math.tanh(v * 5));
                     const sweep = this.osc('sine', 0.11);
                     for (const f of [330, 334.5, 247]) { const o = this.osc('sawtooth', f), amt = this.gain(f * 0.42); sweep.connect(amt); amt.connect(o.frequency); o.connect(edge); }
-                    edge.connect(horn); horn.connect(this.sirenGain); this.sirenGain.connect(this.underEcho);
+                    edge.connect(horn); this.sirenGain.feed = horn; this.sirenGain.connect(this.underEcho);
 
                     // Voices that get louder as your mind goes
-                    this.madGain = this.gain(0, this.under); this.madPan = ctx.createStereoPanner ? ctx.createStereoPanner() : this.gain(1); this.madPan.connect(this.madGain);
+                    this.madGain = this.gain(0, this.under); this.madPan = ctx.createStereoPanner ? ctx.createStereoPanner() : this.gain(1); this.madGain.feed = this.madPan;
                 }
                 this.wake();
             }
             gain(v, to = null) { const g = this.ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }
             osc(type, f) { const o = this.ctx.createOscillator(); o.type = type; o.frequency.value = f; o.start(); return o; }
             filter(type, f, q = 1) { const n = this.ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; }
-            fade(g, v, t = 0.4) { if (this.ctx && g) { g.toGain = v; g.gain.setTargetAtTime(v, this.ctx.currentTime, t); } }
+            // The siren, the chase and the voices run for ever. While they are silent they are unplugged, so they cost nothing
+            plug(g, v) {
+                if (!g.feed) return;
+                clearTimeout(g.unplug); g.unplug = 0;
+                if (v > 0) { if (!g.fed) { g.fed = true; g.feed.connect(g); } }
+                else if (g.fed) g.unplug = setTimeout(() => { g.fed = false; g.feed.disconnect(g); }, 5000); // after it has died away
+            }
+            fade(g, v, t = 0.4) { if (this.ctx && g) { this.plug(g, v); g.toGain = v; g.gain.setTargetAtTime(v, this.ctx.currentTime, t); } }
             // For things set on every frame: speaks up only when the value has really moved. Sixty orders a second pile up, and Safari slows down under them
             glide(node, param, v, t) {
                 const key = param === 'gain' ? 'toGain' : 'to_' + param, was = node[key];
                 if (was !== undefined && Math.abs(v - was) <= Math.abs(was) * 0.03 && (v !== 0 || was === 0)) return;
+                if (param === 'gain') this.plug(node, v);
                 node[key] = v; node[param].setTargetAtTime(v, this.ctx.currentTime, t);
             }
             setVolume(v) { this.volume = v; store.set('volume', v); if (this.ctx) this.fade(this.out, v, 0.03); }
@@ -1622,9 +1631,15 @@
                 this.whenReady(key, () => {
                     if (this.room !== name) return;
                     const made = this.bank[key];
-                    if (Array.isArray(made[0])) { const all = made[0], SR = this.ctx.sampleRate, b = this.ctx.createBuffer(2, all[0].length, SR); all.forEach((c, k) => b.getChannelData(k).set(c)); made[0] = b; } // an echo must have the rate of the speakers
-                    this.wet.normalize = false; this.wet.buffer = made[0];
-                    this.echo.gain.setTargetAtTime(ROOM_WET[name], this.ctx.currentTime, 0.1);
+                    if (Array.isArray(made[0])) { const all = made[0], SR = this.ctx.sampleRate, b = this.ctx.createBuffer(all.length, all[0].length, SR); all.forEach((c, k) => b.getChannelData(k).set(c)); made[0] = b; } // an echo must have the rate of the speakers
+                    const swap = () => { // the old echo dies away first. Cut off in the middle, it clicks
+                        if (this.room !== name) return;
+                        if (this.wet.buffer !== made[0]) { this.wet.normalize = false; this.wet.buffer = made[0]; }
+                        const t = this.ctx.currentTime;
+                        this.back.gain.setTargetAtTime(1, t, 0.02); this.echo.gain.setTargetAtTime(ROOM_WET[name], t, 0.1);
+                    };
+                    if (this.offline || !this.wet.buffer || this.wet.buffer === made[0]) swap();
+                    else { this.back.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02); setTimeout(swap, 150); }
                 });
             }
 
@@ -1664,14 +1679,15 @@
                 this.fade(g, bed.vol * 0.26, 1.2);
                 this.nextOne = rand(4, 9);
                 nodes.push(this.play('babble', { out: this.madPan, loop: true }).s);
+                this.bedParts = [f, wf, sg, ba];
                 this.ears.frequency.cancelScheduledValues(ctx.currentTime); this.ears.frequency.value = 20000;
             }
             stopBed() {
                 if (!this.bed) return;
-                const g = this.bed, old = this.loops;
+                const g = this.bed, old = this.loops, parts = this.bedParts;
                 this.fade(g, 0, 0.15); this.fade(this.madGain, 0, 0.1);
                 old.forEach(n => n.stop(this.ctx.currentTime + 1));
-                setTimeout(() => g.disconnect(), 1200);
+                setTimeout(() => { g.disconnect(); parts.forEach(n => n.disconnect()); }, 1200);
                 this.bed = null;
             }
             setMuted(m) { if (this.ctx) this.fade(this.mute, m ? 0 : 1, 0.06); }
@@ -1702,7 +1718,7 @@
                     this.glide(v.g, 'gain', h.kind === 'silbon' ? 0.4 : h.state === 'chase' ? 1.5 : 0.95, 0.25);
                 }
             }
-            dropVoice(h) { const v = this.voices.get(h); this.voices.delete(h); this.fade(v.g, 0, 0.12); v.s.stop(this.ctx.currentTime + 0.8); setTimeout(() => { v.p.disconnect(); v.w.disconnect(); }, 1000); }
+            dropVoice(h) { const v = this.voices.get(h); this.voices.delete(h); this.fade(v.g, 0, 0.12); v.s.stop(this.ctx.currentTime + 0.8); setTimeout(() => { v.f.disconnect(); v.p.disconnect(); v.w.disconnect(); }, 1000); }
 
             // ----- Your own body -----
             body(dt, { tired, scared, hidden, sanity }) {
@@ -1849,9 +1865,9 @@
             speak(clip) {
                 if (!this.ctx || !clip) return;
                 this.hushCaught();
-                const s = this.ctx.createBufferSource(), g = this.gain(0.9, this.mute), t = this.ctx.currentTime;
+                const s = this.ctx.createBufferSource(), g = this.gain(0.8, this.mute), t = this.ctx.currentTime;
                 s.buffer = clip; s.connect(g); s.start();
-                this.duck.gain.cancelScheduledValues(t); this.duck.gain.setValueAtTime(0.3, t);
+                this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(0.18, t, 0.01); // 0.8 for the voice and 0.18 of 0.95 for the rest stay under 1 together
                 this.duck.gain.setTargetAtTime(1, t + clip.duration, 0.4);
                 const me = this.voice = { s, g };
                 s.onended = () => { if (this.voice === me) this.voice = null; };
@@ -2061,10 +2077,11 @@
         scene.add(monsterGlow);
 
         // ---------- Textures and materials ----------
-        function canvasTexture(w, h, paint) {
-            const c = document.createElement('canvas');
-            c.width = w; c.height = h;
-            paint(c.getContext('2d'), w, h);
+        // share: how much of its full size it is really painted at. A phone gets less of the big ones
+        function canvasTexture(w, h, paint, share = 1) {
+            const c = document.createElement('canvas'), g = c.getContext('2d');
+            c.width = w * share; c.height = h * share;
+            if (g) { g.scale(share, share); paint(g, w, h); } // a phone that is out of memory gives no paint. Then it stays blank, and the game goes on
             const t = new THREE.CanvasTexture(c);
             t.wrapS = t.wrapT = THREE.RepeatWrapping;
             t.anisotropy = 4;
@@ -3776,13 +3793,13 @@
             const m = prop(w, x - 1.5, z - 1.35); m.box(0, 0.45, 0, 0.6, 0.9, 0.5, RAW.enamel); m.box(0, 0.7, 0.255, 0.44, 0.24, 0.02, MAT.dark); for (const k of [-0.12, 0.12]) m.geo(new THREE.TorusGeometry(0.075, 0.008, 6, 20).translate(k, 0.7, 0.27), MAT.steel);
             for (let i = 0; i < 6; i++) m.geo(new THREE.CylinderGeometry(i % 2 ? 0.13 : 0.17, i % 2 ? 0.17 : 0.13, 0.05, 16).translate(0, 0.93 + i * 0.05, 0), RAW.bag); m.solid(0, 0, 0.6, 0.5); w.merge(tubeOf([[x - 1.5, 1.2, z - 1.35], [x - 1.4, 1.5, z - 0.9], [x - 1.05, 1.17, mid - 0.08]], 0.014, 24, 7), MAT.dark);
             // His drawing of it
-            const board = new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(768, 512, (g, W, H) => {
+            const board = new THREE.MeshStandardMaterial({ roughness: 0.95, map: w.own(canvasTexture(768, 512, (g, W, H) => {
                 g.fillStyle = '#1d2723'; g.fillRect(0, 0, W, H); for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(150,160,150,0.035)'; g.fillRect(rand(0, W), rand(0, H), rand(60, 300), rand(10, 60)); }
                 g.strokeStyle = g.fillStyle = 'rgba(206,208,192,0.85)'; g.lineWidth = 4; g.lineCap = 'round'; const line = (...q) => { g.beginPath(); q.forEach(([u, v], i) => i ? g.lineTo(u + rand(-3, 3), v + rand(-3, 3)) : g.moveTo(u, v)); g.stroke(); };
                 g.beginPath(); g.arc(560, 120, 26, 0, 7); g.stroke(); line([560, 146], [560, 330]); line([560, 170], [610, 250]); line([560, 330], [535, 440]); line([560, 330], [590, 440]); g.beginPath(); g.ellipse(556, 250, 46, 58, 0, 0, 7); g.stroke();
                 g.beginPath(); g.arc(548, 250, 24, 0, 7); g.stroke(); line([524, 250], [330, 262]); line([470, 254], [450, 330]); line([330, 262], [215, 240]); line([330, 262], [212, 292]); line([420, 90], [520, 205]); line([500, 200], [520, 205], [518, 184]);
                 g.font = 'bold 30px "Courier New", monospace'; ['DAY 1  SOWN', 'DAY 3  1 HART OR 2?', 'DAY 6  THEY SHARE A PULS', 'DAY 9  STIL BREETHING'].forEach((t, i) => g.fillText(t, 26, 52 + i * 42)); g.font = 'bold 46px "Courier New", monospace'; g.save(); g.translate(230, 460); g.scale(-1, 1); g.fillText('NEXT: 3', -190, 0); g.restore(); stains(g, W, 5, 'rgba(80,6,4,0.7)');
-            }) });
+            })) });;
             const e = prop(w, x - 2.2, -21.5); e.geo(new THREE.PlaneGeometry(1.8, 1.2).translate(0, 1.55, 0.04), board); e.box(0, 1.55, 0, 1.9, 1.3, 0.05, MAT.crate); for (const k of [-0.8, 0.8]) e.rod([k, 0, 0], [k, 0.95, 0], 0.025, MAT.crate); e.solid(0, 0, 1.9, 0.3);
         }
         function gurney(w, x, z, yaw, covered) {
@@ -4949,12 +4966,12 @@
         // It is on one floor or another, never twice in a game. The world outside stands still while you are in it
         const HUSH = { size: 7, high: 4.4, away: 420, locked: 120, comes: 100 };
         let hushed = null, quietDone = false;
-        function quietSign(paint, w, h) { return new THREE.MeshStandardMaterial({ map: canvasTexture(w, h, paint), roughness: 0.7 }); }
+        function quietSign(room, paint, w, h) { return new THREE.MeshStandardMaterial({ map: room.own(canvasTexture(w, h, paint)), roughness: 0.7 }); }
         function layQuiet(w, start) {
             const f = w.takeFace(farFrom(start, 9)); if (!f) return;
             const B = (x, y, z) => new THREE.BoxGeometry(x, y, z), g = w.onFace(f, 0.05);
             w.piece(g, B(1.5, 2.45, 0.1), MAT.dark, 0, 1.22, 0); w.piece(g, B(1.16, 2.2, 0.1), MAT.steel, 0, 1.1, 0.05); w.piece(g, B(0.05, 0.5, 0.07), MAT.dark, 0.44, 1.1, 0.13);
-            w.piece(g, new THREE.PlaneGeometry(0.8, 0.3), quietSign((c, W, H) => { c.fillStyle = '#c9c2ae'; c.fillRect(0, 0, W, H); c.fillStyle = '#1a1512'; c.textAlign = 'center'; c.font = 'bold 74px Arial, sans-serif'; c.fillText('QUIET ROOM', W / 2, 92, W - 40); c.font = '34px Arial, sans-serif'; c.fillText('NO SOUND LEAVES. NO SOUND ENTERS', W / 2, 150, W - 40); grime(c, W, H, 2500); }, 512, 192), 0, 1.72, 0.106);
+            w.piece(g, new THREE.PlaneGeometry(0.8, 0.3), quietSign(w, (c, W, H) => { c.fillStyle = '#c9c2ae'; c.fillRect(0, 0, W, H); c.fillStyle = '#1a1512'; c.textAlign = 'center'; c.font = 'bold 74px Arial, sans-serif'; c.fillText('QUIET ROOM', W / 2, 92, W - 40); c.font = '34px Arial, sans-serif'; c.fillText('NO SOUND LEAVES. NO SOUND ENTERS', W / 2, 150, W - 40); grime(c, W, H, 2500); }, 512, 192), 0, 1.72, 0.106);
             const cx = f.x + HUSH.away, cz = f.z + HUSH.away, S = HUSH.size / 2, H = HUSH.high, foam = MAT.foam = MAT.foam || new THREE.MeshStandardMaterial({ color: 0x3b3d42, roughness: 1 });
             // Foam wedges, a quarter turn from one to the next, on the walls and overhead
             const wedge = (turn, place) => { const p = new THREE.ConeGeometry(0.35, 0.42, 4, 1, true).rotateY(Math.PI / 4).scale(1, 1, 0.42); const all = [-0.165, 0.165].map(o => p.clone().translate(0, 0.21, o)); for (const q of all) { if (turn) q.rotateY(Math.PI / 2); w.merge(place(q), foam); } };
@@ -4968,7 +4985,7 @@
             w.merge(new THREE.PlaneGeometry(HUSH.size, HUSH.size).rotateX(-Math.PI / 2).translate(cx, 0, cz), foam); w.merge(new THREE.PlaneGeometry(HUSH.size, HUSH.size).rotateX(Math.PI / 2).translate(cx, H, cz), foam);
             // The door, from the inside. Others have waited here
             const inside = new THREE.Group(); inside.position.set(cx, 0, cz - S + 0.06); w.add(inside); w.piece(inside, B(1.5, 2.5, 0.1), MAT.dark, 0, 1.25, 0);
-            w.piece(inside, new THREE.PlaneGeometry(1.2, 2.2), quietSign((c, W, Hh) => {
+            w.piece(inside, new THREE.PlaneGeometry(1.2, 2.2), quietSign(w, (c, W, Hh) => {
                 c.fillStyle = '#6d7068'; c.fillRect(0, 0, W, Hh); grime(c, W, Hh, 9000); c.lineCap = 'round';
                 const mark = (x, y, X, Y, ink, wide) => { c.strokeStyle = ink; c.lineWidth = wide; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + X) / 2 + rand(-6, 6), (y + Y) / 2 + rand(-6, 6), X, Y); c.stroke(); };
                 for (let k = 0; k < 9; k++) { const x = 60 + k % 3 * 140 + rand(-9, 9), y = 60 + Math.floor(k / 3) * 74; for (let i = 0; i < 4; i++) mark(x + i * 17, y, x + i * 17 + rand(-4, 4), y + 48, '#d8d4c4', 3); mark(x - 12, y + 42, x + 66, y + 6, '#d8d4c4', 3); }
@@ -5517,6 +5534,7 @@
                 this.mirrors = [];
                 this.leaks = []; this.puddles = []; this.rats = []; this.moles = [];
                 this.rot = []; this.swings = []; this.bodies = [];
+                this.owned = []; // pictures made for this floor only, thrown away with it
             }
 
             // Static geometry is merged into one mesh per material. A crowded floor sets "chunk", in metres: then it is one mesh per material
@@ -5554,6 +5572,7 @@
                 this.fixtures.push({ x, y, z, color: new THREE.Color(color), power, range, mode, size, seed: Math.random() * 100, level: 0, out: 0 });
             }
             add(mesh) { this.group.add(mesh); return mesh; }
+            own(tex) { this.owned.push(tex); return tex; }
             web(hub, a, b) { // one triangle of cobweb, spun from the hub out to a and b
                 const g = new THREE.BufferGeometry();
                 g.setAttribute('position', new THREE.Float32BufferAttribute([...hub, ...a, ...b], 3));
@@ -5623,7 +5642,10 @@
             dispose() {
                 drops.forEach(m => { m.visible = false; });
                 scene.remove(this.group);
-                this.group.traverse(o => { if (o.geometry && !o.isSkinnedMesh && o.type !== 'Bone') o.geometry.dispose(); });
+                this.group.traverse(o => { if (o.geometry && !o.isSkinnedMesh && o.type !== 'Bone') o.geometry.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose?.(); if (o.isInstancedMesh) o.dispose?.(); });
+                // Nothing lets go of a picture by itself. A phone ran out of memory after a few floors
+                for (const t of this.owned) { t.dispose(); t.image.width = t.image.height = 0; }
+                this.owned = [];
             }
 
             blocked(x, z, r) {
@@ -5793,7 +5815,7 @@
             }
             // Something behind the walls: sky, moon and skyline
             sky(red) {
-                const dome = this.add(new THREE.Mesh(new THREE.SphereGeometry(118, 32, 20), new THREE.MeshBasicMaterial({ map: skyTexture(red), side: THREE.BackSide, fog: false, depthWrite: false })));
+                const dome = this.add(new THREE.Mesh(new THREE.SphereGeometry(118, 32, 20), new THREE.MeshBasicMaterial({ map: this.own(skyTexture()), side: THREE.BackSide, fog: false, depthWrite: false })));
                 dome.renderOrder = -2;
                 const moon = this.moon = this.add(new THREE.Mesh(new THREE.CircleGeometry(13, 48), new THREE.MeshBasicMaterial({ map: MOON_TEX, fog: false, transparent: true, depthWrite: false })));
                 moon.position.set(-34, 46, -88); moon.lookAt(0, 0, 0); moon.renderOrder = -1;
@@ -5810,7 +5832,7 @@
             scrawl(f, text, inks = ['96,6,6', '70,4,4', '112,12,8'], nails = false) {
                 const words = text.split(' '), lines = ['']; // two lines if it is long
                 for (const word of words) { if (lines[lines.length - 1] && (lines[lines.length - 1] + ' ' + word).length > 15) lines.push(word); else lines[lines.length - 1] += (lines[lines.length - 1] ? ' ' : '') + word; }
-                const H = 70 + lines.length * 180, turns = 'SNREZKJLCPBDFG23457?', tex = canvasTexture(1024, H, g => {
+                const H = 70 + lines.length * 180, turns = 'SNREZKJLCPBDFG23457?', tex = this.own(canvasTexture(1024, H, g => {
                     g.textAlign = 'center'; g.textBaseline = 'middle';
                     lines.forEach((line, r) => {
                         const gap = Math.min(78, 930 / line.length); let due = 2; // the third letter that can be turned is, if none was before it
@@ -5825,7 +5847,7 @@
                         });
                     });
                     if (nails) for (let r = 0; r < 2; r++) { const x = r ? rand(760, 880) : rand(60, 170), y = rand(20, 60); for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(x + k * 26, y + rand(0, 26)); g.quadraticCurveTo(x + k * 26 - 26, y + 90, x + k * 26 - rand(30, 60), H - rand(20, 70)); g.strokeStyle = 'rgba(8,2,2,0.9)'; g.lineWidth = rand(3, 7); g.lineCap = 'round'; g.stroke(); } } // that was not a finger
-                });
+                }, SMALL ? 0.5 : 1));
                 const g = this.onFace(f, 0.015), m = this.piece(g, new THREE.PlaneGeometry(2.9, 2.9 * H / 1024), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.4, depthWrite: false, emissive: 0x160101 }), 0, 1.7, 0);
                 m.castShadow = false;
             }
@@ -5846,7 +5868,7 @@
                 this.usables.push({ x: f.x, z: f.z, hold: 0, text: () => this.door.open ? null : `LOCKED — ${this.def.needText}`, use: () => { audio.bang(f.x, f.z, 0.4); makeNoise(f.x, f.z, 14); } });
             }
             shopSign(x, y, z, text, size = 2.6, turn = 0) {
-                const tex = canvasTexture(512, 112, g => { g.fillStyle = '#5c0d0d'; g.fillRect(0, 0, 512, 112); g.font = 'bold 72px Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#f0e6d0'; g.fillText(text, 256, 82, 480); grime(g, 512, 112, 2500); });
+                const tex = this.own(canvasTexture(512, 112, g => { g.fillStyle = '#5c0d0d'; g.fillRect(0, 0, 512, 112); g.font = 'bold 72px Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#f0e6d0'; g.fillText(text, 256, 82, 480); grime(g, 512, 112, 2500); }));
                 const m = this.add(new THREE.Mesh(new THREE.PlaneGeometry(size, size * 0.22), new THREE.MeshBasicMaterial({ map: tex, color: 0x9a9a9a, side: THREE.DoubleSide })));
                 m.position.set(x, y, z); m.rotation.y = turn;
             }
@@ -5934,7 +5956,7 @@
                 g.fillStyle = '#040303'; // dead towers and pylons
                 for (let x = 0; x < w;) { const bw = rand(14, 60), bh = rand(20, 150); g.fillRect(x, h * 0.5 - bh, bw, h); if (Math.random() < 0.3) g.fillRect(x + bw / 2, h * 0.5 - bh - rand(15, 50), 2, 60); x += bw * rand(0.8, 1.4); }
                 g.fillRect(0, h * 0.49, w, h);
-            });
+            }, SMALL ? 0.5 : 1);
         }
 
         // ---------- Level builders ----------
@@ -8059,9 +8081,17 @@
         for (const part of [...$('go-stats').children].slice(0, 2).reverse()) $('card-tag').prepend(part.cloneNode(true)); // the note before a floor is the same card on the same string
         for (const tag of [$('go-stats'), $('card-tag')]) {
             let size = '';
-            new ResizeObserver(() => {
-                const w = tag.offsetWidth, h = tag.offsetHeight; if (!w || size === w + 'x' + h) return;
-                size = w + 'x' + h; tag.querySelector('.tag-paper').replaceChildren(tagPaper(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(330000 / (w * h))), Math.floor(Math.random() * 50)));
+            const blank = can => { try { return !can.getContext('2d').getImageData(can.width >> 1, can.height >> 1, 1, 1).data[3]; } catch { return true; } }; // some phones paint nothing, or wipe it later, and say nothing
+            new ResizeObserver(() => { // also runs every time the tag is shown
+                const w = tag.offsetWidth, h = tag.offsetHeight; if (!w || size === w + 'x' + h && !blank(tag.querySelector('.tag-paper canvas'))) return;
+                size = '';
+                const paper = tag.querySelector('.tag-paper'), old = paper.firstChild;
+                try {
+                    const card = tagPaper(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(330000 / (w * h))), Math.floor(Math.random() * 50));
+                    if (blank(card)) throw new Error('blank');
+                    paper.replaceChildren(card); paper.classList.add('drawn'); size = w + 'x' + h;
+                } catch { paper.replaceChildren(); paper.classList.remove('drawn'); } // no memory for it: the plain card of the style sheet, so the words can still be read
+                if (old) old.width = old.height = 0;
             }).observe(tag);
         }
 
@@ -8154,7 +8184,7 @@
                 if (!m.going && m.t > 2 && (near > m.at + 2.5 || P.state !== 'up')) m.going = true;
                 if (m.going) m.show -= dt / 3.5;
                 m.can.style.opacity = Math.max(0, m.show * (calm ? 0.55 : 0.92)).toFixed(2);
-                if (m.show <= 0) { m.can.remove(); c.marks.splice(c.marks.indexOf(m), 1); }
+                if (m.show <= 0) { m.can.remove(); m.can.width = m.can.height = 0; c.marks.splice(c.marks.indexOf(m), 1); }
             }
         }
         function wipeClaws() { ui.claws.replaceChildren(); P.claws = null; }

@@ -219,13 +219,13 @@ function experiment(w, x, z) {
     const m = prop(w, x - 1.5, z - 1.35); m.box(0, 0.45, 0, 0.6, 0.9, 0.5, RAW.enamel); m.box(0, 0.7, 0.255, 0.44, 0.24, 0.02, MAT.dark); for (const k of [-0.12, 0.12]) m.geo(new THREE.TorusGeometry(0.075, 0.008, 6, 20).translate(k, 0.7, 0.27), MAT.steel);
     for (let i = 0; i < 6; i++) m.geo(new THREE.CylinderGeometry(i % 2 ? 0.13 : 0.17, i % 2 ? 0.17 : 0.13, 0.05, 16).translate(0, 0.93 + i * 0.05, 0), RAW.bag); m.solid(0, 0, 0.6, 0.5); w.merge(tubeOf([[x - 1.5, 1.2, z - 1.35], [x - 1.4, 1.5, z - 0.9], [x - 1.05, 1.17, mid - 0.08]], 0.014, 24, 7), MAT.dark);
     // His drawing of it
-    const board = new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTexture(768, 512, (g, W, H) => {
+    const board = new THREE.MeshStandardMaterial({ roughness: 0.95, map: w.own(canvasTexture(768, 512, (g, W, H) => {
         g.fillStyle = '#1d2723'; g.fillRect(0, 0, W, H); for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(150,160,150,0.035)'; g.fillRect(rand(0, W), rand(0, H), rand(60, 300), rand(10, 60)); }
         g.strokeStyle = g.fillStyle = 'rgba(206,208,192,0.85)'; g.lineWidth = 4; g.lineCap = 'round'; const line = (...q) => { g.beginPath(); q.forEach(([u, v], i) => i ? g.lineTo(u + rand(-3, 3), v + rand(-3, 3)) : g.moveTo(u, v)); g.stroke(); };
         g.beginPath(); g.arc(560, 120, 26, 0, 7); g.stroke(); line([560, 146], [560, 330]); line([560, 170], [610, 250]); line([560, 330], [535, 440]); line([560, 330], [590, 440]); g.beginPath(); g.ellipse(556, 250, 46, 58, 0, 0, 7); g.stroke();
         g.beginPath(); g.arc(548, 250, 24, 0, 7); g.stroke(); line([524, 250], [330, 262]); line([470, 254], [450, 330]); line([330, 262], [215, 240]); line([330, 262], [212, 292]); line([420, 90], [520, 205]); line([500, 200], [520, 205], [518, 184]);
         g.font = 'bold 30px "Courier New", monospace'; ['DAY 1  SOWN', 'DAY 3  1 HART OR 2?', 'DAY 6  THEY SHARE A PULS', 'DAY 9  STIL BREETHING'].forEach((t, i) => g.fillText(t, 26, 52 + i * 42)); g.font = 'bold 46px "Courier New", monospace'; g.save(); g.translate(230, 460); g.scale(-1, 1); g.fillText('NEXT: 3', -190, 0); g.restore(); stains(g, W, 5, 'rgba(80,6,4,0.7)');
-    }) });
+    })) });;
     const e = prop(w, x - 2.2, -21.5); e.geo(new THREE.PlaneGeometry(1.8, 1.2).translate(0, 1.55, 0.04), board); e.box(0, 1.55, 0, 1.9, 1.3, 0.05, MAT.crate); for (const k of [-0.8, 0.8]) e.rod([k, 0, 0], [k, 0.95, 0], 0.025, MAT.crate); e.solid(0, 0, 1.9, 0.3);
 }
 function gurney(w, x, z, yaw, covered) {

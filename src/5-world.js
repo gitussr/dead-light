@@ -16,6 +16,7 @@ class World {
         this.mirrors = [];
         this.leaks = []; this.puddles = []; this.rats = []; this.moles = [];
         this.rot = []; this.swings = []; this.bodies = [];
+        this.owned = []; // pictures made for this floor only, thrown away with it
     }
 
     // Static geometry is merged into one mesh per material. A crowded floor sets "chunk", in metres: then it is one mesh per material
@@ -53,6 +54,7 @@ class World {
         this.fixtures.push({ x, y, z, color: new THREE.Color(color), power, range, mode, size, seed: Math.random() * 100, level: 0, out: 0 });
     }
     add(mesh) { this.group.add(mesh); return mesh; }
+    own(tex) { this.owned.push(tex); return tex; }
     web(hub, a, b) { // one triangle of cobweb, spun from the hub out to a and b
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute([...hub, ...a, ...b], 3));
@@ -122,7 +124,10 @@ class World {
     dispose() {
         drops.forEach(m => { m.visible = false; });
         scene.remove(this.group);
-        this.group.traverse(o => { if (o.geometry && !o.isSkinnedMesh && o.type !== 'Bone') o.geometry.dispose(); });
+        this.group.traverse(o => { if (o.geometry && !o.isSkinnedMesh && o.type !== 'Bone') o.geometry.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose?.(); if (o.isInstancedMesh) o.dispose?.(); });
+        // Nothing lets go of a picture by itself. A phone ran out of memory after a few floors
+        for (const t of this.owned) { t.dispose(); t.image.width = t.image.height = 0; }
+        this.owned = [];
     }
 
     blocked(x, z, r) {
@@ -292,7 +297,7 @@ class World {
     }
     // Something behind the walls: sky, moon and skyline
     sky(red) {
-        const dome = this.add(new THREE.Mesh(new THREE.SphereGeometry(118, 32, 20), new THREE.MeshBasicMaterial({ map: skyTexture(red), side: THREE.BackSide, fog: false, depthWrite: false })));
+        const dome = this.add(new THREE.Mesh(new THREE.SphereGeometry(118, 32, 20), new THREE.MeshBasicMaterial({ map: this.own(skyTexture()), side: THREE.BackSide, fog: false, depthWrite: false })));
         dome.renderOrder = -2;
         const moon = this.moon = this.add(new THREE.Mesh(new THREE.CircleGeometry(13, 48), new THREE.MeshBasicMaterial({ map: MOON_TEX, fog: false, transparent: true, depthWrite: false })));
         moon.position.set(-34, 46, -88); moon.lookAt(0, 0, 0); moon.renderOrder = -1;
@@ -309,7 +314,7 @@ class World {
     scrawl(f, text, inks = ['96,6,6', '70,4,4', '112,12,8'], nails = false) {
         const words = text.split(' '), lines = ['']; // two lines if it is long
         for (const word of words) { if (lines[lines.length - 1] && (lines[lines.length - 1] + ' ' + word).length > 15) lines.push(word); else lines[lines.length - 1] += (lines[lines.length - 1] ? ' ' : '') + word; }
-        const H = 70 + lines.length * 180, turns = 'SNREZKJLCPBDFG23457?', tex = canvasTexture(1024, H, g => {
+        const H = 70 + lines.length * 180, turns = 'SNREZKJLCPBDFG23457?', tex = this.own(canvasTexture(1024, H, g => {
             g.textAlign = 'center'; g.textBaseline = 'middle';
             lines.forEach((line, r) => {
                 const gap = Math.min(78, 930 / line.length); let due = 2; // the third letter that can be turned is, if none was before it
@@ -324,7 +329,7 @@ class World {
                 });
             });
             if (nails) for (let r = 0; r < 2; r++) { const x = r ? rand(760, 880) : rand(60, 170), y = rand(20, 60); for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(x + k * 26, y + rand(0, 26)); g.quadraticCurveTo(x + k * 26 - 26, y + 90, x + k * 26 - rand(30, 60), H - rand(20, 70)); g.strokeStyle = 'rgba(8,2,2,0.9)'; g.lineWidth = rand(3, 7); g.lineCap = 'round'; g.stroke(); } } // that was not a finger
-        });
+        }, SMALL ? 0.5 : 1));
         const g = this.onFace(f, 0.015), m = this.piece(g, new THREE.PlaneGeometry(2.9, 2.9 * H / 1024), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.4, depthWrite: false, emissive: 0x160101 }), 0, 1.7, 0);
         m.castShadow = false;
     }
@@ -345,7 +350,7 @@ class World {
         this.usables.push({ x: f.x, z: f.z, hold: 0, text: () => this.door.open ? null : `LOCKED — ${this.def.needText}`, use: () => { audio.bang(f.x, f.z, 0.4); makeNoise(f.x, f.z, 14); } });
     }
     shopSign(x, y, z, text, size = 2.6, turn = 0) {
-        const tex = canvasTexture(512, 112, g => { g.fillStyle = '#5c0d0d'; g.fillRect(0, 0, 512, 112); g.font = 'bold 72px Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#f0e6d0'; g.fillText(text, 256, 82, 480); grime(g, 512, 112, 2500); });
+        const tex = this.own(canvasTexture(512, 112, g => { g.fillStyle = '#5c0d0d'; g.fillRect(0, 0, 512, 112); g.font = 'bold 72px Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#f0e6d0'; g.fillText(text, 256, 82, 480); grime(g, 512, 112, 2500); }));
         const m = this.add(new THREE.Mesh(new THREE.PlaneGeometry(size, size * 0.22), new THREE.MeshBasicMaterial({ map: tex, color: 0x9a9a9a, side: THREE.DoubleSide })));
         m.position.set(x, y, z); m.rotation.y = turn;
     }
@@ -433,7 +438,7 @@ function skyTexture() {
         g.fillStyle = '#040303'; // dead towers and pylons
         for (let x = 0; x < w;) { const bw = rand(14, 60), bh = rand(20, 150); g.fillRect(x, h * 0.5 - bh, bw, h); if (Math.random() < 0.3) g.fillRect(x + bw / 2, h * 0.5 - bh - rand(15, 50), 2, 60); x += bw * rand(0.8, 1.4); }
         g.fillRect(0, h * 0.49, w, h);
-    });
+    }, SMALL ? 0.5 : 1);
 }
 
 // ---------- Level builders ----------

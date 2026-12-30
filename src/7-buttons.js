@@ -161,9 +161,17 @@ function tagPaper(w, h, q, seed) {
 for (const part of [...$('go-stats').children].slice(0, 2).reverse()) $('card-tag').prepend(part.cloneNode(true)); // the note before a floor is the same card on the same string
 for (const tag of [$('go-stats'), $('card-tag')]) {
     let size = '';
-    new ResizeObserver(() => {
-        const w = tag.offsetWidth, h = tag.offsetHeight; if (!w || size === w + 'x' + h) return;
-        size = w + 'x' + h; tag.querySelector('.tag-paper').replaceChildren(tagPaper(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(330000 / (w * h))), Math.floor(Math.random() * 50)));
+    const blank = can => { try { return !can.getContext('2d').getImageData(can.width >> 1, can.height >> 1, 1, 1).data[3]; } catch { return true; } }; // some phones paint nothing, or wipe it later, and say nothing
+    new ResizeObserver(() => { // also runs every time the tag is shown
+        const w = tag.offsetWidth, h = tag.offsetHeight; if (!w || size === w + 'x' + h && !blank(tag.querySelector('.tag-paper canvas'))) return;
+        size = '';
+        const paper = tag.querySelector('.tag-paper'), old = paper.firstChild;
+        try {
+            const card = tagPaper(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(330000 / (w * h))), Math.floor(Math.random() * 50));
+            if (blank(card)) throw new Error('blank');
+            paper.replaceChildren(card); paper.classList.add('drawn'); size = w + 'x' + h;
+        } catch { paper.replaceChildren(); paper.classList.remove('drawn'); } // no memory for it: the plain card of the style sheet, so the words can still be read
+        if (old) old.width = old.height = 0;
     }).observe(tag);
 }
 

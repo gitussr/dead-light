@@ -2,12 +2,12 @@
 // It is on one floor or another, never twice in a game. The world outside stands still while you are in it
 const HUSH = { size: 7, high: 4.4, away: 420, locked: 120, comes: 100 };
 let hushed = null, quietDone = false;
-function quietSign(paint, w, h) { return new THREE.MeshStandardMaterial({ map: canvasTexture(w, h, paint), roughness: 0.7 }); }
+function quietSign(room, paint, w, h) { return new THREE.MeshStandardMaterial({ map: room.own(canvasTexture(w, h, paint)), roughness: 0.7 }); }
 function layQuiet(w, start) {
     const f = w.takeFace(farFrom(start, 9)); if (!f) return;
     const B = (x, y, z) => new THREE.BoxGeometry(x, y, z), g = w.onFace(f, 0.05);
     w.piece(g, B(1.5, 2.45, 0.1), MAT.dark, 0, 1.22, 0); w.piece(g, B(1.16, 2.2, 0.1), MAT.steel, 0, 1.1, 0.05); w.piece(g, B(0.05, 0.5, 0.07), MAT.dark, 0.44, 1.1, 0.13);
-    w.piece(g, new THREE.PlaneGeometry(0.8, 0.3), quietSign((c, W, H) => { c.fillStyle = '#c9c2ae'; c.fillRect(0, 0, W, H); c.fillStyle = '#1a1512'; c.textAlign = 'center'; c.font = 'bold 74px Arial, sans-serif'; c.fillText('QUIET ROOM', W / 2, 92, W - 40); c.font = '34px Arial, sans-serif'; c.fillText('NO SOUND LEAVES. NO SOUND ENTERS', W / 2, 150, W - 40); grime(c, W, H, 2500); }, 512, 192), 0, 1.72, 0.106);
+    w.piece(g, new THREE.PlaneGeometry(0.8, 0.3), quietSign(w, (c, W, H) => { c.fillStyle = '#c9c2ae'; c.fillRect(0, 0, W, H); c.fillStyle = '#1a1512'; c.textAlign = 'center'; c.font = 'bold 74px Arial, sans-serif'; c.fillText('QUIET ROOM', W / 2, 92, W - 40); c.font = '34px Arial, sans-serif'; c.fillText('NO SOUND LEAVES. NO SOUND ENTERS', W / 2, 150, W - 40); grime(c, W, H, 2500); }, 512, 192), 0, 1.72, 0.106);
     const cx = f.x + HUSH.away, cz = f.z + HUSH.away, S = HUSH.size / 2, H = HUSH.high, foam = MAT.foam = MAT.foam || new THREE.MeshStandardMaterial({ color: 0x3b3d42, roughness: 1 });
     // Foam wedges, a quarter turn from one to the next, on the walls and overhead
     const wedge = (turn, place) => { const p = new THREE.ConeGeometry(0.35, 0.42, 4, 1, true).rotateY(Math.PI / 4).scale(1, 1, 0.42); const all = [-0.165, 0.165].map(o => p.clone().translate(0, 0.21, o)); for (const q of all) { if (turn) q.rotateY(Math.PI / 2); w.merge(place(q), foam); } };
@@ -21,7 +21,7 @@ function layQuiet(w, start) {
     w.merge(new THREE.PlaneGeometry(HUSH.size, HUSH.size).rotateX(-Math.PI / 2).translate(cx, 0, cz), foam); w.merge(new THREE.PlaneGeometry(HUSH.size, HUSH.size).rotateX(Math.PI / 2).translate(cx, H, cz), foam);
     // The door, from the inside. Others have waited here
     const inside = new THREE.Group(); inside.position.set(cx, 0, cz - S + 0.06); w.add(inside); w.piece(inside, B(1.5, 2.5, 0.1), MAT.dark, 0, 1.25, 0);
-    w.piece(inside, new THREE.PlaneGeometry(1.2, 2.2), quietSign((c, W, Hh) => {
+    w.piece(inside, new THREE.PlaneGeometry(1.2, 2.2), quietSign(w, (c, W, Hh) => {
         c.fillStyle = '#6d7068'; c.fillRect(0, 0, W, Hh); grime(c, W, Hh, 9000); c.lineCap = 'round';
         const mark = (x, y, X, Y, ink, wide) => { c.strokeStyle = ink; c.lineWidth = wide; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + X) / 2 + rand(-6, 6), (y + Y) / 2 + rand(-6, 6), X, Y); c.stroke(); };
         for (let k = 0; k < 9; k++) { const x = 60 + k % 3 * 140 + rand(-9, 9), y = 60 + Math.floor(k / 3) * 74; for (let i = 0; i < 4; i++) mark(x + i * 17, y, x + i * 17 + rand(-4, 4), y + 48, '#d8d4c4', 3); mark(x - 12, y + 42, x + 66, y + 6, '#d8d4c4', 3); }

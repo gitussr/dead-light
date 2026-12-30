@@ -33,4 +33,4 @@ const store = { // localStorage can be blocked; the game must still run
     set(k, v) { try { localStorage.setItem('deadlight_' + k, String(v)); } catch { /* not saved */ } }
 };
 let calm = store.get('calm', matchMedia('(prefers-reduced-motion: reduce)').matches ? '1' : '0') === '1';
-
+const SMALL = matchMedia('(pointer: coarse)').matches; // a phone or tablet: less memory, and a slower chip
