@@ -4,6 +4,13 @@ The newest one is on top. `build.sh` reads its number from here and puts it on t
 
 For every change that goes online, add a new part on top: the last number goes up for a fix, the middle one for something new, the first one for a very big change.
 
+## v1.17.0 (2026-12-30)
+
+- The Pipes is a floor of its own to download: new rusty walls, pipes, ceiling and grates, and sounds with the room already in them. It arrives while you play the floor before, stays on the device, and leaves the memory when you go on. If it cannot be loaded, the old one opens
+- A ride in an old freight lift between the floors
+- Phones: no more live echo, only two light repeats of a sound. A chase asks less of the phone
+- The menus, tags and buttons have more depth, all lit by one lamp
+
 ## v1.16.1 (2026-12-30)
 
 - Phones: the sound no longer has to fight for time. The echo is the heaviest part of it, so on a phone it is shorter and the same in both ears; the siren, the chase and the voices are switched off while they are silent; and there is more sound in hand for a slow moment. The metal ring of The Pipes is softer

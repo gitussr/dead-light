@@ -17,7 +17,7 @@
     <meta property="og:image:alt" content="DEAD LIGHT: a hanging light bulb with a screaming face inside it">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="apple-mobile-web-app-title" content="DEAD LIGHT">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb eight haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.16.1", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "DEAD LIGHT", "url": "https://dead-light.vercel.app/", "image": "https://dead-light.vercel.app/share.jpg", "description": "Play DEAD LIGHT, a free first-person horror game in your browser. Climb eight haunted floors with a dying flashlight, alone or with a friend. No download. 18+.", "softwareVersion": "1.17.0", "genre": ["Horror", "Survival horror"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL", "gamePlatform": "Web browser", "playMode": ["SinglePlayer", "CoOp"], "contentRating": "18+", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Chiranjit Karmakar", "url": "https://chiranjitkarmakar.com"}}</script>
     <meta name="author" content="Chiranjit Karmakar">
     <meta name="copyright" content="© 2026 Chiranjit Karmakar">
     <meta name="theme-color" content="#150203">
@@ -1069,7 +1069,7 @@
                 <button id="floors-btn" data-page="floors-screen">FLOORS</button>
                 <button data-page="options-screen">OPTIONS</button>
             </div>
-            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.16.1</a></p>
+            <p class="made-by">&copy; 2026. Developed by <a href="https://chiranjitkarmakar.com" target="_blank" rel="noopener">Chiranjit Karmakar</a> <a class="ver" href="version.html">v1.17.0</a></p>
         </div>
     </div>
 
@@ -2366,6 +2366,7 @@
             for (let attempt = 1; ; attempt++) {
                 const stop = new AbortController(), cancel = () => stop.abort();
                 signal.addEventListener('abort', cancel);
+                const before = have;
                 let timer;
                 const beat = () => { clearTimeout(timer); timer = setTimeout(cancel, Math.min(30000, 6000 + attempt * 4000)); };
                 try {
@@ -2387,7 +2388,9 @@
                     }
                     return new Blob(pieces);
                 } catch (e) {
-                    if (signal.aborted || attempt >= 6) throw e;
+                    if (signal.aborted) throw e;
+                    if (tag && have > before) attempt = 1; // it comes in pieces, but it comes
+                    else if (attempt >= 4) throw e; // about four seconds, then the floor opens without it
                 } finally {
                     clearTimeout(timer); signal.removeEventListener('abort', cancel);
                 }

@@ -1152,7 +1152,7 @@ MAT.web.onBeforeCompile = s => { // threads catch the light from any side, so th
 };
 
 // ---------- One floor at a time ----------
-const packBuild = '3065334424'; // only replaced in the web build
+const packBuild = '2432904100'; // only replaced in the web build
 let attemptedFloor = null;
 const packName = id => packBuild[0] === '@' ? null : LEVELS[id]?.pack;
 let delivery = null, unpacking = null, floorPack = null;
@@ -1162,6 +1162,7 @@ async function downloadPack(file, signal) {
     for (let attempt = 1; ; attempt++) {
         const stop = new AbortController(), cancel = () => stop.abort();
         signal.addEventListener('abort', cancel);
+        const before = have;
         let timer;
         const beat = () => { clearTimeout(timer); timer = setTimeout(cancel, Math.min(30000, 6000 + attempt * 4000)); };
         try {
@@ -1183,7 +1184,9 @@ async function downloadPack(file, signal) {
             }
             return new Blob(pieces);
         } catch (e) {
-            if (signal.aborted || attempt >= 6) throw e;
+            if (signal.aborted) throw e;
+            if (tag && have > before) attempt = 1; // it comes in pieces, but it comes
+            else if (attempt >= 4) throw e; // about four seconds, then the floor opens without it
         } finally {
             clearTimeout(timer); signal.removeEventListener('abort', cancel);
         }
